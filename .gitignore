@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.local
+data/
+backend/src/generated/
+*.log
+*.tsbuildinfo
+.DS_Store
+# Навыки Nest для AI-агентов: ставятся командой `npx @nestjs/skills add --agent all`
+.agents/
+.claude/skills/

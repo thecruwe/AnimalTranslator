@@ -1,0 +1,13 @@
+{
+  "name": "animal-translator",
+  "private": true,
+  "description": "Переводчик животных: трактовка сигналов по правилам и источникам",
+  "scripts": {
+    "setup": "npm --prefix backend install && npm --prefix frontend install",
+    "db:local": "npm --prefix backend run db:local",
+    "dev:backend": "npm --prefix backend run start:dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "test": "npm --prefix backend test && npm --prefix backend run test:e2e",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint"
+  }
+}

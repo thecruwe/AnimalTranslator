@@ -1,0 +1,15 @@
+# Локальный Postgres в Docker: docker compose up -d
+# DATABASE_URL=postgresql://animals:animals@localhost:5432/animals
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: animals
+      POSTGRES_PASSWORD: animals
+      POSTGRES_DB: animals
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

@@ -1,0 +1,13 @@
+// Схема базы переводчика животных. После изменения: npm run db:new-migration -- --name <что_изменилось>
+// Модели предметной области появятся на этапе 1 (см. docs/PLAN.md).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
