@@ -8,7 +8,5 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.spec.ts'],
-    // unit-тестов пока нет: они появятся вместе с движком трактовки (этап 3)
-    passWithNoTests: true,
   },
 });

@@ -8,6 +8,7 @@ import { z } from 'zod';
 process.env.DATABASE_URL ??= 'postgresql://user:pass@127.0.0.1:1/none';
 const { AppModule } = await import('../src/app.module.js');
 const { PrismaService } = await import('../src/shared/prisma/prisma.service.js');
+const { PARAMS } = await import('../src/shared/params.js');
 const { setupApp } = await import('../src/setup-app.js');
 
 // Контроллер только для теста: проверяем, что Swagger строит схему тела из Zod
@@ -55,6 +56,10 @@ describe('App (e2e)', () => {
   it('GET /api/ping answers without touching the database', async () => {
     await request(app.getHttpServer()).get('/api/ping').expect(200).expect({ status: 'ok' });
     expect(queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('GET /api/params returns the parameters', async () => {
+    await request(app.getHttpServer()).get('/api/params').expect(200).expect(PARAMS);
   });
 
   it('validates the body with Zod', async () => {

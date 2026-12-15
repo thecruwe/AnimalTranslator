@@ -1,5 +1,6 @@
 // Схема базы переводчика животных. После изменения: npm run db:new-migration -- --name <что_изменилось>
-// Модели предметной области появятся на этапе 1 (см. docs/PLAN.md).
+// Внутри контекста — связи с FK. Между контекстами — только id-колонки без связей (ADR 0005),
+// такие поля помечены «→ контекст».
 
 generator client {
   provider            = "prisma-client"
@@ -10,4 +11,226 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// ───────────── knowledge: виды, словари признаков, источники, правила ─────────────
+
+enum FeatureKind {
+  signal
+  context
+}
+
+/// Уровень доказательности источника, A — самый сильный
+enum EvidenceLevel {
+  A
+  B
+  C
+}
+
+enum Verification {
+  verified
+  unverified
+}
+
+/// Кто добавил запись. Seed-строки приложение во время работы не меняет
+enum Origin {
+  seed
+  curator
+}
+
+/// Откат мягкий: строка помечается revoked и остаётся в базе
+enum RecordStatus {
+  active
+  revoked
+}
+
+enum ConditionRole {
+  required
+  supporting
+}
+
+model Species {
+  /// Slug: cat, dog, chicken, horse
+  id        String @id
+  name      String
+  latinName String
+
+  features Feature[]
+  rules    Rule[]
+}
+
+model Feature {
+  id        String       @id @default(uuid())
+  speciesId String
+  code      String
+  kind      FeatureKind
+  category  String
+  label     String
+  /// Для разбора свободного текста
+  synonyms  String[]
+  status    RecordStatus @default(active)
+  /// Признак, убранный из seed, помечается revoked, а не удаляется
+  revokedAt DateTime?
+
+  species    Species         @relation(fields: [speciesId], references: [id])
+  conditions RuleCondition[]
+
+  @@unique([speciesId, code])
+}
+
+/// К виду не привязан: один обзор может описывать несколько видов
+model Source {
+  id               String        @id @default(uuid())
+  code             String        @unique
+  citation         String
+  authors          String
+  year             Int
+  title            String
+  doi              String?
+  isbn             String?
+  url              String?
+  evidenceLevel    EvidenceLevel
+  verification     Verification
+  verificationNote String?
+  origin           Origin
+  status           RecordStatus  @default(active)
+  /// Общий id всех строк, добавленных одним действием куратора
+  batchId          String?
+  createdAt        DateTime      @default(now())
+  revokedAt        DateTime?
+
+  rules RuleSource[]
+}
+
+model Rule {
+  id             String       @id @default(uuid())
+  speciesId      String
+  code           String
+  interpretation String
+  /// 0–1
+  baseWeight     Float
+  origin         Origin
+  status         RecordStatus @default(active)
+  batchId        String?
+  createdAt      DateTime     @default(now())
+  revokedAt      DateTime?
+
+  species    Species         @relation(fields: [speciesId], references: [id])
+  conditions RuleCondition[]
+  sources    RuleSource[]
+
+  @@unique([speciesId, code])
+}
+
+/// Часть правила, своего статуса нет: seed заменяет набор условий seed-правила целиком.
+/// Признак обязан принадлежать виду правила. База это не проверяет, проверяют seed и команды куратора
+model RuleCondition {
+  ruleId    String
+  featureId String
+  role      ConditionRole
+
+  rule    Rule    @relation(fields: [ruleId], references: [id])
+  feature Feature @relation(fields: [featureId], references: [id])
+
+  @@id([ruleId, featureId])
+}
+
+model RuleSource {
+  id           String       @id @default(uuid())
+  ruleId       String
+  sourceId     String
+  /// Дословная цитата на языке оригинала
+  quote        String
+  /// Место в тексте: страница, раздел, таблица
+  locator      String
+  paraphraseRu String
+  origin       Origin
+  status       RecordStatus @default(active)
+  batchId      String?
+  createdAt    DateTime     @default(now())
+  revokedAt    DateTime?
+
+  rule   Rule   @relation(fields: [ruleId], references: [id])
+  source Source @relation(fields: [sourceId], references: [id])
+
+  @@unique([ruleId, sourceId])
+}
+
+// ───────────── interpretation: лог трактовок ─────────────
+
+enum InterpretationOutcome {
+  interpreted
+  insufficient_data
+  no_species_data
+}
+
+model InterpretationLog {
+  id        String                @id @default(uuid())
+  /// → knowledge
+  speciesId String
+  input     Json
+  parsed    Json
+  outcome   InterpretationOutcome
+  /// Снимок ответа целиком: старый результат объясним и после сброса или отката
+  result    Json
+  createdAt DateTime              @default(now())
+}
+
+// ───────────── adaptation: отзывы, множители, журнал ─────────────
+
+enum FeedbackVerdict {
+  fits
+  doesnt_fit
+}
+
+enum AdaptationEventType {
+  feedback_applied
+  curator_added
+  curator_revoked
+  reset_species
+  reset_all
+}
+
+model Feedback {
+  id               String          @id @default(uuid())
+  /// → interpretation
+  interpretationId String
+  /// → knowledge
+  ruleId           String
+  /// → knowledge
+  speciesId        String
+  verdict          FeedbackVerdict
+  reason           String?
+  /// Фактический сдвиг множителя с учётом убывания
+  appliedDelta     Float
+  createdAt        DateTime        @default(now())
+}
+
+/// Текущий множитель правила, чтобы не пересчитывать журнал. Нет строки — множитель равен 1
+model RuleAdjustment {
+  /// → knowledge
+  ruleId        String   @id
+  /// → knowledge
+  speciesId     String
+  multiplier    Float    @default(1)
+  feedbackCount Int      @default(0)
+  updatedAt     DateTime @updatedAt
+}
+
+/// Журнал: строки только дописываются
+model AdaptationEvent {
+  id         String              @id @default(uuid())
+  /// Порядок событий: по нему определяется, что было после последнего сброса
+  seq        Int                 @unique @default(autoincrement())
+  type       AdaptationEventType
+  /// → knowledge. Пусто у reset_all
+  speciesId  String?
+  /// → knowledge
+  ruleId     String?
+  feedbackId String?
+  batchId    String?
+  before     Json?
+  after      Json?
+  reason     String
+  createdAt  DateTime            @default(now())
 }
