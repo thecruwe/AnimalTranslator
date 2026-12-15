@@ -1,0 +1,24 @@
+# Бесплатный Render усыпляет сервис после 15 минут без запросов, и первый запрос потом ждёт ~50 секунд.
+# Пингуем /api/ping каждые 10 минут. 750 бесплатных часов Render в месяц хватает на один сервис круглосуточно.
+# /api/ping не ходит в базу (в отличие от /api/health), поэтому Neon продолжает засыпать и не тратит лимит.
+#
+# Адрес задаётся в Settings → Secrets and variables → Actions → Variables: API_PING_URL.
+# Пока переменной нет, задача пропускается.
+#
+# Ограничения GitHub: расписание может запускаться с опозданием на несколько минут,
+# а после 60 дней без коммитов в репозитории GitHub его отключает (включается кнопкой во вкладке Actions).
+name: Keep alive
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    if: vars.API_PING_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping API
+        run: curl --fail --silent --show-error --max-time 90 --retry 2 "${{ vars.API_PING_URL }}"

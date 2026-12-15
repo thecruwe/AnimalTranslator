@@ -52,6 +52,11 @@ describe('App (e2e)', () => {
     expect(res.body.db).toBe('unavailable');
   });
 
+  it('GET /api/ping answers without touching the database', async () => {
+    await request(app.getHttpServer()).get('/api/ping').expect(200).expect({ status: 'ok' });
+    expect(queryRaw).not.toHaveBeenCalled();
+  });
+
   it('validates the body with Zod', async () => {
     await request(app.getHttpServer()).post('/api/probe').send({ species: '' }).expect(400);
     await request(app.getHttpServer()).post('/api/probe').send({ species: 'cat' }).expect(201);

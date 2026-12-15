@@ -1,5 +1,6 @@
 import { type INestApplication, StandardSchemaValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { resolveCorsOrigin } from './shared/cors.js';
 
 /**
  * Общая настройка приложения: её вызывают и main.ts, и e2e-тесты,
@@ -9,10 +10,7 @@ export function setupApp(app: INestApplication) {
   app.setGlobalPrefix('api');
   // Проверяет тело и параметры запросов по Zod-схемам из @Body({ schema }) и т.п.
   app.useGlobalPipes(new StandardSchemaValidationPipe());
-  app.enableCors({
-    // адрес(а) фронта через запятую; без значения разрешены все (удобно локально)
-    origin: process.env.CORS_ORIGIN?.split(',').map((o) => o.trim()) ?? true,
-  });
+  app.enableCors({ origin: resolveCorsOrigin(process.env) });
 
   const config = new DocumentBuilder()
     .setTitle('Animal Translator API')

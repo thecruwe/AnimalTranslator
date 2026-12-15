@@ -1,0 +1,81 @@
+# Деплой
+
+Бэкенд — Render (Docker), база — Neon (Free), фронт — Netlify, CI и keep-alive — GitHub Actions.
+Строки подключения и ключи в репозиторий не попадают: они заводятся только в интерфейсах сервисов.
+
+Что уже лежит в репозитории:
+
+| Файл | Что делает |
+|---|---|
+| `backend/Dockerfile` | Образ API на Node 24 (npm 11). При старте: `prisma migrate deploy` → seed → API |
+| `netlify.toml` | Сборка фронта из `frontend/`, Node 24, адрес API (`VITE_API_URL`) |
+| `.github/workflows/ci.yml` | На PR и push в `main`: бэкенд (линт, типы, тесты, миграции, сборка, seed), фронт (линт, сборка), сборка и запуск Docker-образа |
+| `.github/workflows/keep-alive.yml` | Каждые 10 минут пингует `/api/ping`, чтобы Render не засыпал |
+
+Два эндпоинта проверки:
+- `GET /api/ping` — API запущено, база не трогается. Для keep-alive и health check Render.
+- `GET /api/health` — API и база (`SELECT 1`). Для ручной проверки и фронта.
+
+Если пинговать `/api/health`, база Neon не будет засыпать и потратит бесплатные часы.
+
+## Порядок
+
+Заранее придумай имя сайта на Netlify (`<сайт>`): адрес `https://<сайт>.netlify.app` нужен Render для CORS,
+а адрес Render — Netlify.
+
+### 1. Neon (база)
+1. Create project: Postgres 17, регион AWS Europe (Frankfurt), рядом с Render.
+2. Connect → строка подключения **без пулера** (переключатель Connection pooling выключен, в хосте нет `-pooler`):
+   миграциям Prisma нужно прямое подключение. В строке должен быть `sslmode=require`.
+3. Строку никуда не сохраняй, кроме Render (шаг 2).
+
+### 2. Render (API)
+1. New → Web Service → подключить GitHub-репозиторий.
+2. Настройки:
+   - Root Directory: `backend`;
+   - Language: Docker. Dockerfile и контекст сборки — из `backend/` (Render подставляет их от Root Directory, проверь,
+     что путь указывает на `backend/Dockerfile`);
+   - Region: Frankfurt; Instance Type: Free;
+   - Advanced → Health Check Path: `/api/ping` (не `/api/health`, см. выше);
+   - Auto-Deploy: «After CI Checks Pass», чтобы не выкатывать то, что не прошло CI;
+   - по желанию Build Filters → Included Paths: `backend/**`, чтобы правки фронта не пересобирали API.
+3. Environment Variables:
+
+   | Переменная | Значение |
+   |---|---|
+   | `DATABASE_URL` | строка подключения из Neon |
+   | `CORS_ORIGIN` | `https://<сайт>.netlify.app` (без `/` в конце; несколько адресов — через запятую) |
+
+   `NODE_ENV=production` задан в образе, `PORT` выставляет Render. Без `CORS_ORIGIN` API в проде не стартует,
+   а не открывается для всех.
+4. Create. В логах деплоя должны быть миграции, строка seed и старт Nest. Если миграции или seed упали,
+   API не стартует, и Render оставляет предыдущую версию.
+5. Проверка: `https://<сервис>.onrender.com/api/ping` → `{"status":"ok"}`, `/api/health` → `"db":"ok"`,
+   Swagger — `/api/docs`.
+
+### 3. Netlify (фронт)
+1. В `netlify.toml` раскомментировать `VITE_API_URL` и подставить `https://<сервис>.onrender.com` (без `/api`).
+   Это не секрет: адрес API всё равно виден в браузере. Закоммитить.
+2. Add new project → Import an existing project → GitHub → репозиторий. Project name: `<сайт>`.
+   Base directory, команду сборки и папку публикации Netlify возьмёт из `netlify.toml`, в интерфейсе их не трогать.
+3. Deploy. Если `VITE_API_URL` не задан, сборка на Netlify падает с понятной ошибкой (проверка в `vite.config.ts`).
+4. Проверка: на `https://<сайт>.netlify.app` сообщение «API и база данных доступны».
+
+Deploy Previews живут на других адресах и в `CORS_ORIGIN` не входят, поэтому до API не достучатся. Для прототипа
+это нормально.
+
+### 4. GitHub (keep-alive)
+1. Settings → Secrets and variables → Actions → Variables → New repository variable:
+   `API_PING_URL` = `https://<сервис>.onrender.com/api/ping`.
+2. Actions → Keep alive → Run workflow: запуск должен пройти зелёным. Пока переменной нет, задача пропускается.
+
+## Как это работает
+
+- **Сон Render.** Бесплатный сервис засыпает после 15 минут без запросов и просыпается около 50 секунд.
+  Keep-alive не даёт ему уснуть (750 бесплатных часов в месяц хватает на один сервис круглосуточно).
+  Если он всё же спит (расписание GitHub опаздывает, после 60 дней без коммитов отключается), фронт через 3 секунды
+  ожидания показывает «Сервер просыпается…», а через 90 секунд без ответа — ошибку с кнопкой повтора.
+- **Сон Neon.** База засыпает после нескольких минут без запросов и просыпается за доли секунды.
+  Её будят только настоящие запросы к API, пинги — нет.
+- **Seed** запускается при каждом старте контейнера после миграций, поэтому должен быть идемпотентным
+  (см. PLAN, раздел «Принятые решения»). Сейчас это заглушка `backend/src/seed/seed.ts`.

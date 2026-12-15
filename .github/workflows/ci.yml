@@ -1,0 +1,149 @@
+# Проверки на каждый Pull Request и на main: бэкенд, фронт и Docker-образ для Render.
+# Node 24: в нём npm 11, на npm 10 установка бэкенда ломается (README, «Известные ограничения»).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+
+    # Настоящий Postgres: на нём проверяем, что миграции применяются и совпадают со schema.prisma
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: animals
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/animals
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Types
+        run: npx tsc --noEmit
+
+      - name: Unit tests
+        run: npm test
+
+      - name: E2E tests
+        run: npm run test:e2e
+
+      - name: Migrations apply
+        run: npx prisma migrate deploy
+
+      - name: Migrations match schema.prisma
+        # --exit-code: 2, если в схеме есть изменения без миграции
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
+      - name: Build
+        run: npm run build
+
+      - name: Seed runs twice
+        # seed запускается при каждом деплое, поэтому второй прогон тоже должен проходить
+        run: npm run db:seed && npm run db:seed
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Types and build
+        run: npm run build
+
+  # Тот же образ, что собирает Render: npm ci внутри, старт с миграциями и seed
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: animals
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/animals
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t animal-translator-api backend
+
+      - name: Container starts and answers
+        run: |
+          docker run -d --name api --network host \
+            -e DATABASE_URL -e PORT=3000 -e CORS_ORIGIN=https://example.netlify.app \
+            animal-translator-api
+          for i in $(seq 1 30); do
+            if curl --fail --silent --show-error http://localhost:3000/api/health; then
+              curl --fail --silent --show-error http://localhost:3000/api/ping
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs api
+          exit 1
+
+      - name: Container refuses to start without CORS_ORIGIN
+        run: |
+          if timeout 120 docker run --rm --network host -e DATABASE_URL -e PORT=3001 animal-translator-api; then
+            echo "Ожидалось падение без CORS_ORIGIN"
+            exit 1
+          fi
