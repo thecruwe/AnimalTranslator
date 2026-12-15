@@ -32,7 +32,8 @@ npm run dev:frontend                        # интерфейс: http://localho
   Это ошибка самого npm: npm 11 строит то же дерево без ошибок. Установка по готовому lock (`npm ci`)
   работает на обеих версиях.
 - **Docker-режим** базы не проверялся на машине разработки (Docker не установлен), проверен режим PGlite.
-- Телеметрия `@scarf/scarf` (зависимость `swagger-ui-dist`) отключена через `scarfSettings` в `backend/package.json`.
+- Телеметрия `@scarf/scarf` (зависимость `swagger-ui-dist`) отключена через `scarfSettings` в `backend/package.json`,
+  а её postinstall-скрипт явно запрещён в `allowScripts` (npm 11 иначе предупреждает при установке).
 - **Предупреждения EBADENGINE на Node 22 младше 22.22.3**: `@nestjs/schematics` и `@angular-devkit/*`
   (генераторы кода Nest CLI, только для разработки) требуют Node `^22.22.3 || ^24.15.0 || >=26`.
   Установка, сборка и тесты на Node 22.14 проходят, это только предупреждение.
