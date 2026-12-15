@@ -34,9 +34,16 @@
 1. New → Web Service → подключить GitHub-репозиторий.
 2. Настройки:
    - Branch: `master`;
+   - Language: Docker;
    - Root Directory: `backend`;
-   - Language: Docker. Dockerfile и контекст сборки — из `backend/` (Render подставляет их от Root Directory, проверь,
-     что путь указывает на `backend/Dockerfile`);
+   - Dockerfile Path: `./Dockerfile`;
+   - Docker Build Context Directory: `.`.
+
+   Оба пути считаются от Root Directory. После сохранения открой Settings → Build & Deploy и проверь, что
+   Root Directory действительно `backend`: при создании сервиса Render может его не подхватить и искать
+   Dockerfile в корне репозитория.
+
+   Остальное:
    - Region: Frankfurt; Instance Type: Free;
    - Advanced → Health Check Path: `/api/ping` (не `/api/health`, см. выше);
    - Auto-Deploy: «After CI Checks Pass», чтобы не выкатывать то, что не прошло CI;
@@ -56,8 +63,8 @@
    Swagger — `/api/docs`.
 
 ### 3. Netlify (фронт)
-1. В `netlify.toml` раскомментировать `VITE_API_URL` и подставить `https://<сервис>.onrender.com` (без `/api`).
-   Это не секрет: адрес API всё равно виден в браузере. Закоммитить.
+1. В `netlify.toml` в `VITE_API_URL` — адрес сервиса Render без `/api` (сейчас `https://animal-translator-api.onrender.com`).
+   Это не секрет: адрес API всё равно виден в браузере. Если адрес сменится, поправить и закоммитить.
 2. Add new project → Import an existing project → GitHub → репозиторий. Project name: `<сайт>`,
    Branch to deploy: `master`.
    Base directory, команду сборки и папку публикации Netlify возьмёт из `netlify.toml`, в интерфейсе их не трогать.

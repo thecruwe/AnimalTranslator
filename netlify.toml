@@ -11,5 +11,4 @@
   # в Node 24 идёт npm 11 (на npm 10 установка ломается, см. README)
   NODE_VERSION = "24"
   # Адрес API на Render, без /api в конце. Не секрет: он и так виден в браузере.
-  # Раскомментировать и подставить адрес сервиса после его создания на Render.
-  # VITE_API_URL = "https://<сервис>.onrender.com"
+  VITE_API_URL = "https://animal-translator-api.onrender.com"
