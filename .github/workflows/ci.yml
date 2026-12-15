@@ -1,11 +1,11 @@
-# Проверки на каждый Pull Request и на main: бэкенд, фронт и Docker-образ для Render.
+# Проверки на каждый Pull Request и на master: бэкенд, фронт и Docker-образ для Render.
 # Node 24: в нём npm 11, на npm 10 установка бэкенда ломается (README, «Известные ограничения»).
 name: CI
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [master]
 
 concurrency:
   group: ci-${{ github.ref }}

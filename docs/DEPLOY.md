@@ -1,6 +1,7 @@
 # Деплой
 
 Бэкенд — Render (Docker), база — Neon (Free), фронт — Netlify, CI и keep-alive — GitHub Actions.
+Основная ветка — `master`: её выбираем для деплоя на Render и Netlify.
 Строки подключения и ключи в репозиторий не попадают: они заводятся только в интерфейсах сервисов.
 
 Что уже лежит в репозитории:
@@ -9,7 +10,7 @@
 |---|---|
 | `backend/Dockerfile` | Образ API на Node 24 (npm 11). При старте: `prisma migrate deploy` → seed → API |
 | `netlify.toml` | Сборка фронта из `frontend/`, Node 24, адрес API (`VITE_API_URL`) |
-| `.github/workflows/ci.yml` | На PR и push в `main`: бэкенд (линт, типы, тесты, миграции, сборка, seed), фронт (линт, сборка), сборка и запуск Docker-образа |
+| `.github/workflows/ci.yml` | На PR и push в `master`: бэкенд (линт, типы, тесты, миграции, сборка, seed), фронт (линт, сборка), сборка и запуск Docker-образа |
 | `.github/workflows/keep-alive.yml` | Каждые 10 минут пингует `/api/ping`, чтобы Render не засыпал |
 
 Два эндпоинта проверки:
@@ -32,6 +33,7 @@
 ### 2. Render (API)
 1. New → Web Service → подключить GitHub-репозиторий.
 2. Настройки:
+   - Branch: `master`;
    - Root Directory: `backend`;
    - Language: Docker. Dockerfile и контекст сборки — из `backend/` (Render подставляет их от Root Directory, проверь,
      что путь указывает на `backend/Dockerfile`);
@@ -56,7 +58,8 @@
 ### 3. Netlify (фронт)
 1. В `netlify.toml` раскомментировать `VITE_API_URL` и подставить `https://<сервис>.onrender.com` (без `/api`).
    Это не секрет: адрес API всё равно виден в браузере. Закоммитить.
-2. Add new project → Import an existing project → GitHub → репозиторий. Project name: `<сайт>`.
+2. Add new project → Import an existing project → GitHub → репозиторий. Project name: `<сайт>`,
+   Branch to deploy: `master`.
    Base directory, команду сборки и папку публикации Netlify возьмёт из `netlify.toml`, в интерфейсе их не трогать.
 3. Deploy. Если `VITE_API_URL` не задан, сборка на Netlify падает с понятной ошибкой (проверка в `vite.config.ts`).
 4. Проверка: на `https://<сайт>.netlify.app` сообщение «API и база данных доступны».
@@ -65,9 +68,11 @@ Deploy Previews живут на других адресах и в `CORS_ORIGIN` 
 это нормально.
 
 ### 4. GitHub (keep-alive)
-1. Settings → Secrets and variables → Actions → Variables → New repository variable:
+1. Расписание GitHub запускает только на ветке по умолчанию: проверь, что в Settings → General → Default branch
+   стоит `master` (при первом пуше в пустой репозиторий так и будет).
+2. Settings → Secrets and variables → Actions → Variables → New repository variable:
    `API_PING_URL` = `https://<сервис>.onrender.com/api/ping`.
-2. Actions → Keep alive → Run workflow: запуск должен пройти зелёным. Пока переменной нет, задача пропускается.
+3. Actions → Keep alive → Run workflow: запуск должен пройти зелёным. Пока переменной нет, задача пропускается.
 
 ## Как это работает
 
