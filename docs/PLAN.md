@@ -7,12 +7,12 @@
 Новая сессия начинает отсюда: раздел «Состояние» → «Открытые вопросы» → следующий этап.
 Обоснования крупных решений — в [docs/adr](adr/README.md).
 
-## Состояние (2026-12-15, конец сессии 1)
+## Состояние (2026-12-15, сессия 2)
 
 | Этап | Статус |
 |---|---|
 | 0. Каркас | Готов: «Set up monorepo skeleton». Плюс пересборка lock-файла бэкенда через npm 11 и ADR 0001–0005: «Rebuild backend lockfile and record architecture decisions», «Clarify required Node.js version». Схема и ADR 0006–0007: «Update plan with agreed schema and add ADRs 0006-0007» |
-| 0а. Деплой и CI | Конфиги готовы, ждут подключения аккаунтов пользователем (инструкция — [DEPLOY.md](DEPLOY.md)) |
+| 0а. Деплой и CI | Готов: «Add deploy configs and CI», доводка — «Use master as the main branch», «Set API URL for Netlify and clarify Render settings», «Deny scarf install script explicitly», «Clarify keep-alive schedule registration». CI, Render, Netlify и keep-alive зелёные. Фронт: https://animalsignalstranslator.netlify.app, API: https://animal-translator-api.onrender.com ([DEPLOY.md](DEPLOY.md)) |
 | 1. Модель данных и границы контекстов | **Следующий, начат.** Сделано («Split code into bounded contexts and enforce import boundaries»): код разложен по контекстам, пустые модули с `index.ts`, правило oxlint на импорты включено на бэке и фронте и проверено. Осталось всё остальное из описания этапа: модели, миграция, seed, `params`, архитектурный тест |
 | 2–8 | Не начаты |
 
@@ -92,7 +92,7 @@
 ### 0. Каркас — готов
 Git, `CLAUDE.md`, `backend/AGENTS.md`, бэкенд (NestJS 12, Prisma 7, Zod, Vitest, Swagger), фронт (Vue 3, Vite, PrimeVue 4, Pinia), `docker-compose.yml`, `pglite-server`.
 
-### 0а. Деплой и CI
+### 0а. Деплой и CI — готов
 Как в day-budget-backend, с поправками на монорепо. `backend/Dockerfile` (Node 24), `netlify.toml`, `.github/workflows/ci.yml` (бэкенд, фронт, Docker-образ), `keep-alive.yml` (`/api/ping`), заглушка seed в `start:prod`, `VITE_API_URL` и экран «сервер просыпается» на фронте, отказ стартовать без `CORS_ORIGIN` в проде.
 
 **Готово, когда:** CI зелёный на GitHub; API на Render отвечает на `/api/ping` и `/api/health`; фронт на Netlify показывает «API и база данных доступны»; keep-alive проходит; коммит.
