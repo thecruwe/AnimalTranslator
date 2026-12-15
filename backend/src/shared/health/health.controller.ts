@@ -1,5 +1,5 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
-import { PrismaService } from './prisma/prisma.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 /** Проверка, что приложение живо и база отвечает. */
 @Controller('health')

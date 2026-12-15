@@ -1,7 +1,110 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "vue"],
+  "plugins": [
+    "typescript",
+    "vue"
+  ],
   "env": {
     "browser": true
-  }
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/features/knowledge/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/interpretation/**",
+                  "**/adaptation/**",
+                  "**/interpretation",
+                  "**/adaptation"
+                ],
+                "message": "knowledge ни от кого не зависит (ADR 0005)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/features/adaptation/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/interpretation/**",
+                  "**/interpretation"
+                ],
+                "message": "adaptation не зависит от interpretation (ADR 0005)"
+              },
+              {
+                "group": [
+                  "**/knowledge/**",
+                  "!**/knowledge",
+                  "!**/knowledge/index"
+                ],
+                "message": "Из чужой области — только её index (ADR 0005)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/features/interpretation/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/knowledge/**",
+                  "!**/knowledge",
+                  "!**/knowledge/index",
+                  "**/adaptation/**",
+                  "!**/adaptation",
+                  "!**/adaptation/index"
+                ],
+                "message": "Из чужой области — только её index (ADR 0005)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/shared/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/features/**",
+                  "**/features"
+                ],
+                "message": "shared не зависит от областей (ADR 0005)"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

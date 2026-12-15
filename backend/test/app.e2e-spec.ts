@@ -7,7 +7,7 @@ import { z } from 'zod';
 // PrismaService требует DATABASE_URL при создании; здесь база подменяется заглушкой
 process.env.DATABASE_URL ??= 'postgresql://user:pass@127.0.0.1:1/none';
 const { AppModule } = await import('../src/app.module.js');
-const { PrismaService } = await import('../src/prisma/prisma.service.js');
+const { PrismaService } = await import('../src/shared/prisma/prisma.service.js');
 const { setupApp } = await import('../src/setup-app.js');
 
 // Контроллер только для теста: проверяем, что Swagger строит схему тела из Zod

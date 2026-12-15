@@ -3,7 +3,7 @@ import Button from 'primevue/button';
 import Message from 'primevue/message';
 import ProgressSpinner from 'primevue/progressspinner';
 import { onMounted } from 'vue';
-import { useHealthStore } from './stores/health';
+import { useHealthStore } from './shared/health/health.store';
 
 // Каркас (этап 0): проверяем только связь фронт → API → база.
 const health = useHealthStore();

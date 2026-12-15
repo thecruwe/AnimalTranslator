@@ -6,5 +6,48 @@
   },
   "env": {
     "node": true
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/knowledge/**"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [
+            { "group": ["**/interpretation/**", "**/adaptation/**"], "message": "knowledge ни от кого не зависит (ADR 0005)" }
+          ]
+        }]
+      }
+    },
+    {
+      "files": ["src/adaptation/**"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [
+            { "group": ["**/interpretation/**"], "message": "adaptation не зависит от interpretation (ADR 0005)" },
+            { "group": ["**/knowledge/**", "!**/knowledge/index.js"], "message": "Из чужого контекста — только его index.js (ADR 0005)" }
+          ]
+        }]
+      }
+    },
+    {
+      "files": ["src/interpretation/**"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [
+            { "group": ["**/knowledge/**", "!**/knowledge/index.js", "**/adaptation/**", "!**/adaptation/index.js"], "message": "Из чужого контекста — только его index.js (ADR 0005)" }
+          ]
+        }]
+      }
+    },
+    {
+      "files": ["src/shared/**"],
+      "rules": {
+        "no-restricted-imports": ["error", {
+          "patterns": [
+            { "group": ["**/knowledge/**", "**/interpretation/**", "**/adaptation/**"], "message": "shared не зависит от контекстов (ADR 0005)" }
+          ]
+        }]
+      }
+    }
+  ]
 }
