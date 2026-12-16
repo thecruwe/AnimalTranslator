@@ -141,11 +141,24 @@ erDiagram
 ## Начальные данные (seed)
 
 Лежат в `backend/prisma/seed-data`: `sources.json` — источники, `species/<вид>.json` — вид, его признаки и правила.
-Сейчас там только виды, источники и правила появятся на следующем этапе. Вымышленные данные для тестов хранятся
+Сейчас заполнена кошка, собака и курица — следующие. Вымышленные данные для тестов хранятся
 отдельно, в `backend/test/fixtures/seed-data`, и в базу приложения не попадают.
 
 Seed можно запускать сколько угодно раз. Признак, источник или правило, убранные из файлов, остаются в базе
 со статусом `revoked`. Если в файлах ошибка, seed перечисляет найденные проблемы и ничего не записывает.
+
+### Источники
+
+Все статьи в открытом доступе, цитаты сверены с полным текстом. Цитаты и места в тексте — в seed-файлах.
+Уровни: A — исследование с контролем или проверенная шкала, B — наблюдение или обзор, C — упоминание
+или косвенное подтверждение.
+
+| Вид | Источник | Название | DOI | Уровень |
+|---|---|---|---|---|
+| Кошка | [Tavernier и др., 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7000907/) | Feline vocal communication | [10.4142/jvs.2020.21.e18](https://doi.org/10.4142/jvs.2020.21.e18) | B |
+| Кошка | [Vliegenthart, Szatmári, 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC11758303/) | A New, Easy-to-Learn, Fear-Free Method to Stop Purring During Cardiac Auscultation in Cats | [10.3390/ani15020236](https://doi.org/10.3390/ani15020236) | C |
+| Кошка | [Deputte и др., 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8469685/) | Heads and Tails: An Analysis of Visual Signals in Cats, Felis catus | [10.3390/ani11092752](https://doi.org/10.3390/ani11092752) | B |
+| Кошка | [Evangelista и др., 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6911058/) | Facial expressions of pain in cats: the development and validation of a Feline Grimace Scale | [10.1038/s41598-019-55693-8](https://doi.org/10.1038/s41598-019-55693-8) | A |
 
 ## Известные ограничения
 

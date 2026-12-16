@@ -2,6 +2,379 @@
   "id": "cat",
   "name": "Кошка",
   "latinName": "Felis catus",
-  "features": [],
-  "rules": []
+  "features": [
+    {
+      "code": "purring",
+      "kind": "signal",
+      "category": "звук",
+      "label": "Мурлычет",
+      "synonyms": [
+        "мурлычет",
+        "мурчит",
+        "мурлыкает",
+        "мурлыканье",
+        "мурчание",
+        "урчит"
+      ]
+    },
+    {
+      "code": "hissing",
+      "kind": "signal",
+      "category": "звук",
+      "label": "Шипит",
+      "synonyms": [
+        "шипит",
+        "шипение",
+        "зашипела",
+        "зашипел"
+      ]
+    },
+    {
+      "code": "tail-up",
+      "kind": "signal",
+      "category": "хвост",
+      "label": "Хвост поднят вертикально",
+      "synonyms": [
+        "хвост трубой",
+        "хвост поднят",
+        "поднятый хвост",
+        "поднимает хвост",
+        "хвост вверх"
+      ]
+    },
+    {
+      "code": "ears-erect",
+      "kind": "signal",
+      "category": "уши",
+      "label": "Уши стоят прямо",
+      "synonyms": [
+        "уши стоят",
+        "уши прямо",
+        "уши торчком"
+      ]
+    },
+    {
+      "code": "ears-rotated-out",
+      "kind": "signal",
+      "category": "уши",
+      "label": "Кончики ушей разведены и повёрнуты наружу",
+      "synonyms": [
+        "уши в стороны",
+        "уши разведены",
+        "уши развёрнуты наружу"
+      ]
+    },
+    {
+      "code": "rubbing",
+      "kind": "signal",
+      "category": "поза и движение",
+      "label": "Трётся о человека",
+      "synonyms": [
+        "трётся",
+        "трется",
+        "потёрлась",
+        "потерлась",
+        "потёрся",
+        "потерся"
+      ]
+    },
+    {
+      "code": "fur-raised",
+      "kind": "signal",
+      "category": "поза и движение",
+      "label": "Шерсть дыбом",
+      "synonyms": [
+        "шерсть дыбом",
+        "шерсть встала",
+        "распушилась",
+        "распушился"
+      ]
+    },
+    {
+      "code": "head-low",
+      "kind": "signal",
+      "category": "поза и движение",
+      "label": "Голова опущена ниже плеч или наклонена к груди",
+      "synonyms": [
+        "голова опущена",
+        "опустила голову",
+        "опустил голову"
+      ]
+    },
+    {
+      "code": "eyes-squinted",
+      "kind": "signal",
+      "category": "морда",
+      "label": "Глаза прищурены или зажмурены",
+      "synonyms": [
+        "щурится",
+        "прищурена",
+        "прищурен",
+        "глаза прищурены",
+        "зажмурилась",
+        "зажмурился"
+      ]
+    },
+    {
+      "code": "muzzle-tense",
+      "kind": "signal",
+      "category": "морда",
+      "label": "Морда напряжена, вытянута в овал",
+      "synonyms": [
+        "морда напряжена",
+        "напряжённая морда",
+        "напряженная морда"
+      ]
+    },
+    {
+      "code": "whiskers-forward",
+      "kind": "signal",
+      "category": "морда",
+      "label": "Усы направлены вперёд, от морды",
+      "synonyms": [
+        "усы вперёд",
+        "усы вперед",
+        "усы торчат вперёд",
+        "усы торчат вперед"
+      ]
+    },
+    {
+      "code": "human-contact",
+      "kind": "context",
+      "category": "ситуация",
+      "label": "Общается с человеком: гладят, сидит рядом",
+      "synonyms": [
+        "гладят",
+        "глажу",
+        "на руках",
+        "на коленях",
+        "сидит рядом"
+      ]
+    },
+    {
+      "code": "approaching-human",
+      "kind": "context",
+      "category": "ситуация",
+      "label": "Подходит к человеку",
+      "synonyms": [
+        "подходит ко мне",
+        "идёт ко мне",
+        "идет ко мне",
+        "подошла ко мне",
+        "подошёл ко мне",
+        "подошел ко мне",
+        "встречает"
+      ]
+    },
+    {
+      "code": "at-vet",
+      "kind": "context",
+      "category": "ситуация",
+      "label": "На приёме у ветеринара",
+      "synonyms": [
+        "у ветеринара",
+        "ветеринар",
+        "ветклиника",
+        "в клинике",
+        "на приёме",
+        "на приеме",
+        "на осмотре"
+      ]
+    },
+    {
+      "code": "sick-or-injured",
+      "kind": "context",
+      "category": "состояние",
+      "label": "Больна или травмирована",
+      "synonyms": [
+        "болеет",
+        "больна",
+        "болен",
+        "заболела",
+        "заболел",
+        "травма",
+        "ранена",
+        "ранен",
+        "после операции"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "code": "purr-contentment",
+      "interpretation": "Кошке, скорее всего, хорошо: она довольна и спокойна.",
+      "baseWeight": 0.6,
+      "conditions": [
+        {
+          "feature": "purring",
+          "role": "required"
+        },
+        {
+          "feature": "human-contact",
+          "role": "supporting"
+        }
+      ],
+      "sources": [
+        {
+          "source": "tavernier-2020",
+          "quote": "It has been described as a demonstration of pleasurable situation and low level of excitement",
+          "locator": "Раздел «Purr», абзац 2",
+          "paraphraseRu": "Мурлыканье описывают как проявление приятной ситуации и слабого возбуждения."
+        },
+        {
+          "source": "vliegenthart-2025",
+          "quote": "Cats can purr under various circumstances, such as when they feel comfortable or when they are in social situations, like when interacting with kittens, with other cats or with humans.",
+          "locator": "Раздел 1 «Introduction», абзац 1",
+          "paraphraseRu": "Кошки мурлычут в разных обстоятельствах: когда им комфортно и при общении с котятами, другими кошками или людьми."
+        }
+      ]
+    },
+    {
+      "code": "purr-vet-stress",
+      "interpretation": "У ветеринара мурлыканье может быть признаком стресса, а не удовольствия.",
+      "baseWeight": 0.6,
+      "conditions": [
+        {
+          "feature": "purring",
+          "role": "required"
+        },
+        {
+          "feature": "at-vet",
+          "role": "required"
+        }
+      ],
+      "sources": [
+        {
+          "source": "vliegenthart-2025",
+          "quote": "However, they can also purr during unpleasant, stressful or painful situations, such as during examinations or procedures in veterinarians’ consultation rooms",
+          "locator": "Раздел 1 «Introduction», абзац 1",
+          "paraphraseRu": "Кошки могут мурлыкать и в неприятных, стрессовых или болезненных ситуациях, например во время осмотра или процедур у ветеринара."
+        },
+        {
+          "source": "tavernier-2020",
+          "quote": "it can also be produced when cats are content and hungry but also in case of stress, pain or close to death",
+          "locator": "Раздел «Purr», абзац 2",
+          "paraphraseRu": "Мурлыканье бывает у довольных и у голодных кошек, а также при стрессе, боли и близости смерти."
+        }
+      ]
+    },
+    {
+      "code": "purr-pain",
+      "interpretation": "Больная или травмированная кошка может мурлыкать от боли или плохого самочувствия. Мурлыканье не значит, что ей лучше.",
+      "baseWeight": 0.5,
+      "conditions": [
+        {
+          "feature": "purring",
+          "role": "required"
+        },
+        {
+          "feature": "sick-or-injured",
+          "role": "required"
+        }
+      ],
+      "sources": [
+        {
+          "source": "tavernier-2020",
+          "quote": "it can also be produced when cats are content and hungry but also in case of stress, pain or close to death",
+          "locator": "Раздел «Purr», абзац 2",
+          "paraphraseRu": "Мурлыканье бывает у довольных и у голодных кошек, а также при стрессе, боли и близости смерти."
+        },
+        {
+          "source": "vliegenthart-2025",
+          "quote": "Cats that were classified as sick had statistically significant higher odds of purring compared with healthy cats.",
+          "locator": "Раздел 3.4 «Variables Associated with Purring Behavior»",
+          "paraphraseRu": "На приёме больные кошки мурлыкали статистически значимо чаще здоровых. Боль при этом не измеряли."
+        }
+      ]
+    },
+    {
+      "code": "tail-up-friendly",
+      "interpretation": "Кошка подходит с дружелюбным настроем и, вероятно, хочет контакта.",
+      "baseWeight": 0.7,
+      "conditions": [
+        {
+          "feature": "tail-up",
+          "role": "required"
+        },
+        {
+          "feature": "approaching-human",
+          "role": "required"
+        },
+        {
+          "feature": "ears-erect",
+          "role": "supporting"
+        },
+        {
+          "feature": "rubbing",
+          "role": "supporting"
+        }
+      ],
+      "sources": [
+        {
+          "source": "deputte-2021",
+          "quote": "In the large majority of cat–human interactions, cats approached the humans with their tail up and ears erect […] Humans are very aware that tail-up approaches are friendly as they are generally followed by rubbing.",
+          "locator": "Раздел 3.3, абзац 1; раздел 4.1 «Welfare Issues»",
+          "paraphraseRu": "В подавляющем большинстве случаев кошки подходили к людям с поднятым хвостом и стоячими ушами. Такой подход дружелюбен: обычно за ним следует трение о человека."
+        }
+      ]
+    },
+    {
+      "code": "hiss-warning",
+      "interpretation": "Кошка предупреждает: не подходи. Она защищается или напугана внезапным появлением противника.",
+      "baseWeight": 0.7,
+      "conditions": [
+        {
+          "feature": "hissing",
+          "role": "required"
+        },
+        {
+          "feature": "fur-raised",
+          "role": "supporting"
+        }
+      ],
+      "sources": [
+        {
+          "source": "tavernier-2020",
+          "quote": "The vocalization is voiceless, involuntary and triggered by the surprise appearance of an enemy. […] The sound is produced mostly in agonistic situations in order to warn an opponent",
+          "locator": "Раздел «Hiss»",
+          "paraphraseRu": "Шипение непроизвольно, его вызывает внезапное появление врага. Чаще всего оно звучит в конфликте как предупреждение противнику."
+        }
+      ]
+    },
+    {
+      "code": "face-pain",
+      "interpretation": "Есть признаки из шкалы боли у кошек. Сами по себе они боль не доказывают, но кошку стоит показать ветеринару.",
+      "baseWeight": 0.5,
+      "conditions": [
+        {
+          "feature": "eyes-squinted",
+          "role": "required"
+        },
+        {
+          "feature": "ears-rotated-out",
+          "role": "required"
+        },
+        {
+          "feature": "muzzle-tense",
+          "role": "supporting"
+        },
+        {
+          "feature": "whiskers-forward",
+          "role": "supporting"
+        },
+        {
+          "feature": "head-low",
+          "role": "supporting"
+        }
+      ],
+      "sources": [
+        {
+          "source": "evangelista-2019",
+          "quote": "Five action units (AU) were identified: ear position, orbital tightening, muzzle tension, whiskers change and head position. […] The FGS is a valid and reliable tool for acute pain assessment in cats.",
+          "locator": "Abstract; описание признаков — раздел «Development of the FGS» в Results",
+          "paraphraseRu": "Шкала боли оценивает пять признаков вместе: уши, прищур, напряжение морды, усы и положение головы. Для оценки острой боли она валидна и надёжна целиком. Достаточно ли отдельных признаков, цитата не говорит."
+        }
+      ]
+    }
+  ]
 }

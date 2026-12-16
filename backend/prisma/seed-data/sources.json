@@ -1,1 +1,50 @@
-[]
+[
+  {
+    "code": "tavernier-2020",
+    "citation": "Tavernier C., Ahmed S., Houpt K. A., Yeon S. C. (2020). Feline vocal communication. Journal of Veterinary Science, 21(1), e18",
+    "authors": "Tavernier C., Ahmed S., Houpt K. A., Yeon S. C.",
+    "year": 2020,
+    "title": "Feline vocal communication",
+    "doi": "10.4142/jvs.2020.21.e18",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7000907/",
+    "evidenceLevel": "B",
+    "verification": "verified",
+    "verificationNote": "Полный текст открыт через Europe PMC 2026-12-16, цитаты сверены с ним дословно. Уровень B: рецензируемый обзор, собственных измерений нет."
+  },
+  {
+    "code": "vliegenthart-2025",
+    "citation": "Vliegenthart T., Szatmári V. (2025). A New, Easy-to-Learn, Fear-Free Method to Stop Purring During Cardiac Auscultation in Cats. Animals, 15(2), 236",
+    "authors": "Vliegenthart T., Szatmári V.",
+    "year": 2025,
+    "title": "A New, Easy-to-Learn, Fear-Free Method to Stop Purring During Cardiac Auscultation in Cats",
+    "doi": "10.3390/ani15020236",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11758303/",
+    "evidenceLevel": "C",
+    "verification": "verified",
+    "verificationNote": "Полный текст открыт через Europe PMC 2026-12-16, цитаты сверены с ним дословно. Уровень C: статья о приёме аускультации. Причины мурлыканья упомянуты во введении со ссылкой на другие работы, стресс у кошек не измеряли."
+  },
+  {
+    "code": "deputte-2021",
+    "citation": "Deputte B. L., Jumelet E., Gilbert C., Titeux E. (2021). Heads and Tails: An Analysis of Visual Signals in Cats, Felis catus. Animals, 11(9), 2752",
+    "authors": "Deputte B. L., Jumelet E., Gilbert C., Titeux E.",
+    "year": 2021,
+    "title": "Heads and Tails: An Analysis of Visual Signals in Cats, Felis catus",
+    "doi": "10.3390/ani11092752",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8469685/",
+    "evidenceLevel": "B",
+    "verification": "verified",
+    "verificationNote": "Полный текст открыт через Europe PMC 2026-12-16, цитаты сверены с ним дословно. Уровень B: наблюдение без эксперимента, одна группа кошек. Число взаимодействий с человеком в статье расходится: 10 в аннотации, 104 в разделах 2.2.1 и 3.3."
+  },
+  {
+    "code": "evangelista-2019",
+    "citation": "Evangelista M. C., Watanabe R., Leung V. S. Y., Monteiro B. P., O’Toole E., Pang D. S. J., Steagall P. V. (2019). Facial expressions of pain in cats: the development and validation of a Feline Grimace Scale. Scientific Reports, 9, 19128",
+    "authors": "Evangelista M. C., Watanabe R., Leung V. S. Y., Monteiro B. P., O’Toole E., Pang D. S. J., Steagall P. V.",
+    "year": 2019,
+    "title": "Facial expressions of pain in cats: the development and validation of a Feline Grimace Scale",
+    "doi": "10.1038/s41598-019-55693-8",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6911058/",
+    "evidenceLevel": "A",
+    "verification": "verified",
+    "verificationNote": "Полный текст открыт через Europe PMC 2026-12-16, цитаты сверены с ним дословно. Уровень A: исследование с контрольной группой, шкала проверена на валидность и согласие оценщиков."
+  }
+]
