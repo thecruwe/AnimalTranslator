@@ -1,17 +1,24 @@
 <script setup lang="ts">
-import { useId } from 'vue';
+import { computed, useId } from 'vue';
 
-defineProps<{ label: string; hint?: string; error?: string }>();
+const props = defineProps<{ label: string; hint?: string; error?: string; required?: boolean }>();
 const id = useId();
+
+/** Связывает поле с подписью, подсказкой и ошибкой. Вешается на само поле ввода. */
+const field = computed(() => ({
+  id,
+  'aria-required': props.required,
+  'aria-describedby': props.error || props.hint ? `${id}-note` : undefined,
+}));
 </script>
 
 <template>
   <div class="field">
     <label :id="`${id}-label`" :for="id">{{ label }}</label>
-    <!-- id — полю ввода, labelId — компонентам без обычного input -->
-    <slot :id="id" :label-id="`${id}-label`" />
-    <p v-if="error" class="small error">{{ error }}</p>
-    <p v-else-if="hint" class="small muted">{{ hint }}</p>
+    <!-- field — полю ввода, labelId — компонентам без обычного input -->
+    <slot :field="field" :label-id="`${id}-label`" :invalid="!!error" />
+    <p v-if="error" :id="`${id}-note`" class="small error">{{ error }}</p>
+    <p v-else-if="hint" :id="`${id}-note`" class="small muted">{{ hint }}</p>
   </div>
 </template>
 
@@ -28,6 +35,6 @@ label {
 }
 
 .error {
-  color: #b42318;
+  color: var(--danger);
 }
 </style>

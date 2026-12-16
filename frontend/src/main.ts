@@ -16,8 +16,20 @@ const preset = definePreset(Aura, {
   semantic: {
     primary: palette('#1f6b57'),
     colorScheme: {
-      light: { primary: { color: '{primary.500}', hoverColor: '{primary.600}', activeColor: '{primary.700}' } },
+      light: {
+        primary: { color: '{primary.500}', hoverColor: '{primary.600}', activeColor: '{primary.700}' },
+        // В Aura рамки полей почти сливаются с фоном (1.5:1), а нужно не меньше 3:1
+        formField: {
+          borderColor: '#7c8b85',
+          hoverBorderColor: '{primary.color}',
+          invalidBorderColor: '{red.500}',
+          iconColor: '{surface.500}',
+        },
+      },
     },
+  },
+  components: {
+    togglebutton: { colorScheme: { light: { root: { color: '{surface.600}' } } } },
   },
 });
 
@@ -27,7 +39,11 @@ createApp(App)
   .use(PrimeVue, {
     // Тёмной темы у приложения нет: без этой настройки компоненты темнели бы вслед за системой
     theme: { preset, options: { darkModeSelector: false } },
-    locale: { emptyMessage: 'Ничего нет', emptySelectionMessage: 'Ничего не выбрано' },
+    locale: {
+      emptyMessage: 'Ничего нет',
+      emptySelectionMessage: 'Ничего не выбрано',
+      aria: { close: 'Закрыть', listLabel: 'Список вариантов' },
+    },
   })
   .use(ConfirmationService)
   .mount('#app');

@@ -18,7 +18,7 @@ const props = defineProps<{ id: string }>();
 const router = useRouter();
 const signal = useSignalStore();
 
-const { data: result, error, loading, run } = useRequest(() => fetchInterpretation(props.id));
+const { data: result, error, notFound, loading, run } = useRequest(() => fetchInterpretation(props.id));
 watch(
   () => props.id,
   () => {
@@ -76,7 +76,12 @@ async function repeat() {
 
 <template>
   <div class="page">
-    <LoadError v-if="error" :message="error" :loading="loading" @retry="run" />
+    <section v-if="notFound" class="panel stack">
+      <h1>Такой трактовки нет</h1>
+      <p class="prose">Проверьте ссылку: возможно, она скопирована не целиком. Или опишите сигнал заново.</p>
+      <div><Button label="Ввести сигнал" @click="router.push({ name: 'signal' })" /></div>
+    </section>
+    <LoadError v-else-if="error" :message="error" :loading="loading" @retry="run" />
     <template v-else-if="!result">
       <Skeleton height="2.5rem" width="60%" />
       <Skeleton height="8rem" />
@@ -203,7 +208,7 @@ async function repeat() {
   height: 0.5rem;
   overflow: hidden;
   border-radius: 999px;
-  background: #dbe5e1;
+  background: var(--track);
 }
 
 .fill {

@@ -7,11 +7,11 @@ import Select from 'primevue/select';
 import SelectButton from 'primevue/selectbutton';
 import Skeleton from 'primevue/skeleton';
 import Textarea from 'primevue/textarea';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import type { ApiError } from '../../shared/api/http';
 import { useRequest } from '../../shared/api/useRequest';
 import LoadError from '../../shared/ui/LoadError.vue';
-import { EVIDENCE_LEVELS, fetchCatalog, type Species } from '../knowledge';
+import { EVIDENCE_LEVELS, fetchCatalog, originalLang, type Species } from '../knowledge';
 import { addCuratorSource } from './api';
 import FormField from './FormField.vue';
 import type { CuratorSource, NewCuratorSource, Params } from './types';
@@ -78,6 +78,13 @@ const verificationHint = computed(() =>
 const fieldErrors = ref<Record<string, string>>({});
 const formErrors = ref<string[]>([]);
 const submitting = ref(false);
+const form = useTemplateRef('form');
+
+async function focusFirstError() {
+  await nextTick();
+  form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+}
+
 const added = ref<{ eventId: string; speciesId: string } | null>(null);
 
 function validate() {
@@ -101,6 +108,7 @@ async function submit() {
   added.value = null;
   if (!validate()) {
     formErrors.value = ['Источник не добавлен: проверьте отмеченные поля.'];
+    focusFirstError();
     return;
   }
 
@@ -126,11 +134,12 @@ function showErrors({ message, details }: ApiError) {
     if (match) fieldErrors.value[match[1]!] = match[2]!;
     else formErrors.value.push(detail);
   }
+  focusFirstError();
 }
 </script>
 
 <template>
-  <form class="panel stack form" novalidate @submit.prevent="submit">
+  <form ref="form" class="panel stack form" novalidate @submit.prevent="submit">
     <h2>Добавить источник</h2>
 
     <FormField v-slot="{ labelId }" label="Вид">
@@ -168,79 +177,83 @@ function showErrors({ message, details }: ApiError) {
         <h3>Уже подтверждают это правило</h3>
         <ul>
           <li v-for="s in rule.sources" :key="s.code">
-            {{ s.authors }}, {{ s.year }}. {{ s.title }}. Уровень {{ s.evidenceLevel }}
+            {{ s.authors }}, {{ s.year }}. <span :lang="originalLang(s.origin)">{{ s.title }}</span>. Уровень {{ s.evidenceLevel }}
           </li>
         </ul>
       </div>
 
       <h3>Источник</h3>
-      <FormField v-slot="{ id }" label="Название" :error="fieldErrors['source.title']">
-        <InputText :id="id" v-model="source.title" :invalid="!!fieldErrors['source.title']" fluid />
+      <p class="small muted">Заполните все поля. Из адреса, DOI и ISBN достаточно одного.</p>
+      <FormField v-slot="{ field, invalid }" label="Название" required :error="fieldErrors['source.title']">
+        <InputText v-bind="field" v-model="source.title" :invalid="invalid" fluid />
       </FormField>
       <div class="authors">
-        <FormField v-slot="{ id }" label="Авторы" :error="fieldErrors['source.authors']">
-          <InputText :id="id" v-model="source.authors" :invalid="!!fieldErrors['source.authors']" fluid />
+        <FormField v-slot="{ field, invalid }" label="Авторы" required :error="fieldErrors['source.authors']">
+          <InputText v-bind="field" v-model="source.authors" :invalid="invalid" fluid />
         </FormField>
-        <FormField v-slot="{ id }" label="Год" :error="fieldErrors['source.year']">
+        <FormField v-slot="{ field, invalid }" label="Год" required :error="fieldErrors['source.year']">
           <InputNumber
             v-model="source.year"
-            :input-id="id"
+            :input-id="field.id"
+            :pt="{ pcInputText: { root: { 'aria-required': field['aria-required'], 'aria-describedby': field['aria-describedby'] } } }"
             :use-grouping="false"
-            :invalid="!!fieldErrors['source.year']"
+            :invalid="invalid"
             fluid
           />
         </FormField>
       </div>
       <FormField
-        v-slot="{ id }"
+        v-slot="{ field, invalid }"
         label="Библиографическая запись"
+        required
         hint="Как в списке литературы: авторы, год, название, журнал"
         :error="fieldErrors['source.citation']"
       >
-        <InputText :id="id" v-model="source.citation" :invalid="!!fieldErrors['source.citation']" fluid />
+        <InputText v-bind="field" v-model="source.citation" :invalid="invalid" fluid />
       </FormField>
       <FormField
-        v-slot="{ id }"
+        v-slot="{ field, invalid }"
         label="Адрес страницы"
-        hint="Достаточно одного из трёх: адрес, DOI или ISBN"
         :error="fieldErrors['source.url']"
       >
         <InputText
-          :id="id"
+          v-bind="field"
           v-model="source.url"
           type="url"
           placeholder="https://"
-          :invalid="!!fieldErrors['source.url']"
+          :invalid="invalid"
           fluid
         />
       </FormField>
       <div class="pair">
-        <FormField v-slot="{ id }" label="DOI" :error="fieldErrors['source.doi']">
+        <FormField v-slot="{ field, invalid }" label="DOI" :error="fieldErrors['source.doi']">
           <InputText
-            :id="id"
+            v-bind="field"
             v-model="source.doi"
             placeholder="10.xxxx/..."
-            :invalid="!!fieldErrors['source.doi']"
+            :invalid="invalid"
             fluid
           />
         </FormField>
-        <FormField v-slot="{ id }" label="ISBN" :error="fieldErrors['source.isbn']">
-          <InputText :id="id" v-model="source.isbn" :invalid="!!fieldErrors['source.isbn']" fluid />
+        <FormField v-slot="{ field, invalid }" label="ISBN" :error="fieldErrors['source.isbn']">
+          <InputText v-bind="field" v-model="source.isbn" :invalid="invalid" fluid />
         </FormField>
       </div>
       <div class="pair">
-        <FormField v-slot="{ labelId }" label="Уровень доказательности" :hint="levelHint">
+        <FormField v-slot="{ field, labelId }" label="Уровень доказательности" :hint="levelHint">
           <SelectButton
             v-model="source.evidenceLevel"
             :aria-labelledby="labelId"
+            :aria-describedby="field['aria-describedby']"
             :options="Object.keys(EVIDENCE_LEVELS)"
             :allow-empty="false"
           />
         </FormField>
-        <FormField v-slot="{ labelId }" label="Проверен: цитата сверена с текстом?" :hint="verificationHint">
+        <FormField v-slot="{ field, labelId }" label="Проверен: цитата сверена с текстом?" :hint="verificationHint">
           <SelectButton
             v-model="source.verification"
             :aria-labelledby="labelId"
+            :aria-describedby="field['aria-describedby']"
             :options="VERIFICATIONS"
             option-label="label"
             option-value="value"
@@ -250,30 +263,31 @@ function showErrors({ message, details }: ApiError) {
       </div>
 
       <h3>Цитата</h3>
-      <FormField v-slot="{ id }" label="Дословно, на языке оригинала" :error="fieldErrors['quote.quote']">
+      <FormField v-slot="{ field, invalid }" label="Дословно, на языке оригинала" required :error="fieldErrors['quote.quote']">
         <Textarea
-          :id="id"
+          v-bind="field"
           v-model="quote.quote"
           rows="3"
-          :invalid="!!fieldErrors['quote.quote']"
+          :invalid="invalid"
           auto-resize
           fluid
         />
       </FormField>
       <FormField
-        v-slot="{ id }"
+        v-slot="{ field, invalid }"
         label="Место в тексте"
+        required
         hint="Страница или раздел и абзац"
         :error="fieldErrors['quote.locator']"
       >
-        <InputText :id="id" v-model="quote.locator" :invalid="!!fieldErrors['quote.locator']" fluid />
+        <InputText v-bind="field" v-model="quote.locator" :invalid="invalid" fluid />
       </FormField>
-      <FormField v-slot="{ id }" label="Пересказ на русском" :error="fieldErrors['quote.paraphraseRu']">
+      <FormField v-slot="{ field, invalid }" label="Пересказ на русском" required :error="fieldErrors['quote.paraphraseRu']">
         <Textarea
-          :id="id"
+          v-bind="field"
           v-model="quote.paraphraseRu"
           rows="2"
-          :invalid="!!fieldErrors['quote.paraphraseRu']"
+          :invalid="invalid"
           auto-resize
           fluid
         />
@@ -320,7 +334,6 @@ function showErrors({ message, details }: ApiError) {
   gap: 0.25rem;
 }
 
-.authors,
 .pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -329,7 +342,17 @@ function showErrors({ message, details }: ApiError) {
 }
 
 .authors {
-  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.authors > * {
+  flex: 3 1 12rem;
+}
+
+.authors > :last-child {
+  flex: 1 1 6rem;
 }
 
 @media (max-width: 40rem) {

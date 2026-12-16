@@ -55,11 +55,17 @@ defineProps<{ params: Params }>();
 <style scoped>
 dl > div {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.125rem 1rem;
   padding-block: 0.5rem;
   border-top: 1px solid var(--line);
   font-size: 0.875rem;
+}
+
+/* Рядом со значением, а если оно не помещается — над ним */
+dt {
+  flex: 1 1 9rem;
 }
 
 dd {

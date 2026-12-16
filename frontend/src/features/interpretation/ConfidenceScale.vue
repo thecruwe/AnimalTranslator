@@ -43,8 +43,9 @@ const percent = (value: number) => `${value * 100}%`;
 <style scoped>
 .value {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.5rem;
+  column-gap: 0.5rem;
 }
 
 .value strong {
@@ -62,7 +63,7 @@ const percent = (value: number) => `${value * 100}%`;
   height: 0.625rem;
   overflow: hidden;
   border-radius: 999px;
-  background: #dbe5e1;
+  background: var(--track);
 }
 
 .fill {
@@ -84,7 +85,9 @@ const percent = (value: number) => `${value * 100}%`;
   bottom: -3px;
   width: 2px;
   margin-left: -1px;
-  background: #8b9c95;
+  background: var(--muted);
+  /* Светлая кайма отделяет отметку от заполненной части */
+  box-shadow: 0 0 0 1px var(--card);
 }
 
 .mark.ceiling {

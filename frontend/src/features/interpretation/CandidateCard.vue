@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { plural } from '../../shared/format';
 import type { Params } from '../adaptation';
-import { SourceCard } from '../knowledge';
+import { originalLang, SourceCard } from '../knowledge';
 import ConfidenceBreakdown from './ConfidenceBreakdown.vue';
 import ConfidenceScale from './ConfidenceScale.vue';
 import FeedbackForm from './FeedbackForm.vue';
@@ -79,12 +79,22 @@ const otherSources = computed(() => sortedSources.value.slice(1));
 
     <section>
       <h4>Источники</h4>
-      <SourceCard :source="mainSource" :quote="mainSource" :by-curator="mainSource.origin === 'curator'" />
+      <SourceCard
+        :source="mainSource"
+        :quote="mainSource"
+        :by-curator="mainSource.origin === 'curator'"
+        :original-lang="originalLang(mainSource.origin)"
+      />
       <details v-if="otherSources.length > 0" class="others">
         <summary>Ещё {{ plural(otherSources.length, ['источник', 'источника', 'источников']) }} с цитатами</summary>
         <ul>
           <li v-for="source in otherSources" :key="source.code">
-            <SourceCard :source="source" :quote="source" :by-curator="source.origin === 'curator'" />
+            <SourceCard
+              :source="source"
+              :quote="source"
+              :by-curator="source.origin === 'curator'"
+              :original-lang="originalLang(source.origin)"
+            />
           </li>
         </ul>
       </details>

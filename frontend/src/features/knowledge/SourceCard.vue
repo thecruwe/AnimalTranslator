@@ -4,7 +4,13 @@ import { computed } from 'vue';
 import { EVIDENCE_LEVELS } from './evidence';
 import type { Quote, Source } from './types';
 
-const props = defineProps<{ source: Source; quote: Quote; byCurator?: boolean }>();
+const props = defineProps<{
+  source: Source;
+  quote: Quote;
+  byCurator?: boolean;
+  /** Язык названия и цитаты, если известен: чтобы скринридер читал их правильным голосом */
+  originalLang?: string;
+}>();
 
 const doiUrl = computed(() => (props.source.doi ? `https://doi.org/${props.source.doi}` : null));
 const link = computed(() => props.source.url ?? doiUrl.value);
@@ -13,10 +19,10 @@ const link = computed(() => props.source.url ?? doiUrl.value);
 <template>
   <article class="source">
     <p>{{ quote.paraphraseRu }}</p>
-    <blockquote class="small">«{{ quote.quote }}»</blockquote>
+    <blockquote class="small" :lang="originalLang">«{{ quote.quote }}»</blockquote>
     <p class="small muted">{{ quote.locator }}</p>
 
-    <p class="title">
+    <p class="title" :lang="originalLang">
       <a v-if="link" :href="link" target="_blank" rel="noopener">{{ source.title }}</a>
       <template v-else>{{ source.title }}</template>
     </p>
@@ -29,7 +35,7 @@ const link = computed(() => props.source.url ?? doiUrl.value);
     <details class="small">
       <summary>Об источнике</summary>
       <div class="about">
-        <p>{{ source.citation }}</p>
+        <p :lang="originalLang">{{ source.citation }}</p>
         <p v-if="doiUrl">
           DOI <a :href="doiUrl" target="_blank" rel="noopener">{{ source.doi }}</a>
         </p>

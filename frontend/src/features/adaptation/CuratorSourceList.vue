@@ -15,24 +15,31 @@ const emit = defineEmits<{ revoked: [] }>();
 const confirm = useConfirm();
 const busyId = ref<string | null>(null);
 const error = ref('');
+const revokedTitle = ref('');
 
 const speciesNames = computed(() => Object.fromEntries(props.species.map((s) => [s.id, s.name])));
 
-function askRevoke({ batchId, source }: CuratorSource) {
+function askRevoke(item: CuratorSource) {
   confirm.require({
     header: 'Откатить источник?',
-    message: `«${source.title}» перестанет влиять на новые трактовки. Запись останется в этом списке и в журнале.`,
+    message: `«${item.source.title}» перестанет влиять на новые трактовки. Запись останется в этом списке и в журнале.`,
     acceptProps: { label: 'Откатить', severity: 'danger' },
+    // Действие опасное: случайный Enter не должен его запускать
+    defaultFocus: 'reject',
     rejectProps: { label: 'Отмена', severity: 'secondary', variant: 'outlined' },
-    accept: () => revoke(batchId),
+    accept: () => revoke(item),
   });
 }
 
-async function revoke(batchId: string) {
+async function revoke({ batchId, source }: CuratorSource) {
   busyId.value = batchId;
   error.value = '';
+  revokedTitle.value = '';
   try {
     await revokeCuratorSource(batchId);
+    revokedTitle.value = source.title;
+    // Кнопка «Откатить» сейчас исчезнет: оставляем фокус на самой записи
+    document.getElementById(`source-${batchId}`)?.focus();
     emit('revoked');
   } catch (e) {
     error.value = (e as Error).message;
@@ -46,11 +53,14 @@ async function revoke(batchId: string) {
   <section class="panel stack">
     <h2>Добавлено куратором</h2>
     <Message v-if="error" severity="error">Откатить не удалось. {{ error }}</Message>
+    <Message v-if="revokedTitle" severity="success">
+      «{{ revokedTitle }}» больше не влияет на новые трактовки.
+    </Message>
     <p v-if="sources.length === 0" class="muted">
       Пока ничего нет. Добавленный источник появится здесь, и его можно будет откатить.
     </p>
     <ul v-else>
-      <li v-for="item in sources" :key="item.batchId">
+      <li v-for="item in sources" :id="`source-${item.batchId}`" :key="item.batchId" tabindex="-1">
         <div class="row">
           <Tag
             :severity="item.status === 'active' ? 'success' : 'secondary'"

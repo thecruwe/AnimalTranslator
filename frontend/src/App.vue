@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ConfirmDialog from 'primevue/confirmdialog';
 import Message from 'primevue/message';
-import { slowRequests } from './shared/api/http';
+import { pendingRequests, slowRequests } from './shared/api/http';
 </script>
 
 <template>
@@ -9,7 +9,14 @@ import { slowRequests } from './shared/api/http';
     <div class="inner">
       <RouterLink to="/" class="brand">Переводчик животных</RouterLink>
       <nav class="nav" aria-label="Разделы">
-        <RouterLink to="/" :class="{ current: $route.name === 'interpretation' }">Трактовка</RouterLink>
+        <!-- Результат — часть раздела «Трактовка», хотя адрес у него другой -->
+        <RouterLink
+          to="/"
+          :class="{ current: $route.name === 'interpretation' }"
+          :aria-current="$route.name === 'signal' ? 'page' : $route.name === 'interpretation' ? 'true' : undefined"
+        >
+          Трактовка
+        </RouterLink>
         <RouterLink to="/adaptation">Адаптация</RouterLink>
         <RouterLink to="/curator">Куратор</RouterLink>
       </nav>
@@ -17,6 +24,7 @@ import { slowRequests } from './shared/api/http';
   </header>
 
   <main class="main">
+    <p class="visually-hidden" role="status">{{ pendingRequests > 0 ? 'Загрузка…' : '' }}</p>
     <div aria-live="polite">
       <Message v-if="slowRequests > 0" class="slow" severity="info" icon="pi pi-spin pi-spinner">
         Сервер просыпается: бесплатный хостинг засыпает без запросов, запуск занимает до минуты. Ответ
@@ -26,7 +34,11 @@ import { slowRequests } from './shared/api/http';
     <RouterView />
   </main>
 
-  <ConfirmDialog style="width: 28rem; max-width: calc(100vw - 2rem)" />
+  <!-- pt связывает окно с его текстом: скринридер прочитает, что именно произойдёт -->
+  <ConfirmDialog
+    style="width: 28rem; max-width: calc(100vw - 2rem)"
+    :pt="{ root: { 'aria-describedby': 'confirm-message' }, message: { id: 'confirm-message' } }"
+  />
 </template>
 
 <style scoped>

@@ -6,6 +6,10 @@
   --line: #d3ddd9;
   --primary: #1f6b57;
   --primary-soft: #e3f0ec;
+  /* Пустая часть шкал */
+  --track: #dbe5e1;
+  /* Тот же красный, что в теме PrimeVue (main.ts) */
+  --danger: #c0322b;
   /* Охра — только для того, что изменила адаптация: отзывы и источники куратора */
   --adapted: #85500a;
   --adapted-soft: #fbf0dc;
@@ -134,6 +138,16 @@ a {
 
 .prose {
   max-width: 70ch;
+}
+
+/* Текст только для скринридера */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .num {

@@ -31,6 +31,5 @@ defineProps<{ events: EventRef[]; speciesId: string }>();
 a {
   color: inherit;
   font-weight: 600;
-  white-space: nowrap;
 }
 </style>

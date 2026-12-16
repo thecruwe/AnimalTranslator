@@ -25,10 +25,14 @@ const TIMEOUT_MS = 90_000;
 /** Сколько запросов сейчас ждут ответа дольше обычного. Больше нуля — показываем «сервер просыпается». */
 export const slowRequests = ref(0);
 
+/** Сколько запросов идёт сейчас: скринридеру нужно сказать, что данные загружаются. */
+export const pendingRequests = ref(0);
+
 const UNAVAILABLE = 'Сервер недоступен. Проверьте подключение к сети и что бэкенд запущен.';
 
 /** Запрос к API; ошибки сети и HTTP приводятся к ApiError с понятным текстом. */
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  pendingRequests.value++;
   let slow = false;
   const slowTimer = setTimeout(() => {
     slow = true;
@@ -52,6 +56,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiError(UNAVAILABLE, 0);
   } finally {
+    pendingRequests.value--;
     clearTimeout(slowTimer);
     if (slow) slowRequests.value--;
   }

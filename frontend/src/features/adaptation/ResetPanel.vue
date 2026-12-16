@@ -44,6 +44,8 @@ function askReset(target: string | null) {
       `К 1 вернётся множитель у ${rulesText(rules)}. Отозвано будет: ${sourcesText(sources)} куратора. ` +
       'Журнал сохранится, сброс запишется в него отдельным событием.',
     acceptProps: { label: 'Сбросить', severity: 'danger' },
+    // Действие опасное: случайный Enter не должен его запускать
+    defaultFocus: 'reject',
     rejectProps: { label: 'Отмена', severity: 'secondary', variant: 'outlined' },
     accept: () => reset(target),
   });
@@ -101,8 +103,14 @@ async function reset(target: string | null) {
 
 <style scoped>
 .species {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* Не помещаются рядом — кнопка уходит под список */
+.species > * {
+  flex: 1 0 auto;
+  max-width: 100%;
 }
 </style>

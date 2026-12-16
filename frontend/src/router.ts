@@ -1,3 +1,4 @@
+import { nextTick } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 
 export const router = createRouter({
@@ -37,6 +38,12 @@ export const router = createRouter({
   },
 });
 
-router.afterEach((to) => {
+router.afterEach(async (to, from) => {
   document.title = `${to.meta.title} — Переводчик животных`;
+
+  // Нажатая кнопка исчезла вместе с прежним экраном: ставим фокус в начало нового.
+  // Экран результата делает это сам, когда загрузит ответ
+  if (from.matched.length === 0 || to.path === from.path) return;
+  await nextTick();
+  document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
 });

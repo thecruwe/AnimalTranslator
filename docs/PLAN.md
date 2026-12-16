@@ -18,7 +18,7 @@
 | 3. Движок трактовки | Готов: «Add interpretation engine». `backend/src/interpretation/engine` |
 | 4. Адаптация | Готов: «Add feedback, curator sources and reset» |
 | 5. API | Готов: «Add REST API with Swagger examples» |
-| 6. Фронтенд | Готов: «Add shared frontend layer and vue-router», «Add adaptation and curator screens», «Add signal input and interpretation screens», правки после разбора экрана результата — «Improve result screen after design critique». Сценарий «Как проверить» пройден в браузере на 1440px и 375px, скриншоты состояний — в [screenshots](screenshots) |
+| 6. Фронтенд | Готов: «Add shared frontend layer and vue-router», «Add adaptation and curator screens», «Add signal input and interpretation screens», правки после разбора экрана результата — «Improve result screen after design critique», после технического аудита — «Fix accessibility issues found by audit». Сценарий «Как проверить» пройден в браузере на 1440px и 375px, скриншоты состояний — в [screenshots](screenshots) |
 | 7. Проверка целиком | **Следующий** |
 | 8 | Не начат |
 

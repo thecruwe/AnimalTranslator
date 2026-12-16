@@ -35,6 +35,11 @@ li {
   gap: 1rem;
   padding-block: 0.625rem;
   border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+li > strong {
+  flex-shrink: 0;
 }
 
 strong {

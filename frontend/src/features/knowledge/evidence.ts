@@ -1,4 +1,7 @@
-import type { EvidenceLevel } from './types';
+import type { EvidenceLevel, RuleSource } from './types';
+
+/** Все исходные источники на английском. Язык источников куратора неизвестен. */
+export const originalLang = (origin: RuleSource['origin']) => (origin === 'seed' ? 'en' : undefined);
 
 /** Что значит уровень доказательности источника. */
 export const EVIDENCE_LEVELS: Record<EvidenceLevel, string> = {

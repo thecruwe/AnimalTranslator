@@ -62,7 +62,7 @@ function reload() {
 <template>
   <div class="page">
     <header class="stack">
-      <h1>Адаптация</h1>
+      <h1 tabindex="-1">Адаптация</h1>
       <p class="prose muted">
         Отзывы меняют множитель правила, источники куратора — его силу и потолок. Исходные правила и источники при
         этом не переписываются, а каждое изменение попадает в журнал.
@@ -119,6 +119,7 @@ function reload() {
 <style scoped>
 .filter {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
 }

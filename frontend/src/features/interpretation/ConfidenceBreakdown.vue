@@ -124,6 +124,7 @@ h4 {
 
 ul {
   display: grid;
+  overflow-wrap: anywhere;
   gap: 0.375rem;
   font-size: 0.9375rem;
 }
@@ -135,8 +136,12 @@ ul {
 }
 
 strong {
-  flex-shrink: 0;
   font-weight: 600;
+}
+
+/* Число не переносится, подпись может */
+.line > :last-child {
+  flex-shrink: 0;
 }
 
 .total {
