@@ -1,51 +1,111 @@
 <script setup lang="ts">
-import Button from 'primevue/button';
+import ConfirmDialog from 'primevue/confirmdialog';
 import Message from 'primevue/message';
-import ProgressSpinner from 'primevue/progressspinner';
-import { onMounted } from 'vue';
 import { slowRequests } from './shared/api/http';
-import { useHealthStore } from './shared/health/health.store';
-
-// Каркас (этап 0): проверяем только связь фронт → API → база.
-const health = useHealthStore();
-onMounted(() => health.check());
 </script>
 
 <template>
-  <main class="page">
-    <h1>Переводчик животных</h1>
+  <header class="header">
+    <div class="inner">
+      <RouterLink to="/" class="brand">Переводчик животных</RouterLink>
+      <nav class="nav" aria-label="Разделы">
+        <RouterLink to="/" :class="{ current: $route.name === 'interpretation' }">Трактовка</RouterLink>
+        <RouterLink to="/adaptation">Адаптация</RouterLink>
+        <RouterLink to="/curator">Куратор</RouterLink>
+      </nav>
+    </div>
+  </header>
 
-    <Message v-if="slowRequests > 0" severity="info">
-      Сервер просыпается: бесплатный хостинг засыпает без запросов, запуск занимает до минуты.
-      Страница обновится сама.
-    </Message>
-
-    <ProgressSpinner v-if="health.state === 'loading'" style="width: 2rem; height: 2rem" />
-    <Message v-else-if="health.state === 'ok'" severity="success">
-      API и база данных доступны.
-    </Message>
-    <Message v-else-if="health.state === 'error'" severity="error">
-      {{ health.message }}
-    </Message>
-
-    <Button
-      label="Проверить снова"
-      icon="pi pi-refresh"
-      severity="secondary"
-      :loading="health.state === 'loading'"
-      @click="health.check()"
-    />
+  <main class="main">
+    <div aria-live="polite">
+      <Message v-if="slowRequests > 0" class="slow" severity="info" icon="pi pi-spin pi-spinner">
+        Сервер просыпается: бесплатный хостинг засыпает без запросов, запуск занимает до минуты. Ответ
+        появится сам, обновлять страницу не нужно.
+      </Message>
+    </div>
+    <RouterView />
   </main>
+
+  <ConfirmDialog style="width: 28rem; max-width: calc(100vw - 2rem)" />
 </template>
 
 <style scoped>
-.page {
-  max-width: 40rem;
+.header {
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.inner,
+.main {
+  max-width: 84rem;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding-inline: 1.5rem;
+}
+
+.inner {
   display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 2rem;
+}
+
+.brand {
+  padding-block: 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.nav a {
+  padding-block: 0.875rem;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--ink);
+}
+
+.nav a.router-link-exact-active,
+.nav a.current {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.main {
+  padding-block: 1.75rem 4rem;
+}
+
+.slow {
+  margin-bottom: 1.25rem;
+}
+
+@media (max-width: 40rem) {
+  .inner,
+  .main {
+    padding-inline: 1rem;
+  }
+
+  .brand {
+    width: 100%;
+    padding-bottom: 0;
+  }
+
+  .nav a {
+    padding-block: 0.625rem;
+  }
+
+  .main {
+    padding-top: 1.25rem;
+  }
 }
 </style>
