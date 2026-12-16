@@ -1,14 +1,26 @@
 import { Injectable } from '@nestjs/common';
+import { KnowledgeQueries } from '../knowledge/index.js';
 import { PrismaService } from '../shared/prisma/prisma.service.js';
 
 /** Чтение данных adaptation. */
 @Injectable()
 export class AdaptationQueries {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly knowledge: KnowledgeQueries,
+  ) {}
 
   /** Множители правил вида, а без speciesId — всех видов. Если правила нет в списке, его множитель равен 1. */
   listAdjustments(speciesId?: string) {
     return this.prisma.ruleAdjustment.findMany({ where: { speciesId }, orderBy: { ruleId: 'asc' } });
+  }
+
+  /** Множители, которые сейчас отличаются от исходных, с текстом правил. */
+  async listChangedRules(speciesId?: string) {
+    if (speciesId !== undefined) await this.knowledge.getSpecies(speciesId);
+    const changed = (await this.listAdjustments(speciesId)).filter((a) => a.feedbackCount > 0);
+    const rules = await this.knowledge.describeRules(changed.map((a) => a.ruleId));
+    return changed.map((a) => ({ ...a, rule: rules.get(a.ruleId) ?? null }));
   }
 
   /**
@@ -48,11 +60,14 @@ export class AdaptationQueries {
   }
 
   /** Журнал, новое сверху. С speciesId — события вида и полные сбросы: они его тоже касались. */
-  listEvents({ speciesId, limit }: { speciesId?: string; limit: number }) {
-    return this.prisma.adaptationEvent.findMany({
+  async listEvents({ speciesId, limit }: { speciesId?: string; limit: number }) {
+    if (speciesId !== undefined) await this.knowledge.getSpecies(speciesId);
+    const events = await this.prisma.adaptationEvent.findMany({
       where: speciesId === undefined ? {} : { OR: [{ speciesId }, { type: 'reset_all' }] },
       orderBy: { seq: 'desc' },
       take: limit,
     });
+    const rules = await this.knowledge.describeRules(events.flatMap((e) => e.ruleId ?? []));
+    return events.map((e) => ({ ...e, rule: (e.ruleId && rules.get(e.ruleId)) || null }));
   }
 }

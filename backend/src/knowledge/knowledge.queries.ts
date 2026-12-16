@@ -6,8 +6,13 @@ import { PrismaService } from '../shared/prisma/prisma.service.js';
 export class KnowledgeQueries {
   constructor(private readonly prisma: PrismaService) {}
 
-  listSpecies() {
-    return this.prisma.species.findMany({ orderBy: { id: 'asc' } });
+  /** Виды с числом действующих правил: ноль значит, что трактовать сигналы вида пока не по чему. */
+  async listSpecies() {
+    const species = await this.prisma.species.findMany({
+      include: { _count: { select: { rules: { where: { status: 'active' } } } } },
+      orderBy: { id: 'asc' },
+    });
+    return species.map(({ _count, ...s }) => ({ ...s, ruleCount: _count.rules }));
   }
 
   async getSpecies(id: string) {
@@ -72,6 +77,27 @@ export class KnowledgeQueries {
         })),
       })),
     };
+  }
+
+  /** Действующие данные вида для показа: словарь для ввода и правила с источниками. */
+  async getCatalog(id: string) {
+    const { latinName } = await this.getSpecies(id);
+    const { name, features, rules } = await this.getSpeciesKnowledge(id);
+    const active = <T extends { status: string }>(rows: T[]) =>
+      rows.filter((r) => r.status === 'active').map(({ status: _status, ...row }) => row);
+    return {
+      id,
+      name,
+      latinName,
+      features: active(features),
+      rules: active(rules).map((rule) => ({ ...rule, sources: active(rule.sources) })),
+    };
+  }
+
+  /** Код и текст правил по id, в том числе отозванных: для журнала и списка множителей. */
+  async describeRules(ids: string[]) {
+    const rules = await this.prisma.rule.findMany({ where: { id: { in: ids } } });
+    return new Map(rules.map(({ id, code, interpretation }) => [id, { code, interpretation }]));
   }
 
   /** Всё, что добавил куратор, новое сверху. Откаченное остаётся в списке со статусом revoked. */

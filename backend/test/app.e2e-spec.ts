@@ -50,7 +50,7 @@ describe('App (e2e)', () => {
   it('GET /api/health returns 503 when the database is down', async () => {
     queryRaw.mockRejectedValue(new Error('connection refused'));
     const res = await request(app.getHttpServer()).get('/api/health').expect(503);
-    expect(res.body.db).toBe('unavailable');
+    expect(res.body).toEqual({ statusCode: 503, message: 'База данных недоступна', details: [] });
   });
 
   it('GET /api/ping answers without touching the database', async () => {

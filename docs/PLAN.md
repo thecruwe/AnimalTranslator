@@ -17,15 +17,17 @@
 | 2. Источники и правила | Готов: «Add cat sources, features and rules», «Add dog and chicken sources, features and rules». Кошка — 4 источника и 6 правил, собака — 4 и 6, курица — 4 и 5. Цитаты дословно сверены с полными текстами; ссылки по всем трём видам выборочно проверены пользователем вручную |
 | 3. Движок трактовки | Готов: «Add interpretation engine». `backend/src/interpretation/engine` |
 | 4. Адаптация | Готов: «Add feedback, curator sources and reset» |
-| 5. API | **Следующий** |
-| 6–8 | Не начаты |
+| 5. API | Готов: «Add REST API with Swagger examples» |
+| 6. Фронтенд | **Следующий** |
+| 7–8 | Не начаты |
 
 Что уже есть в коде:
-- бэкенд: модули `knowledge`, `interpretation`, `adaptation` (публичный API — `index.ts`) с минимальными сервисами
-  `*Queries` / `*Commands`, схема Prisma и первая миграция, `src/shared/params.ts` (`GET /api/params`), `src/shared/prisma`
+- бэкенд: модули `knowledge`, `interpretation`, `adaptation` (публичный API — `index.ts`) с сервисами
+  `*Queries` / `*Commands` и контроллерами, движок `src/interpretation/engine`, схема Prisma и миграции, `src/shared/params.ts` (`GET /api/params`), `src/shared/prisma`
   (глобальный `PrismaModule`), `src/shared/health` (`GET /api/health` проверяет БД), Swagger на `/api/docs`
-  (схемы из Zod строятся автоматически), архитектурный тест `test/architecture.spec.ts`, e2e-тесты каркаса
-  и базы (`test/database.e2e-spec.ts`: миграции и сервисы на PGlite в памяти);
+  (схемы из Zod строятся автоматически), единый формат ошибок `src/shared/errors`,
+  архитектурный тест `test/architecture.spec.ts`, e2e-тесты на PGlite в памяти: `test/adaptation.e2e-spec.ts`
+  (отзывы, куратор, сброс со сбоем), `test/api.e2e-spec.ts` (сценарий «Как проверить» через HTTP);
 - фронт: пустые `src/features/{knowledge,interpretation,adaptation}/index.ts`, `src/shared/api`, `src/shared/health`
   (страница проверки связи);
 - `no-restricted-imports` в `.oxlintrc.json` бэка и фронта: из чужого контекста только `index`, направление зависимостей.
@@ -193,6 +195,19 @@ Git, `CLAUDE.md`, `backend/AGENTS.md`, бэкенд (NestJS 12, Prisma 7, Zod, V
 
 ### 5. API
 REST-контроллеры, валидация Zod, единый формат ошибок, Swagger.
+
+| Метод и путь (`/api`) | Что делает |
+|---|---|
+| `GET /species`, `GET /species/:id` | виды с числом правил; словарь и правила вида с источниками |
+| `POST /interpretations`, `GET /interpretations/:id` | трактовать сигнал; сохранённый снимок ответа |
+| `POST /interpretations/:id/feedback` | отзыв на правило из этой трактовки |
+| `GET /adaptation/multipliers`, `GET /adaptation/events` | изменённые множители; журнал (оба с `?speciesId=`) |
+| `POST /adaptation/reset` | сброс: `{ scope: 'species', speciesId }` или `{ scope: 'all' }` |
+| `GET`, `POST /curator/sources`, `POST /curator/sources/:batchId/revoke` | источники куратора: список, добавить, откатить |
+| `GET /params` | параметры |
+
+Ошибка всегда имеет вид `{ statusCode, message, details[] }`. Нехватка данных — не ошибка: ответ 201 с `outcome`
+и причинами в `reasons`.
 
 **Готово, когда:** все эндпоинты в Swagger с примерами, e2e-тесты на PGlite проходят сценарий «Как проверить» из задания, коммит.
 
