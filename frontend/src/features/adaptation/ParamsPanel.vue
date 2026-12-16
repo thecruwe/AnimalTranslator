@@ -48,7 +48,7 @@ const openAtFirst = window.matchMedia('(min-width: 60rem)').matches;
         <dd>{{ params.contextPenalty }}</dd>
       </div>
       <div>
-        <dt>Уверенность «высокая» и «средняя»</dt>
+        <dt>Опора на данные «хорошая» и «средняя»</dt>
         <dd>от {{ params.confidenceGrade.high }} и от {{ params.confidenceGrade.medium }}</dd>
       </div>
     </dl>

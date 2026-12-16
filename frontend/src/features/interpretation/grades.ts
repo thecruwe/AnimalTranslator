@@ -1,3 +1,8 @@
 import type { Candidate } from './types';
 
-export const GRADES: Record<Candidate['grade'], string> = { high: 'высокая', medium: 'средняя', low: 'низкая' };
+/** Слова про опору на данные, а не про уверенность: «высокую уверенность» читают как вероятность. */
+export const GRADES: Record<Candidate['grade'], string> = {
+  high: 'хорошая опора на данные',
+  medium: 'средняя опора на данные',
+  low: 'слабая опора на данные',
+};

@@ -14,7 +14,7 @@ const percent = (value: number) => `${value * 100}%`;
   <section>
     <p class="value">
       <strong class="num">{{ formatConfidence(candidate.confidence) }}</strong>
-      <span>уверенность {{ GRADES[candidate.grade] }}</span>
+      <span>{{ GRADES[candidate.grade] }}</span>
     </p>
 
     <!-- Шкала от 0 до 1 у всех карточек одна: длины полос можно сравнивать -->

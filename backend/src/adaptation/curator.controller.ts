@@ -38,7 +38,7 @@ export class CuratorController {
           id: ruleId,
           code: 'purr-contentment',
           speciesId: 'cat',
-          interpretation: 'Кошке, скорее всего, хорошо: она довольна и спокойна.',
+          interpretation: 'Мурлыканье часто означает, что кошке хорошо: она довольна и спокойна.',
         },
         source: { code: `cur-${BATCH_ID}`, doi: null, isbn: null, ...source },
         quote,

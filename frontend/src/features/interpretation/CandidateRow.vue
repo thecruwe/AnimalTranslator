@@ -24,11 +24,9 @@ defineEmits<{ repeat: [] }>();
   <details class="panel">
     <summary>
       <h3 class="name">{{ candidate.interpretation }}</h3>
-      <span class="value when-closed">
-        <strong class="num">{{ formatConfidence(candidate.confidence) }}</strong>
-        <span class="small">{{ GRADES[candidate.grade] }}</span>
-      </span>
+      <strong class="num when-closed">{{ formatConfidence(candidate.confidence) }}</strong>
       <span class="track when-closed"><span class="fill" :style="{ width: `${candidate.confidence * 100}%` }" /></span>
+      <span class="small when-closed">{{ GRADES[candidate.grade] }}</span>
       <span class="small more when-closed">Почему так</span>
       <span class="small more when-open">Свернуть</span>
     </summary>
@@ -71,15 +69,10 @@ summary::-webkit-details-marker {
   font-weight: 600;
 }
 
-.value {
-  display: grid;
-  justify-items: end;
-  line-height: 1.2;
-}
-
 .num {
   font-size: 1.5rem;
   font-weight: 600;
+  text-align: right;
 }
 
 .track {

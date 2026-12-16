@@ -102,7 +102,7 @@ export const INTERPRETATION_EXAMPLE = {
     {
       ruleId: '96e858eb-881a-46af-9b0d-0885e9e3be38',
       ruleCode: 'purr-contentment',
-      interpretation: 'Кошке, скорее всего, хорошо: она довольна и спокойна.',
+      interpretation: 'Мурлыканье часто означает, что кошке хорошо: она довольна и спокойна.',
       confidence: 0.28,
       grade: 'low',
       evidenceLevel: 'B',
