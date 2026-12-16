@@ -11,7 +11,7 @@ import { computed, ref, watch } from 'vue';
 import type { ApiError } from '../../shared/api/http';
 import { useRequest } from '../../shared/api/useRequest';
 import LoadError from '../../shared/ui/LoadError.vue';
-import { fetchCatalog, type Species } from '../knowledge';
+import { EVIDENCE_LEVELS, fetchCatalog, type Species } from '../knowledge';
 import { addCuratorSource } from './api';
 import FormField from './FormField.vue';
 import type { CuratorSource, NewCuratorSource, Params } from './types';
@@ -19,11 +19,6 @@ import type { CuratorSource, NewCuratorSource, Params } from './types';
 const props = defineProps<{ species: Species[]; params: Params; sources: CuratorSource[] }>();
 const emit = defineEmits<{ added: [] }>();
 
-const LEVELS = [
-  { value: 'A', hint: 'исследование с контролем или проверенная шкала' },
-  { value: 'B', hint: 'наблюдение или обзор' },
-  { value: 'C', hint: 'упоминание или косвенное подтверждение' },
-];
 const VERIFICATIONS = [
   { value: 'unverified', label: 'Нет' },
   { value: 'verified', label: 'Да' },
@@ -71,8 +66,7 @@ const speciesOptions = computed(() =>
 const rule = computed(() => catalog.value?.rules.find((r) => r.id === ruleId.value));
 const levelHint = computed(() => {
   const level = source.value.evidenceLevel;
-  const { hint } = LEVELS.find((l) => l.value === level)!;
-  return `${level}: ${hint}. Потолок уверенности ${props.params.confidenceCeiling[level]}`;
+  return `${level}: ${EVIDENCE_LEVELS[level]}. Потолок уверенности ${props.params.confidenceCeiling[level]}`;
 });
 const verificationHint = computed(() =>
   source.value.verification === 'verified'
@@ -239,9 +233,7 @@ function showErrors({ message, details }: ApiError) {
           <SelectButton
             v-model="source.evidenceLevel"
             :aria-labelledby="labelId"
-            :options="LEVELS"
-            option-label="value"
-            option-value="value"
+            :options="Object.keys(EVIDENCE_LEVELS)"
             :allow-empty="false"
           />
         </FormField>

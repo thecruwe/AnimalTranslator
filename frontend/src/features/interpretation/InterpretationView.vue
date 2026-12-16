@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Button from 'primevue/button';
 import Skeleton from 'primevue/skeleton';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useRequest } from '../../shared/api/useRequest';
 import { formatDate, formatNumber } from '../../shared/format';
@@ -12,6 +12,7 @@ import EnteredSignal from './EnteredSignal.vue';
 import IncompleteRules from './IncompleteRules.vue';
 import NoInterpretation from './NoInterpretation.vue';
 import { useSignalStore } from './signal.store';
+import type { Candidate } from './types';
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
@@ -27,9 +28,27 @@ watch(
   { immediate: true },
 );
 
+// Экран сменил содержимое: ставим фокус в начало ответа, иначе он остаётся на исчезнувшей кнопке
+const heading = useTemplateRef('heading');
+watch(result, async (loaded) => {
+  if (!loaded) return;
+  await nextTick();
+  heading.value?.focus({ preventScroll: true });
+});
+
 const candidates = computed(() =>
   result.value?.interpretation ? [result.value.interpretation, ...result.value.alternatives] : [],
 );
+
+/** При равной уверенности порядок задаёт движок: выше правило с большим числом обязательных признаков. */
+const tieNote = computed(() => {
+  const [first, second] = candidates.value;
+  if (!first || !second || first.confidence !== second.confidence) return '';
+  const requiredCount = (c: Candidate) => c.matched.filter((f) => f.role === 'required').length;
+  return requiredCount(first) > requiredCount(second)
+    ? 'У первых трактовок уверенность одинаковая. Основной названа та, у которой больше обязательных признаков: она точнее описывает ситуацию.'
+    : 'У первых трактовок уверенность одинаковая и обязательных признаков поровну, поэтому порядок между ними условный.';
+});
 
 function editSignal() {
   signal.restore(result.value!);
@@ -41,6 +60,7 @@ const repeatError = ref('');
 
 /** Тот же ввод ещё раз: видно, как изменилась уверенность после отзыва, нового источника или сброса. */
 async function repeat() {
+  if (repeating.value) return;
   repeating.value = true;
   repeatError.value = '';
   try {
@@ -66,7 +86,7 @@ async function repeat() {
     <template v-else>
       <header class="head">
         <div>
-          <h1>{{ result.species.name }}: результат</h1>
+          <h1 ref="heading" tabindex="-1">{{ result.species.name }}: результат</h1>
           <p class="small muted">Ответ от {{ formatDate(result.createdAt) }}. Он сохранён и больше не меняется.</p>
         </div>
         <div class="row">
@@ -90,16 +110,20 @@ async function repeat() {
         <h2>{{ candidates.length > 1 ? 'Трактовка и альтернативы' : 'Трактовка' }}</h2>
         <p class="prose muted">
           Уверенность от 0 до 1 показывает, насколько трактовка опирается на данные. Это не вероятность, что она
-          верна.
+          верна. И это не диагноз: если животному плохо, покажите его ветеринару.
         </p>
-        <!-- На узком экране карточки идут одна под другой, поэтому сначала короткое сравнение -->
-        <ul v-if="candidates.length > 1" class="panel summary">
-          <li v-for="candidate in candidates" :key="candidate.ruleId">
-            <RouterLink :to="{ hash: `#rule-${candidate.ruleId}` }">{{ candidate.interpretation }}</RouterLink>
-            <strong class="num">{{ formatNumber(candidate.confidence) }}</strong>
-            <div class="bar" :style="{ width: `${candidate.confidence * 100}%` }" />
-          </li>
-        </ul>
+        <!-- Карточки могут не поместиться в один ряд, поэтому сначала короткое сравнение -->
+        <div v-if="candidates.length > 1" class="panel stack">
+          <ul class="summary">
+            <li v-for="candidate in candidates" :key="candidate.ruleId">
+              <!-- Обычная ссылка, а не RouterLink: браузер сам переводит фокус на карточку -->
+              <a :href="`#rule-${candidate.ruleId}`">{{ candidate.interpretation }}</a>
+              <div class="track"><div class="fill" :style="{ width: `${candidate.confidence * 100}%` }" /></div>
+              <strong class="num">{{ formatNumber(candidate.confidence) }}</strong>
+            </li>
+          </ul>
+          <p v-if="tieNote" class="small prose">{{ tieNote }}</p>
+        </div>
         <div class="cards">
           <CandidateCard
             v-for="(candidate, index) in candidates"
@@ -108,9 +132,12 @@ async function repeat() {
             :candidate="candidate"
             :status="index === 0 ? 'Основная трактовка' : 'Альтернатива'"
             :main="index === 0"
+            :context-count="result.parsed.context.length"
             :interpretation-id="result.id"
             :species-id="result.species.id"
             :params="result.params"
+            :repeating="repeating"
+            :repeat-error="repeatError"
             @repeat="repeat"
           />
         </div>
@@ -131,9 +158,12 @@ async function repeat() {
             :key="candidate.ruleId"
             :candidate="candidate"
             status="Ниже порога"
+            :context-count="result.parsed.context.length"
             :interpretation-id="result.id"
             :species-id="result.species.id"
             :params="result.params"
+            :repeating="repeating"
+            :repeat-error="repeatError"
             @repeat="repeat"
           />
         </div>
@@ -154,26 +184,40 @@ async function repeat() {
 }
 
 .summary {
-  display: none;
-  gap: 0.875rem;
+  display: grid;
+  gap: 0.75rem;
 }
 
 .summary li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.25rem 1rem;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: 0.375rem 1.25rem;
 }
 
-.bar {
-  grid-column: 1 / -1;
-  height: 0.375rem;
+.summary strong {
+  text-align: right;
+}
+
+.track {
+  height: 0.5rem;
+  overflow: hidden;
   border-radius: 999px;
+  background: #dbe5e1;
+}
+
+.fill {
+  height: 100%;
   background: var(--primary);
 }
 
 @media (max-width: 52rem) {
-  .summary {
-    display: grid;
+  .summary li {
+    grid-template-columns: minmax(0, 1fr) 3rem;
+  }
+
+  .summary a {
+    grid-column: 1 / -1;
   }
 }
 

@@ -36,7 +36,7 @@ export interface Candidate {
   grade: 'high' | 'medium' | 'low';
   evidenceLevel: EvidenceLevel;
   breakdown: Breakdown;
-  matched: FeatureRef[];
+  matched: (FeatureRef & { role: 'required' | 'supporting' })[];
   missingSupporting: FeatureRef[];
   unaccountedContext: FeatureRef[];
   sources: RuleSource[];

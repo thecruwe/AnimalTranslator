@@ -1,36 +1,41 @@
 <script setup lang="ts">
 import Tag from 'primevue/tag';
+import { computed } from 'vue';
+import { EVIDENCE_LEVELS } from './evidence';
 import type { Quote, Source } from './types';
 
-defineProps<{ source: Source; quote: Quote; byCurator?: boolean }>();
+const props = defineProps<{ source: Source; quote: Quote; byCurator?: boolean }>();
+
+const doiUrl = computed(() => (props.source.doi ? `https://doi.org/${props.source.doi}` : null));
+const link = computed(() => props.source.url ?? doiUrl.value);
 </script>
 
 <template>
   <article class="source">
-    <h4>{{ source.title }}</h4>
-    <p class="small muted">{{ source.authors }}, {{ source.year }}</p>
-
-    <div class="row tags">
-      <Tag severity="secondary" :value="`Уровень ${source.evidenceLevel}`" />
-      <Tag v-if="source.verification === 'unverified'" severity="warn" value="Не проверен" />
-      <Tag v-if="byCurator" class="curator" value="Добавил куратор" />
-    </div>
-
     <p>{{ quote.paraphraseRu }}</p>
     <blockquote class="small">«{{ quote.quote }}»</blockquote>
     <p class="small muted">{{ quote.locator }}</p>
 
-    <p class="row small">
-      <a v-if="source.url" :href="source.url" target="_blank" rel="noopener">Открыть источник</a>
-      <a v-if="source.doi" :href="`https://doi.org/${source.doi}`" target="_blank" rel="noopener">
-        DOI {{ source.doi }}
-      </a>
-      <span v-if="source.isbn">ISBN {{ source.isbn }}</span>
+    <p class="title">
+      <a v-if="link" :href="link" target="_blank" rel="noopener">{{ source.title }}</a>
+      <template v-else>{{ source.title }}</template>
     </p>
+    <p class="small muted">Уровень {{ source.evidenceLevel }}: {{ EVIDENCE_LEVELS[source.evidenceLevel] }}</p>
+    <div v-if="source.verification === 'unverified' || byCurator" class="row tags">
+      <Tag v-if="source.verification === 'unverified'" severity="warn" value="Не проверен" />
+      <Tag v-if="byCurator" class="curator" value="Добавил куратор" />
+    </div>
 
-    <details v-if="source.verificationNote" class="small">
-      <summary>Как проверен</summary>
-      <p class="muted">{{ source.verificationNote }}</p>
+    <details class="small">
+      <summary>Об источнике</summary>
+      <div class="about">
+        <p>{{ source.citation }}</p>
+        <p v-if="doiUrl">
+          DOI <a :href="doiUrl" target="_blank" rel="noopener">{{ source.doi }}</a>
+        </p>
+        <p v-if="source.isbn">ISBN {{ source.isbn }}</p>
+        <p v-if="source.verificationNote" class="muted">{{ source.verificationNote }}</p>
+      </div>
     </details>
   </article>
 </template>
@@ -40,6 +45,10 @@ defineProps<{ source: Source; quote: Quote; byCurator?: boolean }>();
   display: grid;
   gap: 0.375rem;
   overflow-wrap: anywhere;
+}
+
+.title {
+  font-weight: 600;
 }
 
 .tags {
@@ -59,5 +68,23 @@ blockquote {
 summary {
   cursor: pointer;
   color: var(--primary);
+}
+
+.about {
+  display: grid;
+  gap: 0.375rem;
+  padding-top: 0.375rem;
+}
+
+/* Пальцем должно быть легко попасть */
+@media (max-width: 40rem) {
+  .title a,
+  summary {
+    padding-block: 0.75rem;
+  }
+
+  .title a {
+    display: block;
+  }
 }
 </style>

@@ -1,12 +1,35 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { formatNumber } from '../../shared/format';
-import { EventLinks } from '../adaptation';
+import { EventLinks, type Params } from '../adaptation';
+import { EVIDENCE_LEVELS } from '../knowledge';
 import type { Candidate } from './types';
 
-const props = defineProps<{ candidate: Candidate; speciesId: string }>();
+const props = defineProps<{
+  candidate: Candidate;
+  /** Сколько признаков контекста ввели */
+  contextCount: number;
+  speciesId: string;
+  params: Params;
+}>();
 
 const breakdown = computed(() => props.candidate.breakdown);
+
+const featureMatchHint = computed(() => {
+  const { matched, missingSupporting } = props.candidate;
+  if (missingSupporting.length === 0) return 'Совпали все признаки правила';
+  const { required, supporting } = props.params.featureWeight;
+  const got = matched.reduce((sum, f) => sum + props.params.featureWeight[f.role], 0);
+  const total = got + missingSupporting.length * supporting;
+  return `Набрано ${got} из ${total}: обязательный признак весит ${required}, дополнительный ${supporting}`;
+});
+const contextHint = computed(() => {
+  const unaccounted = props.candidate.unaccountedContext.length;
+  if (props.contextCount === 0) return 'Контекст не указан, штрафа нет';
+  if (unaccounted === 0) return 'Правило учитывает весь введённый контекст';
+  return `Правило не учитывает ${unaccounted} из ${props.contextCount} признаков контекста, штраф до ${props.params.contextPenalty}`;
+});
+
 const feedbackEvents = computed(() => props.candidate.adaptationEvents.filter((e) => e.type === 'feedback_applied'));
 
 /** События, которыми куратор добавил эти источники. Откаченные источники в трактовку не попадают. */
@@ -46,13 +69,19 @@ const ceilingEvents = computed(() => {
           <EventLinks :events="unverifiedEvents" :species-id="speciesId" />
         </template>
       </li>
-      <li class="line">
-        <span>Доля совпавших признаков</span>
-        <strong>× {{ formatNumber(breakdown.featureMatch) }}</strong>
+      <li>
+        <p class="line">
+          <span>Доля совпавших признаков</span>
+          <strong>× {{ formatNumber(breakdown.featureMatch) }}</strong>
+        </p>
+        <p class="small muted">{{ featureMatchHint }}</p>
       </li>
-      <li class="line">
-        <span>Соответствие контексту</span>
-        <strong>× {{ formatNumber(breakdown.contextFit) }}</strong>
+      <li>
+        <p class="line">
+          <span>Соответствие контексту</span>
+          <strong>× {{ formatNumber(breakdown.contextFit) }}</strong>
+        </p>
+        <p class="small muted">{{ contextHint }}</p>
       </li>
       <li>
         <p class="line">
@@ -71,11 +100,18 @@ const ceilingEvents = computed(() => {
           <span>Потолок уровня {{ candidate.evidenceLevel }}</span>
           <strong>{{ formatNumber(breakdown.ceiling) }}</strong>
         </p>
-        <p class="small muted">{{ breakdown.capped ? 'Ограничил результат' : 'Результат не ограничил' }}</p>
+        <p class="small muted">
+          Уровень {{ candidate.evidenceLevel }}: {{ EVIDENCE_LEVELS[candidate.evidenceLevel] }}.
+          {{ breakdown.capped ? 'Ограничил результат' : 'Результат не ограничил' }}
+        </p>
         <template v-if="ceilingEvents.length > 0">
           <p class="small muted">Уровень {{ candidate.evidenceLevel }} правилу дал источник куратора:</p>
           <EventLinks :events="ceilingEvents" :species-id="speciesId" />
         </template>
+      </li>
+      <li class="line total final">
+        <strong>Итоговая уверенность</strong>
+        <strong>{{ formatNumber(candidate.confidence) }}</strong>
       </li>
     </ul>
   </section>
@@ -106,5 +142,9 @@ strong {
 .total {
   padding-top: 0.375rem;
   border-top: 1px solid var(--ink);
+}
+
+.final strong {
+  font-weight: 700;
 }
 </style>

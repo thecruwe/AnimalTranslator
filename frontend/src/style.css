@@ -87,6 +87,11 @@ a {
   outline-offset: 2px;
 }
 
+/* Сюда фокус переносит код, а не пользователь: рамка вокруг целого блока не нужна */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
 ::selection {
   background: #bfe0d6;
 }

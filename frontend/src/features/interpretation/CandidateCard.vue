@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { plural } from '../../shared/format';
 import type { Params } from '../adaptation';
 import { SourceCard } from '../knowledge';
 import ConfidenceBreakdown from './ConfidenceBreakdown.vue';
@@ -6,21 +8,36 @@ import ConfidenceScale from './ConfidenceScale.vue';
 import FeedbackForm from './FeedbackForm.vue';
 import type { Candidate } from './types';
 
-defineProps<{
+const props = defineProps<{
   candidate: Candidate;
   /** Основная трактовка, альтернатива или ниже порога */
   status: string;
   main?: boolean;
+  contextCount: number;
   interpretationId: string;
   speciesId: string;
   params: Params;
+  repeating: boolean;
+  repeatError: string;
 }>();
 defineEmits<{ repeat: [] }>();
+
+// Первым — источник, который определил уровень и потолок: лучший из проверенных
+const sortedSources = computed(() =>
+  [...props.candidate.sources].sort(
+    (a, b) =>
+      Number(b.verification === 'verified') - Number(a.verification === 'verified') ||
+      a.evidenceLevel.localeCompare(b.evidenceLevel) ||
+      b.year - a.year,
+  ),
+);
+const mainSource = computed(() => sortedSources.value[0]!);
+const otherSources = computed(() => sortedSources.value.slice(1));
 </script>
 
 <template>
   <!-- Частей ровно шесть: на столько строк рассчитана общая сетка карточек в InterpretationView -->
-  <article class="card" :class="{ leading: main }">
+  <article class="card" tabindex="-1" :class="{ leading: main }">
     <header>
       <h3>{{ candidate.interpretation }}</h3>
       <p class="small status">{{ status }}</p>
@@ -43,23 +60,34 @@ defineEmits<{ repeat: [] }>();
       </ul>
     </section>
 
-    <ConfidenceBreakdown :candidate="candidate" :species-id="speciesId" />
+    <ConfidenceBreakdown
+      :candidate="candidate"
+      :context-count="contextCount"
+      :species-id="speciesId"
+      :params="params"
+    />
 
     <FeedbackForm
       :interpretation-id="interpretationId"
       :rule-id="candidate.ruleId"
       :species-id="speciesId"
       :limits="params.multiplier"
+      :repeating="repeating"
+      :repeat-error="repeatError"
       @repeat="$emit('repeat')"
     />
 
     <section>
       <h4>Источники</h4>
-      <ul class="sources">
-        <li v-for="source in candidate.sources" :key="source.code">
-          <SourceCard :source="source" :quote="source" :by-curator="source.origin === 'curator'" />
-        </li>
-      </ul>
+      <SourceCard :source="mainSource" :quote="mainSource" :by-curator="mainSource.origin === 'curator'" />
+      <details v-if="otherSources.length > 0" class="others">
+        <summary>Ещё {{ plural(otherSources.length, ['источник', 'источника', 'источников']) }} с цитатами</summary>
+        <ul>
+          <li v-for="source in otherSources" :key="source.code">
+            <SourceCard :source="source" :quote="source" :by-curator="source.origin === 'curator'" />
+          </li>
+        </ul>
+      </details>
     </section>
   </article>
 </template>
@@ -125,7 +153,19 @@ h4 {
   color: var(--primary);
 }
 
-.sources li + li {
+.others {
+  margin-top: 0.75rem;
+  border-top: 1px dashed var(--line);
+}
+
+.others > summary {
+  padding-block: 0.75rem;
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.others li + li {
   margin-top: 1rem;
   padding-top: 1rem;
   border-top: 1px dashed var(--line);
