@@ -34,10 +34,9 @@ const preset = definePreset(Aura, {
       root: { borderRadius: '999px', paddingX: '1.125rem', sm: { paddingX: '0.875rem' } },
       // Иначе кнопки отзыва выглядят неактивными
       colorScheme: {
-        light: { outlined: { secondary: { borderColor: '#85828f', color: '{surface.700}' }, primary: { borderColor: '{primary.500}' } } },
+        light: { outlined: { secondary: { borderColor: '#85828f', color: '{surface.700}' }, primary: { borderColor: '{primary.500}' }, danger: { borderColor: '{red.500}' } } },
       },
     },
-    togglebutton: { colorScheme: { light: { root: { color: '{surface.600}' } } } },
   },
 });
 

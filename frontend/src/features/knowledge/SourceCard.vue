@@ -28,7 +28,7 @@ const link = computed(() => props.source.url ?? doiUrl.value);
     </p>
     <p class="small muted">Уровень {{ source.evidenceLevel }}: {{ EVIDENCE_LEVELS[source.evidenceLevel] }}</p>
     <div v-if="source.verification === 'unverified' || byCurator" class="row tags">
-      <Tag v-if="source.verification === 'unverified'" severity="warn" value="Не проверен" />
+      <Tag v-if="source.verification === 'unverified'" class="unverified" icon="pi pi-exclamation-triangle" value="Не проверен" />
       <Tag v-if="byCurator" class="curator" value="Добавил куратор" />
     </div>
 
@@ -59,6 +59,12 @@ const link = computed(() => props.source.url ?? doiUrl.value);
 
 .tags {
   gap: 0.375rem;
+}
+
+/* Не охра: такой источник ничего не изменил */
+.unverified {
+  background: var(--track);
+  color: var(--ink);
 }
 
 .curator {

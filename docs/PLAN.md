@@ -18,7 +18,7 @@
 | 3. Движок трактовки | Готов: «Add interpretation engine». `backend/src/interpretation/engine` |
 | 4. Адаптация | Готов: «Add feedback, curator sources and reset» |
 | 5. API | Готов: «Add REST API with Swagger examples» |
-| 6. Фронтенд | Готов: «Add shared frontend layer and vue-router», «Add adaptation and curator screens», «Add signal input and interpretation screens», правки после разбора экрана результата — «Improve result screen after design critique», после технического аудита — «Fix accessibility issues found by audit». Сценарий «Как проверить» пройден в браузере на 1440px и 375px, скриншоты состояний — в [screenshots](screenshots) |
+| 6. Фронтенд | Готов: «Add shared frontend layer and vue-router», «Add adaptation and curator screens», «Add signal input and interpretation screens», правки после разбора экрана результата — «Improve result screen after design critique», после технического аудита — «Fix accessibility issues found by audit», новый дизайн — «Redesign signal and result screens» и «Redesign adaptation and curator screens». Сценарий «Как проверить» пройден в браузере на 1440px и 375px, скриншоты состояний — в [screenshots](screenshots) |
 | 7. Проверка целиком | **Следующий** |
 | 8 | Не начат |
 
@@ -219,7 +219,7 @@ REST-контроллеры, валидация Zod, единый формат �
 **Готово, когда:** все эндпоинты в Swagger с примерами, e2e-тесты на PGlite проходят сценарий «Как проверить» из задания, коммит.
 
 ### 6. Фронтенд
-`frontend/src/features/{knowledge,interpretation,adaptation}`, общее — `frontend/src/shared`. Путь «вид → сигнал → результат», сравнение трактовок, панель объяснения, отзыв, экран адаптации с журналом, сбросом и текущими параметрами (из `GET /api/params`), экран куратора (форма источника к правилу, список «добавлено куратором», откат записи). Состояния загрузки, ошибки, нет данных.
+`frontend/src/features/{knowledge,interpretation,adaptation}`, общее — `frontend/src/shared`. Путь «вид → сигнал → результат», сравнение трактовок, панель объяснения, отзыв, экран адаптации с журналом, сбросом и текущими параметрами (из `GET /api/params`), экран куратора (форма источника к правилу, список «добавлено куратором», откат записи). Шрифт Onest лежит в репозитории (`frontend/src/shared/fonts`, лицензия OFL). Охра в интерфейсе означает только то, что изменила адаптация. Состояния загрузки, ошибки, нет данных.
 
 **Готово, когда:** сценарий пройден вручную на 375px и 1440px, отказ бэкенда даёт понятную ошибку, по скриншоту на каждое состояние, коммит.
 

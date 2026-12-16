@@ -20,6 +20,14 @@ const TITLES: Record<JournalEvent['type'], string> = {
   reset_all: 'Полный сброс',
 };
 
+const ICONS: Record<JournalEvent['type'], string> = {
+  feedback_applied: 'pi-comment',
+  curator_added: 'pi-book',
+  curator_revoked: 'pi-undo',
+  reset_species: 'pi-refresh',
+  reset_all: 'pi-refresh',
+};
+
 /** Что именно изменилось. */
 function describeChange({ type, before, after }: JournalEvent): string {
   switch (type) {
@@ -63,28 +71,61 @@ watch(
       v-for="event in events"
       :id="`event-${event.id}`"
       :key="event.id"
+      class="panel"
       :class="{ highlighted: event.id === highlightedId }"
     >
-      <div class="row head">
-        <h3>№{{ event.seq }}. {{ TITLES[event.type] }}</h3>
-        <span class="small muted">
-          {{ event.speciesId ? speciesNames[event.speciesId] : 'Все виды' }}, {{ formatDate(event.createdAt) }}
-        </span>
+      <i
+        class="pi icon"
+        :class="[ICONS[event.type], { adapts: event.type === 'feedback_applied' || event.type === 'curator_added' }]"
+        aria-hidden="true"
+      />
+      <div class="event">
+        <div class="row head">
+          <h3>№{{ event.seq }}. {{ TITLES[event.type] }}</h3>
+          <span class="small muted">
+            {{ event.speciesId ? speciesNames[event.speciesId] : 'Все виды' }}, {{ formatDate(event.createdAt) }}
+          </span>
+        </div>
+        <p class="change num">{{ describeChange(event) }}</p>
+        <p class="small">{{ event.reason }}</p>
+        <p v-if="event.rule" class="small muted">Правило: {{ event.rule.interpretation }}</p>
       </div>
-      <p class="change num">{{ describeChange(event) }}</p>
-      <p class="small">{{ event.reason }}</p>
-      <p v-if="event.rule" class="small muted">Правило: {{ event.rule.interpretation }}</p>
     </li>
   </ol>
 </template>
 
 <style scoped>
+ol {
+  display: grid;
+  gap: 0.5rem;
+}
+
 li {
   display: grid;
-  gap: 0.125rem;
-  padding: 0.75rem 0.625rem;
-  border-top: 1px solid var(--line);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
   overflow-wrap: anywhere;
+}
+
+.event {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--track);
+}
+
+/* Охра — у событий, которые меняют трактовки. Откат и сброс возвращают всё как было */
+.adapts {
+  background: var(--adapted-soft);
+  color: var(--adapted);
 }
 
 .head {
@@ -96,8 +137,7 @@ li {
 }
 
 .highlighted {
-  border-radius: 6px;
   background: var(--adapted-soft);
-  outline: 1px solid var(--adapted);
+  outline: 2px solid var(--adapted);
 }
 </style>

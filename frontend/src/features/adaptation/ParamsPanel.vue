@@ -2,12 +2,15 @@
 import type { Params } from './types';
 
 defineProps<{ params: Params }>();
+
+// На узком экране параметры стоят между сбросом и журналом, поэтому там сначала свёрнуты
+const openAtFirst = window.matchMedia('(min-width: 60rem)').matches;
 </script>
 
 <template>
-  <section class="panel stack">
-    <h2>Параметры</h2>
-    <p class="small muted">
+  <details class="panel" :open="openAtFirst">
+    <summary><h2>Параметры</h2></summary>
+    <p class="small muted note">
       Это экспертная настройка, а не данные исследований. Отзывы и куратор её не меняют.
     </p>
     <dl>
@@ -49,10 +52,22 @@ defineProps<{ params: Params }>();
         <dd>от {{ params.confidenceGrade.high }} и от {{ params.confidenceGrade.medium }}</dd>
       </div>
     </dl>
-  </section>
+  </details>
 </template>
 
 <style scoped>
+summary {
+  cursor: pointer;
+}
+
+h2 {
+  display: inline;
+}
+
+.note {
+  margin-block: 0.75rem;
+}
+
 dl > div {
   display: flex;
   flex-wrap: wrap;
