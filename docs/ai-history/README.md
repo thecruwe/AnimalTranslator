@@ -10,4 +10,4 @@
 | 3 | [03-data-model-and-seed.txt](03-data-model-and-seed.txt) | модель данных и seed |
 | 4 | [04-sources-and-rules.txt](04-sources-and-rules.txt) | источники и правила |
 | 5 | [05-engine-adaptation-api.txt](05-engine-adaptation-api.txt) | движок, адаптация, API |
-| 6 | [06-frontend.txt](06-frontend.txt) | фронтенд; экспорт начинается с середины сессии, начало в него не вошло |
+| 6 | [06-frontend.txt](06-frontend.txt) | фронтенд; начало сессии восстановлено из локального лога, вывод команд в нём опущен |
