@@ -14,7 +14,7 @@
 | 0. Каркас | Готов: «Set up monorepo skeleton». Плюс пересборка lock-файла бэкенда через npm 11 и ADR 0001–0005: «Rebuild backend lockfile and record architecture decisions», «Clarify required Node.js version». Схема и ADR 0006–0007: «Update plan with agreed schema and add ADRs 0006-0007» |
 | 0а. Деплой и CI | Готов: «Add deploy configs and CI», доводка — «Use master as the main branch», «Set API URL for Netlify and clarify Render settings», «Deny scarf install script explicitly», «Clarify keep-alive schedule registration». CI, Render, Netlify и keep-alive зелёные. Фронт: https://animalsignalstranslator.netlify.app, API: https://animal-translator-api.onrender.com ([DEPLOY.md](DEPLOY.md)) |
 | 1. Модель данных и границы контекстов | Готов: «Split code into bounded contexts and enforce import boundaries», «Add data model, params and context boundary test», «Add seed validation, idempotent seed and ER diagram» |
-| 2. Источники и правила | Готов: «Add cat sources, features and rules», «Add dog and chicken sources, features and rules». Кошка — 4 источника и 6 правил, собака — 4 и 6, курица — 4 и 5. Цитаты дословно сверены с полными текстами; ссылки кошки проверены пользователем вручную |
+| 2. Источники и правила | Готов: «Add cat sources, features and rules», «Add dog and chicken sources, features and rules». Кошка — 4 источника и 6 правил, собака — 4 и 6, курица — 4 и 5. Цитаты дословно сверены с полными текстами; ссылки по всем трём видам выборочно проверены пользователем вручную |
 | 3. Движок трактовки | **Следующий** |
 | 4–8 | Не начаты |
 
