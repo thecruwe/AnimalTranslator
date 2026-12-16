@@ -10,7 +10,7 @@
   "overrides": [
     {
       "files": [
-        "src/features/knowledge/**"
+        "src/contexts/knowledgeContext/**"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -19,19 +19,16 @@
             "patterns": [
               {
                 "group": [
-                  "**/pages/**",
-                  "**/app/**"
+                  "**/router",
+                  "**/router/**"
                 ],
-                "message": "Фичи не знают о страницах и приложении (ADR 0010)"
+                "message": "Контексты не знают о роутере и страницах (ADR 0010)"
               },
               {
                 "group": [
-                  "**/adaptation",
-                  "**/adaptation/**",
-                  "**/curator",
-                  "**/curator/**",
-                  "**/interpretation",
-                  "**/interpretation/**"
+                  "**/adaptationContext/**",
+                  "**/curatorContext/**",
+                  "**/interpretationContext/**"
                 ],
                 "message": "knowledge ни от кого не зависит (ADR 0010)"
               }
@@ -42,7 +39,7 @@
     },
     {
       "files": [
-        "src/features/adaptation/**"
+        "src/contexts/adaptationContext/**"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -51,26 +48,25 @@
             "patterns": [
               {
                 "group": [
-                  "**/pages/**",
-                  "**/app/**"
+                  "**/router",
+                  "**/router/**"
                 ],
-                "message": "Фичи не знают о страницах и приложении (ADR 0010)"
+                "message": "Контексты не знают о роутере и страницах (ADR 0010)"
               },
               {
                 "group": [
-                  "**/curator",
-                  "**/curator/**",
-                  "**/interpretation",
-                  "**/interpretation/**"
+                  "**/curatorContext/**",
+                  "**/interpretationContext/**"
                 ],
                 "message": "adaptation зависит только от knowledge (ADR 0010)"
               },
               {
                 "group": [
-                  "**/knowledge/**",
-                  "!**/knowledge/index"
+                  "**/knowledgeContext/**",
+                  "!**/knowledgeContext/public",
+                  "!**/knowledgeContext/public/index"
                 ],
-                "message": "Из чужой фичи — только её index (ADR 0010)"
+                "message": "Из чужого контекста — только public/index.ts (ADR 0010)"
               }
             ]
           }
@@ -79,7 +75,7 @@
     },
     {
       "files": [
-        "src/features/curator/**"
+        "src/contexts/curatorContext/**"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -88,26 +84,27 @@
             "patterns": [
               {
                 "group": [
-                  "**/pages/**",
-                  "**/app/**"
+                  "**/router",
+                  "**/router/**"
                 ],
-                "message": "Фичи не знают о страницах и приложении (ADR 0010)"
+                "message": "Контексты не знают о роутере и страницах (ADR 0010)"
               },
               {
                 "group": [
-                  "**/interpretation",
-                  "**/interpretation/**"
+                  "**/interpretationContext/**"
                 ],
                 "message": "curator не зависит от interpretation (ADR 0010)"
               },
               {
                 "group": [
-                  "**/knowledge/**",
-                  "!**/knowledge/index",
-                  "**/adaptation/**",
-                  "!**/adaptation/index"
+                  "**/knowledgeContext/**",
+                  "!**/knowledgeContext/public",
+                  "!**/knowledgeContext/public/index",
+                  "**/adaptationContext/**",
+                  "!**/adaptationContext/public",
+                  "!**/adaptationContext/public/index"
                 ],
-                "message": "Из чужой фичи — только её index (ADR 0010)"
+                "message": "Из чужого контекста — только public/index.ts (ADR 0010)"
               }
             ]
           }
@@ -116,7 +113,7 @@
     },
     {
       "files": [
-        "src/features/interpretation/**"
+        "src/contexts/interpretationContext/**"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -125,26 +122,27 @@
             "patterns": [
               {
                 "group": [
-                  "**/pages/**",
-                  "**/app/**"
+                  "**/router",
+                  "**/router/**"
                 ],
-                "message": "Фичи не знают о страницах и приложении (ADR 0010)"
+                "message": "Контексты не знают о роутере и страницах (ADR 0010)"
               },
               {
                 "group": [
-                  "**/curator",
-                  "**/curator/**"
+                  "**/curatorContext/**"
                 ],
                 "message": "interpretation не зависит от curator (ADR 0010)"
               },
               {
                 "group": [
-                  "**/knowledge/**",
-                  "!**/knowledge/index",
-                  "**/adaptation/**",
-                  "!**/adaptation/index"
+                  "**/knowledgeContext/**",
+                  "!**/knowledgeContext/public",
+                  "!**/knowledgeContext/public/index",
+                  "**/adaptationContext/**",
+                  "!**/adaptationContext/public",
+                  "!**/adaptationContext/public/index"
                 ],
-                "message": "Из чужой фичи — только её index (ADR 0010)"
+                "message": "Из чужого контекста — только public/index.ts (ADR 0010)"
               }
             ]
           }
@@ -153,7 +151,9 @@
     },
     {
       "files": [
-        "src/pages/**"
+        "src/router/**",
+        "src/*.ts",
+        "src/*.vue"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -162,16 +162,11 @@
             "patterns": [
               {
                 "group": [
-                  "**/app/**"
+                  "**/contexts/*/**",
+                  "!**/contexts/*/public",
+                  "!**/contexts/*/public/index"
                 ],
-                "message": "Страницы не знают о приложении (ADR 0010)"
-              },
-              {
-                "group": [
-                  "**/features/*/**",
-                  "!**/features/*/index"
-                ],
-                "message": "Из фичи — только её index (ADR 0010)"
+                "message": "Из контекста — только public/index.ts (ADR 0010)"
               }
             ]
           }
@@ -180,7 +175,9 @@
     },
     {
       "files": [
-        "src/app/**"
+        "src/ui/**",
+        "src/infra/**",
+        "src/utils/**"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -189,31 +186,11 @@
             "patterns": [
               {
                 "group": [
-                  "**/features/**"
+                  "**/contexts/**",
+                  "**/router",
+                  "**/router/**"
                 ],
-                "message": "Приложение собирает страницы, а не фичи (ADR 0010)"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": [
-        "src/shared/**"
-      ],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": [
-                  "**/features/**",
-                  "**/pages/**",
-                  "**/app/**"
-                ],
-                "message": "shared ни от кого не зависит (ADR 0010)"
+                "message": "Общее не зависит от контекстов и страниц (ADR 0010)"
               }
             ]
           }

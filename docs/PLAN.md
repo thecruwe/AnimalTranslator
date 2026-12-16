@@ -18,7 +18,7 @@
 | 3. Движок трактовки | Готов: «Add interpretation engine». `backend/src/interpretation/engine` |
 | 4. Адаптация | Готов: «Add feedback, curator sources and reset» |
 | 5. API | Готов: «Add REST API with Swagger examples» |
-| 6. Фронтенд | Готов: «Add shared frontend layer and vue-router», «Add adaptation and curator screens», «Add signal input and interpretation screens», правки после разбора экрана результата — «Improve result screen after design critique», после технического аудита — «Fix accessibility issues found by audit», новый дизайн — «Redesign signal and result screens» и «Redesign adaptation and curator screens», таблица сравнения — «Compare all interpretations in one table», новая структура папок — «Restructure frontend by pages and features». Сценарий «Как проверить» пройден в браузере на 1440px и 375px, скриншоты состояний — в [screenshots](screenshots) |
+| 6. Фронтенд | Готов: «Add shared frontend layer and vue-router», «Add adaptation and curator screens», «Add signal input and interpretation screens», правки после разбора экрана результата — «Improve result screen after design critique», после технического аудита — «Fix accessibility issues found by audit», новый дизайн — «Redesign signal and result screens» и «Redesign adaptation and curator screens», таблица сравнения — «Compare all interpretations in one table», структура папок — «Restructure frontend by contexts». Сценарий «Как проверить» пройден в браузере на 1440px и 375px, скриншоты состояний — в [screenshots](screenshots) |
 | 7. Проверка целиком | **Следующий** |
 | 8 | Не начат |
 
@@ -29,11 +29,11 @@
   (схемы из Zod строятся автоматически), единый формат ошибок `src/shared/errors`,
   архитектурный тест `test/architecture.spec.ts`, e2e-тесты на PGlite в памяти: `test/adaptation.e2e-spec.ts`
   (отзывы, куратор, сброс со сбоем), `test/api.e2e-spec.ts` (сценарий «Как проверить» через HTTP);
-- фронт: структура `app / pages / features / shared` ([ADR 0010](adr/0010-frontend-structure.md)); маршруты в `src/app/router` — `/` (ввод), `/interpretations/:id` (результат), `/adaptation` (фильтр и событие
-  из ссылки — в `?species=&event=`), `/curator`. Черновик сигнала — в Pinia (`features/interpretation/model/signal.store.ts`), остальные данные
-  экраны загружают сами через `src/shared/api/useRequest.ts`. Автотестов у фронта нет;
-- `no-restricted-imports` в `.oxlintrc.json` бэка и фронта: из чужого контекста только `index`, направление зависимостей.
-  На фронте импорт папки пишется без `/index` (`'../../knowledge'`), поэтому в запретах целой фичи есть варианты и с `/**`, и без.
+- фронт: структура по контекстам ([ADR 0010](adr/0010-frontend-structure.md)); маршруты в `src/router`, страницы в `src/router/views` — `/` (ввод), `/interpretations/:id` (результат), `/adaptation` (фильтр и событие
+  из ссылки — в `?species=&event=`), `/curator`. Черновик сигнала — в Pinia (`interpretationContext/application/stores/signal.ts`), остальные данные
+  экраны загружают сами через `src/infra/api/useRequest.ts`. Автотестов у фронта нет;
+- `no-restricted-imports` в `.oxlintrc.json` бэка и фронта: из чужого контекста только `index` (на фронте — `public/index.ts`), направление зависимостей.
+  На фронте импорт пишется без `/index` (`'../../../knowledgeContext/public'`), поэтому в шаблонах разрешены оба варианта.
 - seed (`backend/src/seed`): проверка файлов и идемпотентная запись. Настоящие данные — `backend/prisma/seed-data`
   (`sources.json`, `species/<вид>.json`), заполнены кошка, собака и курица. Вымышленные данные для тестов —
   `backend/test/fixtures/seed-data`.
@@ -221,7 +221,7 @@ REST-контроллеры, валидация Zod, единый формат �
 **Готово, когда:** все эндпоинты в Swagger с примерами, e2e-тесты на PGlite проходят сценарий «Как проверить» из задания, коммит.
 
 ### 6. Фронтенд
-Структура — по [ADR 0010](adr/0010-frontend-structure.md). Путь «вид → сигнал → результат», сравнение трактовок, панель объяснения, отзыв, экран адаптации с журналом, сбросом и текущими параметрами (из `GET /api/params`), экран куратора (форма источника к правилу, список «добавлено куратором», откат записи). Шрифт Onest лежит в репозитории (`frontend/src/shared/assets/fonts`, лицензия OFL). Охра в интерфейсе означает только то, что изменила адаптация. Состояния загрузки, ошибки, нет данных.
+Структура — по [ADR 0010](adr/0010-frontend-structure.md). Путь «вид → сигнал → результат», сравнение трактовок, панель объяснения, отзыв, экран адаптации с журналом, сбросом и текущими параметрами (из `GET /api/params`), экран куратора (форма источника к правилу, список «добавлено куратором», откат записи). Шрифт Onest лежит в репозитории (`frontend/src/assets/fonts`, лицензия OFL). Охра в интерфейсе означает только то, что изменила адаптация. Состояния загрузки, ошибки, нет данных.
 
 **Готово, когда:** сценарий пройден вручную на 375px и 1440px, отказ бэкенда даёт понятную ошибку, по скриншоту на каждое состояние, коммит.
 

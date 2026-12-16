@@ -34,12 +34,15 @@ LLM в приложении нет и не будет: каждая тракто
 - `backend/src/shared/` — общее без логики контекстов. Параметры адаптации и пороги — только в
   `backend/src/shared/params.ts`, нигде не дублируются; API отдаёт их через `GET /api/params`.
 - Зависимости только в одну сторону: `interpretation → adaptation → knowledge`, `interpretation → knowledge`.
-- Фронтенд ([ADR 0010](docs/adr/0010-frontend-structure.md)): `frontend/src/{app,pages,features,shared}`, импорты только вниз
-  (`app → pages → features → shared`), это проверяет oxlint.
-  - `pages/<экран>/` собирает экран из фич; фичи — `knowledge`, `interpretation`, `adaptation`, `curator`
-    (`curator → adaptation → knowledge`, `interpretation` и `curator` друг о друге не знают).
-  - Внутри фичи: `ui/` (только `.vue`), `api/` (запросы), `model/` (типы, стор), `lib/` (чистые функции, справочники).
-    Каждый вид файлов — в своей папке, даже если файл один; пустых папок не создавать. Наружу — только `index.ts`.
+- Фронтенд ([ADR 0010](docs/adr/0010-frontend-structure.md)): `frontend/src/router/views` — страницы, они только собирают
+  экран из контекстов; `frontend/src/contexts/<имя>Context` — `knowledge`, `interpretation`, `adaptation` (как на бэкенде)
+  и `curator` (отдельный только на фронте).
+  - Внутри контекста: `application/` (`services/` — запросы, `stores/`, `composables/`, `utils/`), `domain/` (`types.ts`,
+    `constants.ts`), `components/<Имя>/index.vue`, `public/index.ts` — единственный вход снаружи. Пустых папок не создавать.
+    Типы и функции одного компонента — в `domain/` внутри его папки.
+  - Зависимости: `curator → adaptation → knowledge`, `interpretation → adaptation` и `knowledge`; `interpretation` и `curator`
+    друг о друге не знают. Контексты не импортируют `router`. Это проверяет oxlint.
+  - Общее — `src/ui/<Имя>/index.vue`, `src/infra` (`api`, `primevue`), `src/utils`; контексты оно не импортирует.
 
 ## Команды
 - Установка: `npm run setup` в корне (`npm ci` в бэкенде и фронте).
