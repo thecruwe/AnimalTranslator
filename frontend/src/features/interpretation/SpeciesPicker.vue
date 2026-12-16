@@ -30,25 +30,27 @@ const selected = defineModel<string | null>({ required: true });
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.875rem;
-  padding: 0.875rem 1rem;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  gap: 1rem;
+  padding: 0.875rem 1.25rem;
+  background: var(--lilac);
+  border-radius: 1.5rem;
   cursor: pointer;
   transition:
-    background-color 150ms,
-    border-color 150ms;
+    background-color 200ms ease-out,
+    color 200ms ease-out;
 }
 
 .option:hover {
-  border-color: var(--primary);
+  background: color-mix(in srgb, var(--lilac), var(--primary) 12%);
 }
 
 .option:has(:checked) {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-  box-shadow: inset 0 0 0 1px var(--primary);
+  background: var(--ink);
+  color: #fff;
+}
+
+.option:has(:checked) .muted {
+  color: inherit;
 }
 
 .option:has(:focus-visible) {
@@ -63,12 +65,19 @@ input {
 }
 
 .icon {
-  flex-shrink: 0;
-  color: var(--primary);
+  width: 6rem;
+  height: 6rem;
+  stroke-width: 1.5;
 }
 
 .text {
   display: grid;
+  overflow-wrap: anywhere;
+}
+
+strong {
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
 @media (max-width: 60rem) {
@@ -81,8 +90,13 @@ input {
   .option {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.375rem;
-    padding: 0.75rem;
+    gap: 0.25rem;
+    padding: 0.75rem 0.875rem;
+  }
+
+  .icon {
+    width: 4rem;
+    height: 4rem;
   }
 }
 </style>

@@ -5,8 +5,8 @@ import type { FeatureRef, Interpretation } from './types';
 const props = defineProps<{ result: Interpretation }>();
 
 const groups = computed(() => [
-  { title: 'Сигнал', features: props.result.parsed.signals, empty: 'Не распознан' },
-  { title: 'Контекст', features: props.result.parsed.context, empty: 'Не указан' },
+  { title: 'Сигнал', color: 'mint', features: props.result.parsed.signals, empty: 'Не распознан' },
+  { title: 'Контекст', color: 'sky', features: props.result.parsed.context, empty: 'Не указан' },
 ]);
 
 /** Фраза, по которой признак нашли в тексте. У отмеченного в форме её нет. */
@@ -15,12 +15,20 @@ function phraseOf({ code }: FeatureRef) {
   return props.result.parsed.text?.recognized.find((f) => f.code === code)?.phrase;
 }
 
+/** Союзы, предлоги и частицы: их пользователь не считает признаками. «Не» и «без» показываем, они меняют смысл. */
+const FUNCTION_WORDS = new Set(
+  'а бы в во да для до же за и из или к ко как когда ли на но ну о об от по под при просто с со то у уж уже что чтобы это'.split(' '),
+);
+const unrecognized = computed(() =>
+  (props.result.parsed.text?.unrecognizedWords ?? []).filter((word) => !FUNCTION_WORDS.has(word.toLowerCase())),
+);
+
 const labels = (features: FeatureRef[]) => features.map((f) => `«${f.label}»`).join(', ');
 </script>
 
 <template>
-  <section class="panel entered">
-    <div v-for="{ title, features, empty } in groups" :key="title">
+  <section class="entered" aria-label="Что вы ввели">
+    <div v-for="{ title, color, features, empty } in groups" :key="title" class="tile" :style="{ background: `var(--${color})` }">
       <h2>{{ title }}</h2>
       <ul v-if="features.length > 0">
         <li v-for="feature in features" :key="feature.code">
@@ -31,7 +39,7 @@ const labels = (features: FeatureRef[]) => features.map((f) => `«${f.label}»`)
       <p v-else class="muted">{{ empty }}</p>
     </div>
 
-    <div v-if="result.input.text" class="text">
+    <div v-if="result.input.text" class="tile text">
       <h2>Текст</h2>
       <p>«{{ result.input.text }}»</p>
       <template v-if="result.parsed.text">
@@ -41,8 +49,8 @@ const labels = (features: FeatureRef[]) => features.map((f) => `«${f.label}»`)
         <p v-if="result.parsed.conflicts.length > 0" class="small conflict">
           Отмечено в форме, но отрицается в тексте: {{ labels(result.parsed.conflicts) }}. Учтено отмеченное в форме.
         </p>
-        <p v-if="result.parsed.text.unrecognizedWords.length > 0" class="small muted">
-          Не распознано и не учтено: {{ result.parsed.text.unrecognizedWords.join(', ') }}
+        <p v-if="unrecognized.length > 0" class="small muted">
+          Не распознано и не учтено: {{ unrecognized.join(', ') }}
         </p>
       </template>
     </div>
@@ -53,7 +61,12 @@ const labels = (features: FeatureRef[]) => features.map((f) => `«${f.label}»`)
 .entered {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: 1.25rem 2rem;
+  gap: 0.75rem;
+}
+
+.tile {
+  padding: 1rem 1.25rem;
+  border-radius: 1.25rem;
 }
 
 h2 {
@@ -62,10 +75,18 @@ h2 {
 }
 
 .text {
+  background: var(--rose);
   overflow-wrap: anywhere;
 }
 
 .conflict {
   font-weight: 600;
+}
+
+/* Три плашки в ряд не помещаются: текст занимает свой ряд целиком */
+@media (max-width: 54rem) {
+  .text {
+    grid-column: 1 / -1;
+  }
 }
 </style>

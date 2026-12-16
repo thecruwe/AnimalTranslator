@@ -11,6 +11,7 @@ const props = defineProps<{
   contextCount: number;
   speciesId: string;
   params: Params;
+  heading: 'h3' | 'h4';
 }>();
 
 const breakdown = computed(() => props.candidate.breakdown);
@@ -52,7 +53,7 @@ const ceilingEvents = computed(() => {
 
 <template>
   <section>
-    <h4>Из чего сложилась уверенность</h4>
+    <component :is="heading" class="heading">Из чего сложилась уверенность</component>
     <ul class="num">
       <li>
         <p class="line">
@@ -118,7 +119,8 @@ const ceilingEvents = computed(() => {
 </template>
 
 <style scoped>
-h4 {
+.heading {
+  font-size: 1rem;
   margin-bottom: 0.5rem;
 }
 

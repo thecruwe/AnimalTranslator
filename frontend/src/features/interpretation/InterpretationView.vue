@@ -1,48 +1,55 @@
 <script setup lang="ts">
 import Button from 'primevue/button';
 import Skeleton from 'primevue/skeleton';
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useRequest } from '../../shared/api/useRequest';
-import { formatDate, formatNumber } from '../../shared/format';
+import { focusHeading } from '../../shared/focusHeading';
+import { formatConfidence, plural } from '../../shared/format';
+import { rememberFocus } from '../../shared/rememberFocus';
 import LoadError from '../../shared/ui/LoadError.vue';
 import { fetchInterpretation, interpretSignal } from './api';
-import CandidateCard from './CandidateCard.vue';
+import CandidateDetails from './CandidateDetails.vue';
+import CandidateRow from './CandidateRow.vue';
+import ChangeNote from './ChangeNote.vue';
+import ConfidenceScale from './ConfidenceScale.vue';
 import EnteredSignal from './EnteredSignal.vue';
 import IncompleteRules from './IncompleteRules.vue';
 import NoInterpretation from './NoInterpretation.vue';
+import ResultHero from './ResultHero.vue';
 import { useSignalStore } from './signal.store';
 import type { Candidate } from './types';
 
-const props = defineProps<{ id: string }>();
+const props = defineProps<{ id: string; previousId?: string }>();
 const router = useRouter();
 const signal = useSignalStore();
 
-const { data: result, error, notFound, loading, run } = useRequest(() => fetchInterpretation(props.id));
+const { data, error, notFound, loading, run } = useRequest(async () => {
+  const [result, previous] = await Promise.all([
+    fetchInterpretation(props.id),
+    // Без сравнения экран остаётся полезным: о сбое скажет ChangeNote
+    props.previousId ? fetchInterpretation(props.previousId).catch(() => null) : null,
+  ]);
+  return { result, previous };
+});
+const result = computed(() => data.value?.result);
 watch(
   () => props.id,
   () => {
-    result.value = null;
+    data.value = null;
     run();
   },
   { immediate: true },
 );
 
-// Экран сменил содержимое: ставим фокус в начало ответа, иначе он остаётся на исчезнувшей кнопке
-const heading = useTemplateRef('heading');
-watch(result, async (loaded) => {
-  if (!loaded) return;
-  await nextTick();
-  heading.value?.focus({ preventScroll: true });
+watch(result, (loaded) => {
+  if (loaded) focusHeading();
 });
-
-const candidates = computed(() =>
-  result.value?.interpretation ? [result.value.interpretation, ...result.value.alternatives] : [],
-);
 
 /** При равной уверенности порядок задаёт движок: выше правило с большим числом обязательных признаков. */
 const tieNote = computed(() => {
-  const [first, second] = candidates.value;
+  const first = result.value?.interpretation;
+  const second = result.value?.alternatives[0];
   if (!first || !second || first.confidence !== second.confidence) return '';
   const requiredCount = (c: Candidate) => c.matched.filter((f) => f.role === 'required').length;
   return requiredCount(first) > requiredCount(second)
@@ -57,20 +64,37 @@ function editSignal() {
 
 const repeating = ref(false);
 const repeatError = ref('');
+/** Где нажали «Трактовать заново»: правило, чей отзыв отправили, или null — шапка. Ошибку показываем там же. */
+const repeatedFrom = ref<string | null>(null);
+
+const detailsProps = (candidate: Candidate) => ({
+  candidate,
+  contextCount: result.value!.parsed.context.length,
+  interpretationId: result.value!.id,
+  speciesId: result.value!.species.id,
+  params: result.value!.params,
+  repeating: repeating.value,
+  repeatError: repeatedFrom.value === candidate.ruleId ? repeatError.value : '',
+  feedback: result.value!.feedback.find((f) => f.ruleId === candidate.ruleId),
+});
 
 /** Тот же ввод ещё раз: видно, как изменилась уверенность после отзыва, нового источника или сброса. */
-async function repeat() {
+async function repeat(from: string | null = null) {
   if (repeating.value) return;
+  const restoreFocus = rememberFocus();
+  if (repeatedFrom.value !== from) repeatError.value = '';
+  repeatedFrom.value = from;
   repeating.value = true;
-  repeatError.value = '';
   try {
     const { id } = await interpretSignal(result.value!.species.id, result.value!.input);
-    await router.push({ name: 'interpretation', params: { id } });
+    await router.push({ name: 'interpretation', params: { id }, query: { previous: props.id } });
+    repeatError.value = '';
   } catch (e) {
-    repeatError.value = (e as Error).message;
+    repeatError.value = `Не удалось трактовать заново, прежний ответ на месте. ${(e as Error).message}`;
   } finally {
     repeating.value = false;
   }
+  if (repeatError.value) restoreFocus();
 }
 </script>
 
@@ -89,67 +113,64 @@ async function repeat() {
     </template>
 
     <template v-else>
-      <header class="head">
-        <div>
-          <h1 ref="heading" tabindex="-1">{{ result.species.name }}: результат</h1>
-          <p class="small muted">Ответ от {{ formatDate(result.createdAt) }}. Он сохранён и больше не меняется.</p>
-        </div>
-        <div class="row">
-          <Button label="Изменить сигнал" icon="pi pi-pencil" variant="outlined" @click="editSignal" />
-          <Button
-            label="Трактовать заново"
-            icon="pi pi-refresh"
-            variant="outlined"
-            :loading="repeating"
-            @click="repeat"
-          />
-        </div>
-      </header>
-      <LoadError v-if="repeatError" :message="repeatError" :loading="repeating" @retry="repeat" />
+      <NoInterpretation v-if="!result.interpretation" :result="result" @edit="editSignal">
+        <ChangeNote v-if="previousId" :result="result" :previous="data!.previous" />
+        <!-- Повтор поможет, только если что-то совпало: отзыв или источник куратора могут поднять число -->
+        <template v-if="result.belowThreshold.length > 0" #actions>
+          <Button label="Трактовать заново" variant="outlined" :loading="repeating" @click="repeat()" />
+        </template>
+      </NoInterpretation>
+      <ResultHero v-else :result="result" :title="result.interpretation.interpretation" status="основная трактовка">
+        <ConfidenceScale :candidate="result.interpretation" :threshold="result.params.insufficientDataThreshold" />
+        <p class="small prose">
+          Число показывает, насколько ответ опирается на данные. Это не вероятность и не диагноз: если животному
+          плохо, покажите его ветеринару.
+        </p>
+        <ChangeNote v-if="previousId" :result="result" :previous="data!.previous" />
+        <template #actions>
+          <Button label="Изменить сигнал" @click="editSignal" />
+          <Button label="Трактовать заново" variant="outlined" :loading="repeating" @click="repeat()" />
+          <a v-if="result.alternatives.length > 0" href="#alternatives">
+            Ещё {{ plural(result.alternatives.length, ['трактовка', 'трактовки', 'трактовок']) }}
+          </a>
+        </template>
+      </ResultHero>
+      <LoadError
+        v-if="repeatError && repeatedFrom === null"
+        :message="repeatError"
+        :loading="repeating"
+        @retry="repeat()"
+      />
 
       <EnteredSignal :result="result" />
 
-      <NoInterpretation v-if="result.outcome !== 'interpreted'" :result="result" @edit="editSignal" />
+      <template v-if="result.interpretation">
+        <section class="stack">
+          <h2>Почему {{ formatConfidence(result.interpretation.confidence) }} у основной трактовки</h2>
+          <div class="panel why">
+            <CandidateDetails
+              v-bind="detailsProps(result.interpretation)"
+              @repeat="repeat(result.interpretation.ruleId)"
+            />
+          </div>
+        </section>
 
-      <section v-else class="stack">
-        <h2>{{ candidates.length > 1 ? 'Трактовка и альтернативы' : 'Трактовка' }}</h2>
-        <p class="prose muted">
-          Уверенность от 0 до 1 показывает, насколько трактовка опирается на данные. Это не вероятность, что она
-          верна. И это не диагноз: если животному плохо, покажите его ветеринару.
-        </p>
-        <!-- Карточки могут не поместиться в один ряд, поэтому сначала короткое сравнение -->
-        <div v-if="candidates.length > 1" class="panel stack">
-          <ul class="summary">
-            <li v-for="candidate in candidates" :key="candidate.ruleId">
-              <!-- Обычная ссылка, а не RouterLink: браузер сам переводит фокус на карточку -->
-              <a :href="`#rule-${candidate.ruleId}`">{{ candidate.interpretation }}</a>
-              <div class="track"><div class="fill" :style="{ width: `${candidate.confidence * 100}%` }" /></div>
-              <strong class="num">{{ formatNumber(candidate.confidence) }}</strong>
-            </li>
-          </ul>
+        <section id="alternatives" class="stack">
+          <h2>Альтернативы</h2>
+          <p v-if="result.alternatives.length === 0" class="muted">
+            Альтернатив нет: другие правила к этому сигналу не подошли или совпали слишком слабо.
+          </p>
           <p v-if="tieNote" class="small prose">{{ tieNote }}</p>
-        </div>
-        <div class="cards">
-          <CandidateCard
-            v-for="(candidate, index) in candidates"
-            :id="`rule-${candidate.ruleId}`"
-            :key="candidate.ruleId"
-            :candidate="candidate"
-            :status="index === 0 ? 'Основная трактовка' : 'Альтернатива'"
-            :main="index === 0"
-            :context-count="result.parsed.context.length"
-            :interpretation-id="result.id"
-            :species-id="result.species.id"
-            :params="result.params"
-            :repeating="repeating"
-            :repeat-error="repeatError"
-            @repeat="repeat"
-          />
-        </div>
-        <p v-if="candidates.length === 1" class="muted">
-          Альтернатив нет: другие правила к этому сигналу не подошли или совпали слишком слабо.
-        </p>
-      </section>
+          <div v-if="result.alternatives.length > 0" class="rows">
+            <CandidateRow
+              v-for="candidate in result.alternatives"
+              :key="candidate.ruleId"
+              v-bind="detailsProps(candidate)"
+              @repeat="repeat(candidate.ruleId)"
+            />
+          </div>
+        </section>
+      </template>
 
       <section v-if="result.belowThreshold.length > 0" class="stack">
         <h2>Совпало, но слишком слабо</h2>
@@ -157,19 +178,12 @@ async function repeat() {
           Уверенность этих правил ниже порога {{ result.params.insufficientDataThreshold }}, поэтому трактовкой
           приложение их не считает.
         </p>
-        <div class="cards">
-          <CandidateCard
+        <div class="rows">
+          <CandidateRow
             v-for="candidate in result.belowThreshold"
             :key="candidate.ruleId"
-            :candidate="candidate"
-            status="Ниже порога"
-            :context-count="result.parsed.context.length"
-            :interpretation-id="result.id"
-            :species-id="result.species.id"
-            :params="result.params"
-            :repeating="repeating"
-            :repeat-error="repeatError"
-            @repeat="repeat"
+            v-bind="detailsProps(candidate)"
+            @repeat="repeat(candidate.ruleId)"
           />
         </div>
       </section>
@@ -180,65 +194,24 @@ async function repeat() {
 </template>
 
 <style scoped>
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.summary {
+.rows {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   gap: 0.75rem;
 }
 
-.summary li {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 3rem;
-  align-items: center;
-  gap: 0.375rem 1.25rem;
+/* Раскрыта одна — все строки во всю ширину: иначе рядом остаются пустые места */
+.rows:has(> [open]) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.summary strong {
-  text-align: right;
+.why {
+  padding: 1.5rem;
 }
 
-.track {
-  height: 0.5rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--track);
-}
-
-.fill {
-  height: 100%;
-  background: var(--primary);
-}
-
-@media (max-width: 52rem) {
-  .summary li {
-    grid-template-columns: minmax(0, 1fr) 3rem;
+@media (max-width: 60rem) {
+  .why {
+    padding: 1.25rem;
   }
-
-  .summary a {
-    grid-column: 1 / -1;
-  }
-}
-
-/* Строки у карточек общие (subgrid): одинаковые части соседних трактовок стоят на одной высоте */
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
-  column-gap: 1rem;
-}
-
-.cards > * {
-  grid-row: span 6;
-  margin-bottom: 1rem;
-}
-
-.cards > :only-child {
-  max-width: 48rem;
 }
 </style>

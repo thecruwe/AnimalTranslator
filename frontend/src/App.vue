@@ -43,7 +43,6 @@ import { pendingRequests, slowRequests } from './shared/api/http';
 
 <style scoped>
 .header {
-  background: var(--card);
   border-bottom: 1px solid var(--line);
 }
 
@@ -72,12 +71,13 @@ import { pendingRequests, slowRequests } from './shared/api/http';
 
 .nav {
   display: flex;
-  gap: 1.5rem;
+  gap: 0.25rem;
+  padding-block: 0.625rem;
 }
 
 .nav a {
-  padding-block: 0.875rem;
-  border-bottom: 2px solid transparent;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
   color: var(--muted);
   font-weight: 500;
   text-decoration: none;
@@ -89,8 +89,8 @@ import { pendingRequests, slowRequests } from './shared/api/http';
 
 .nav a.router-link-exact-active,
 .nav a.current {
-  border-color: var(--primary);
-  color: var(--primary);
+  background: var(--lilac);
+  color: var(--ink);
 }
 
 .main {
@@ -112,12 +112,16 @@ import { pendingRequests, slowRequests } from './shared/api/http';
     padding-bottom: 0;
   }
 
+  .nav {
+    padding-block: 0.25rem 0.5rem;
+  }
+
   .nav a {
-    padding-block: 0.625rem;
+    padding: 0.625rem 0.75rem;
   }
 
   .main {
-    padding-top: 1.25rem;
+    padding-top: 1rem;
   }
 }
 </style>

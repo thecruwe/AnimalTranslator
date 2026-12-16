@@ -69,12 +69,16 @@ export interface Interpretation {
   incomplete: IncompleteRule[];
   reasons: { code: string; message: string }[];
   params: Params;
+  /** Отзывы на эту трактовку: на каждое правило не больше одного */
+  feedback: FeedbackResult[];
 }
 
 export type Verdict = 'fits' | 'doesnt_fit';
 
 export interface FeedbackResult {
   eventId: string;
+  ruleId: string;
+  verdict: Verdict;
   before: number;
   after: number;
 }

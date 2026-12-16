@@ -28,7 +28,7 @@ export const slowRequests = ref(0);
 /** Сколько запросов идёт сейчас: скринридеру нужно сказать, что данные загружаются. */
 export const pendingRequests = ref(0);
 
-const UNAVAILABLE = 'Сервер недоступен. Проверьте подключение к сети и что бэкенд запущен.';
+const UNAVAILABLE = 'Сервер не отвечает. Проверьте подключение к сети и попробуйте ещё раз.';
 
 /** Запрос к API; ошибки сети и HTTP приводятся к ApiError с понятным текстом. */
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

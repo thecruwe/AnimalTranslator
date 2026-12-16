@@ -92,41 +92,52 @@ async function submit() {
       <Skeleton v-else-if="!catalog" height="18rem" />
 
       <template v-else>
-        <div v-if="hasData" class="features">
-          <FeaturePicker v-model="signal.features" title="Сигнал" hint="Звук, поза, движение" :features="signals" />
+        <div class="features">
           <FeaturePicker
+            v-if="hasData"
             v-model="signal.features"
-            title="Контекст"
-            hint="Где и при каких обстоятельствах"
-            :features="contexts"
+            class="mint"
+            title="Сигнал"
+            hint="Звук, поза, движение"
+            :features="signals"
           />
-        </div>
-        <section v-else class="panel stack">
-          <h2>{{ catalog.name }}: данных пока нет</h2>
-          <p class="prose">
-            Для этого вида в базе нет правил с источниками. Описать сигнал можно, но трактовки не будет: правила
-            других видов приложение не подставляет.
-          </p>
-        </section>
+          <section v-else class="panel stack">
+            <h2>{{ catalog.name }}: данных пока нет</h2>
+            <p class="prose">
+              Для этого вида в базе нет правил с источниками. Описать сигнал можно, но трактовки не будет: правила
+              других видов приложение не подставляет.
+            </p>
+          </section>
 
-        <section class="panel stack">
-          <h2><label for="signal-text">Описание своими словами</label></h2>
-          <p id="signal-text-hint" class="small muted">
-            Необязательно. Приложение найдёт в тексте признаки из словаря вида и покажет, что поняло, а что нет.
-          </p>
-          <Textarea
-            id="signal-text"
-            v-model="signal.text"
-            aria-describedby="signal-text-hint"
-            rows="3"
-            maxlength="1000"
-            auto-resize
-            fluid
-          />
-        </section>
+          <div class="page">
+            <FeaturePicker
+              v-if="hasData"
+              v-model="signal.features"
+              class="sky"
+              title="Контекст"
+              hint="Где и при каких обстоятельствах"
+              :features="contexts"
+            />
+            <section class="panel stack rose">
+              <h2><label for="signal-text">Описание своими словами</label></h2>
+              <p id="signal-text-hint" class="small muted">
+                Необязательно. Приложение найдёт в тексте признаки из словаря вида и покажет, что поняло, а что нет.
+              </p>
+              <Textarea
+                id="signal-text"
+                v-model="signal.text"
+                aria-describedby="signal-text-hint"
+                rows="3"
+                maxlength="1000"
+                auto-resize
+                fluid
+              />
+            </section>
+          </div>
+        </div>
 
         <LoadError v-if="submitError" :message="submitError" :loading="submitting" @retry="submit" />
-        <div class="row">
+        <div class="row submit">
           <Button type="submit" label="Трактовать" size="large" :disabled="!canSubmit" :loading="submitting" />
           <span v-if="!canSubmit" class="small muted">Отметьте хотя бы один признак или опишите сигнал</span>
         </div>
@@ -140,6 +151,36 @@ async function submit() {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: 1.5rem;
+}
+
+.mint {
+  background: var(--mint);
+}
+
+.sky {
+  background: var(--sky);
+}
+
+.rose {
+  background: var(--rose);
+}
+
+/* Список признаков длинный: кнопка остаётся на виду */
+.submit {
+  position: sticky;
+  bottom: 0;
+  padding-block: 0.75rem;
+  background: var(--page);
+}
+
+.submit .p-button {
+  min-width: min(16rem, 100%);
+}
+
+@media (max-width: 40rem) {
+  .submit .p-button {
+    width: 100%;
+  }
 }
 
 @media (max-width: 60rem) {

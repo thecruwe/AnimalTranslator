@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { formatNumber } from '../../shared/format';
+import { formatConfidence, formatNumber } from '../../shared/format';
+import { GRADES } from './grades';
 import type { Candidate } from './types';
 
 const props = defineProps<{ candidate: Candidate; threshold: number }>();
-
-const GRADES = { high: 'высокая', medium: 'средняя', low: 'низкая' };
 
 const breakdown = computed(() => props.candidate.breakdown);
 const percent = (value: number) => `${value * 100}%`;
@@ -14,7 +13,7 @@ const percent = (value: number) => `${value * 100}%`;
 <template>
   <section>
     <p class="value">
-      <strong class="num">{{ formatNumber(candidate.confidence) }}</strong>
+      <strong class="num">{{ formatConfidence(candidate.confidence) }}</strong>
       <span>уверенность {{ GRADES[candidate.grade] }}</span>
     </p>
 
@@ -27,10 +26,13 @@ const percent = (value: number) => `${value * 100}%`;
       <div class="mark" :style="{ left: percent(threshold) }" />
       <div class="mark ceiling" :style="{ left: percent(breakdown.ceiling) }" />
     </div>
-    <p class="legend small muted num">
-      <span>порог {{ formatNumber(threshold) }}</span>
-      <span>потолок уровня {{ candidate.evidenceLevel }}: {{ formatNumber(breakdown.ceiling) }}</span>
-    </p>
+    <!-- Каждая подпись начинается или кончается под своей отметкой -->
+    <div class="legend small muted num">
+      <p :style="{ marginLeft: percent(threshold) }">порог {{ formatNumber(threshold) }}: ниже ответа не даём</p>
+      <p class="ceiling" :style="{ width: percent(breakdown.ceiling) }">
+        потолок {{ formatNumber(breakdown.ceiling) }}: выше источники уровня {{ candidate.evidenceLevel }} не поднимают
+      </p>
+    </div>
 
     <p v-if="breakdown.capped" class="capped small">
       Уверенность упёрлась в потолок уровня {{ candidate.evidenceLevel }}. По множителям вышло
@@ -49,8 +51,10 @@ const percent = (value: number) => `${value * 100}%`;
 }
 
 .value strong {
-  font-size: 1.75rem;
-  line-height: 1.1;
+  font-size: 3.25rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
 }
 
 .scale {
@@ -60,7 +64,7 @@ const percent = (value: number) => `${value * 100}%`;
 
 .track {
   position: relative;
-  height: 0.625rem;
+  height: 0.875rem;
   overflow: hidden;
   border-radius: 999px;
   background: var(--track);
@@ -76,7 +80,7 @@ const percent = (value: number) => `${value * 100}%`;
 .beyond {
   position: absolute;
   inset: 0 0 0 auto;
-  background: repeating-linear-gradient(135deg, #b4c3bd 0 2px, #eef3f1 2px 6px);
+  background: repeating-linear-gradient(135deg, #766c8d 0 2px, #f3f0f7 2px 6px);
 }
 
 .mark {
@@ -87,7 +91,7 @@ const percent = (value: number) => `${value * 100}%`;
   margin-left: -1px;
   background: var(--muted);
   /* Светлая кайма отделяет отметку от заполненной части */
-  box-shadow: 0 0 0 1px var(--card);
+  box-shadow: 0 0 0 1px #fff;
 }
 
 .mark.ceiling {
@@ -95,10 +99,21 @@ const percent = (value: number) => `${value * 100}%`;
 }
 
 .legend {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  column-gap: 1rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.legend p {
+  margin-left: -1px;
+  padding-left: 0.375rem;
+  border-left: 2px solid var(--muted);
+}
+
+.legend .ceiling {
+  padding: 0 0.375rem 0 0;
+  border-left: 0;
+  border-right: 2px solid var(--ink);
+  text-align: right;
 }
 
 .capped {

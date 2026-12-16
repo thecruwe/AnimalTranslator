@@ -1,5 +1,20 @@
-import { nextTick } from 'vue';
+import { nextTick, watch } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { pendingRequests } from './shared/api/http';
+import { focusHeading } from './shared/focusHeading';
+
+/** Пока данные не загрузились, страница короткая и прокручивать её некуда. */
+async function contentLoaded() {
+  await new Promise<void>((resolve) => {
+    if (pendingRequests.value === 0) return resolve();
+    const stop = watch(pendingRequests, (count) => {
+      if (count > 0) return;
+      stop();
+      resolve();
+    });
+  });
+  await nextTick();
+}
 
 export const router = createRouter({
   history: createWebHistory(),
@@ -14,7 +29,8 @@ export const router = createRouter({
       path: '/interpretations/:id',
       name: 'interpretation',
       component: () => import('./features/interpretation/InterpretationView.vue'),
-      props: true,
+      // previous — ответ на тот же ввод до повтора: экран покажет, что изменилось
+      props: ({ params, query }) => ({ id: params.id, previousId: query.previous }),
       meta: { title: 'Результат' },
     },
     {
@@ -32,18 +48,17 @@ export const router = createRouter({
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
   // Смена фильтра в адресе не должна прокручивать страницу
-  scrollBehavior(to, from, saved) {
+  async scrollBehavior(to, from, saved) {
     if (to.hash) return { el: to.hash };
-    return saved ?? (to.path === from.path ? false : { top: 0 });
+    if (!saved) return to.path === from.path ? false : { top: 0 };
+    await contentLoaded();
+    return router.currentRoute.value === to && saved;
   },
 });
 
-router.afterEach(async (to, from) => {
+router.afterEach((to, from) => {
   document.title = `${to.meta.title} — Переводчик животных`;
 
-  // Нажатая кнопка исчезла вместе с прежним экраном: ставим фокус в начало нового.
   // Экран результата делает это сам, когда загрузит ответ
-  if (from.matched.length === 0 || to.path === from.path) return;
-  await nextTick();
-  document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
+  if (from.matched.length > 0 && to.path !== from.path) focusHeading();
 });

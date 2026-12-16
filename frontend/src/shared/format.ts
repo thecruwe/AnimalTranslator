@@ -2,6 +2,12 @@
 export const formatNumber = (value: number) =>
   value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 
+/**
+ * Уверенность для сравнения на глаз: два знака, с отбрасыванием. При округлении 0.249 стало бы 0.25,
+ * то есть числом, которое порог проходит. Точное значение есть в расчёте.
+ */
+export const formatConfidence = (value: number) => formatNumber(Math.floor(Math.round(value * 1000) / 10) / 100);
+
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
 
