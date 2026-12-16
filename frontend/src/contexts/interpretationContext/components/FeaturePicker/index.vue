@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { Feature } from '../../../knowledgeContext/public';
+import type { Feature } from '@/contexts/knowledgeContext/public';
 
 const props = defineProps<{ title: string; hint: string; features: Feature[] }>();
 const selected = defineModel<string[]>({ required: true });

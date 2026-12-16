@@ -1,4 +1,4 @@
-import { getJson, postJson } from '../../../../infra/api/http';
+import { getJson, postJson } from '@/infra/api/http';
 import type { CuratorSource, NewCuratorSource } from '../../domain/types';
 
 export const fetchCuratorSources = () => getJson<CuratorSource[]>('/curator/sources');

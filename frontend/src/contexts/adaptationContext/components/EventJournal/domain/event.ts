@@ -1,4 +1,4 @@
-import { formatNumber, plural } from '../../../../../utils/format';
+import { formatNumber, plural } from '@/utils/format';
 import type { JournalEvent } from '../../../domain/types';
 
 export const TITLES: Record<JournalEvent['type'], string> = {

@@ -1,5 +1,5 @@
-import type { EventRef, Params } from '../../adaptationContext/public';
-import type { EvidenceLevel, RuleSource } from '../../knowledgeContext/public';
+import type { EventRef, Params } from '@/contexts/adaptationContext/public';
+import type { EvidenceLevel, RuleSource } from '@/contexts/knowledgeContext/public';
 
 export interface SignalInput {
   features: string[];

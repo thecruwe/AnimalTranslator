@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import Skeleton from 'primevue/skeleton';
 import { onMounted } from 'vue';
-import { fetchParams } from '../../contexts/adaptationContext/public';
-import { CuratorSourceForm, CuratorSourceList, fetchCuratorSources } from '../../contexts/curatorContext/public';
-import { fetchSpecies } from '../../contexts/knowledgeContext/public';
-import { useRequest } from '../../infra/api/useRequest';
-import LoadError from '../../ui/LoadError/index.vue';
+import { fetchParams } from '@/contexts/adaptationContext/public';
+import { CuratorSourceForm, CuratorSourceList, fetchCuratorSources } from '@/contexts/curatorContext/public';
+import { fetchSpecies } from '@/contexts/knowledgeContext/public';
+import { useRequest } from '@/infra/api/useRequest';
+import LoadError from '@/ui/LoadError/index.vue';
 
 const { data, error, loading, run } = useRequest(async () => {
   const [species, sources, params] = await Promise.all([fetchSpecies(), fetchCuratorSources(), fetchParams()]);

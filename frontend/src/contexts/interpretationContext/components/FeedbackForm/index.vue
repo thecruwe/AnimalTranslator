@@ -3,9 +3,9 @@ import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Message from 'primevue/message';
 import { computed, nextTick, ref, useId, useTemplateRef } from 'vue';
-import { rememberFocus } from '../../../../utils/focus';
-import { formatNumber } from '../../../../utils/format';
-import type { Params } from '../../../adaptationContext/public';
+import { rememberFocus } from '@/utils/focus';
+import { formatNumber } from '@/utils/format';
+import type { Params } from '@/contexts/adaptationContext/public';
 import { sendFeedback } from '../../application/services/interpretations';
 import type { FeedbackResult, Verdict } from '../../domain/types';
 

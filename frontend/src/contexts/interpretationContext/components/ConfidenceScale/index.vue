@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { formatConfidence, formatNumber } from '../../../../utils/format';
+import { formatConfidence, formatNumber } from '@/utils/format';
 import { GRADES } from '../../domain/constants';
 import type { Candidate } from '../../domain/types';
 import ScaleBar from '../ScaleBar/index.vue';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { formatDate } from '../../../../utils/format';
-import { SpeciesIcon } from '../../../knowledgeContext/public';
+import { formatDate } from '@/utils/format';
+import { SpeciesIcon } from '@/contexts/knowledgeContext/public';
 import type { Interpretation } from '../../domain/types';
 
 /** Верх экрана: чей сигнал и каков ответ. В слотах — что к ответу добавить. */

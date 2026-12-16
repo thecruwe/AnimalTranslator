@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Message from 'primevue/message';
 import { computed, nextTick, watch } from 'vue';
-import { formatDate } from '../../../../utils/format';
+import { formatDate } from '@/utils/format';
 import { JOURNAL_LIMIT } from '../../domain/constants';
 import type { JournalEvent } from '../../domain/types';
 import { describeChange, ICONS, TITLES } from './domain/event';

@@ -1,4 +1,4 @@
-import { getJson, postJson } from '../../../../infra/api/http';
+import { getJson, postJson } from '@/infra/api/http';
 import type { FeedbackResult, Interpretation, SignalInput, Verdict } from '../../domain/types';
 
 export const interpretSignal = (speciesId: string, input: SignalInput) =>

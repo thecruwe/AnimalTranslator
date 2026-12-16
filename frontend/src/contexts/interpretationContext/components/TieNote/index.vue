@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatConfidence } from '../../../../utils/format';
+import { formatConfidence } from '@/utils/format';
 import type { Candidate } from '../../domain/types';
 import { explainOrder } from './domain/explainOrder';
 

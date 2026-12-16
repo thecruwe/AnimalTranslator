@@ -1,4 +1,4 @@
-import { formatConfidence } from '../../../../utils/format';
+import { formatConfidence } from '@/utils/format';
 import type { Candidate, Interpretation } from '../../domain/types';
 
 /**

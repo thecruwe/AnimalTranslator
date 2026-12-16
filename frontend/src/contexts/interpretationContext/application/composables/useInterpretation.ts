@@ -1,5 +1,5 @@
 import { computed, watch } from 'vue';
-import { useRequest } from '../../../../infra/api/useRequest';
+import { useRequest } from '@/infra/api/useRequest';
 import { fetchInterpretation } from '../services/interpretations';
 
 /** Сохранённая трактовка и, если её получили повтором, прежний ответ для сравнения. */

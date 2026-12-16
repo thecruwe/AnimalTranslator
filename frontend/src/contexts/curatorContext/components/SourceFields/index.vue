@@ -2,9 +2,9 @@
 import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
 import { computed } from 'vue';
-import FormField from '../../../../ui/FormField/index.vue';
-import type { Params } from '../../../adaptationContext/public';
-import { EVIDENCE_LEVELS } from '../../../knowledgeContext/public';
+import FormField from '@/ui/FormField/index.vue';
+import type { Params } from '@/contexts/adaptationContext/public';
+import { EVIDENCE_LEVELS } from '@/contexts/knowledgeContext/public';
 import type { NewCuratorSource } from '../../domain/types';
 
 /** Поля самого источника: библиография, ссылки, уровень и проверка. */

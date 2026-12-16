@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SignalForm } from '../../contexts/interpretationContext/public';
+import { SignalForm } from '@/contexts/interpretationContext/public';
 </script>
 
 <template>

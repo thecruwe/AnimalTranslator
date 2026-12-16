@@ -1,6 +1,6 @@
 import { ref, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { rememberFocus } from '../../../../utils/focus';
+import { rememberFocus } from '@/utils/focus';
 import type { Interpretation } from '../../domain/types';
 import { interpretSignal } from '../services/interpretations';
 

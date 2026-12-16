@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { formatNumber, plural } from '../../../../utils/format';
-import type { Params } from '../../../adaptationContext/public';
-import { originalLang, SourceCard } from '../../../knowledgeContext/public';
+import { formatNumber, plural } from '@/utils/format';
+import type { Params } from '@/contexts/adaptationContext/public';
+import { originalLang, SourceCard } from '@/contexts/knowledgeContext/public';
 import type { Candidate, FeedbackResult } from '../../domain/types';
 import ConfidenceBreakdown from '../ConfidenceBreakdown/index.vue';
 import FeedbackForm from '../FeedbackForm/index.vue';

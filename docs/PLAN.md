@@ -33,7 +33,7 @@
   из ссылки — в `?species=&event=`), `/curator`. Черновик сигнала — в Pinia (`interpretationContext/application/stores/signal.ts`), остальные данные
   экраны загружают сами через `src/infra/api/useRequest.ts`. Автотестов у фронта нет;
 - `no-restricted-imports` в `.oxlintrc.json` бэка и фронта: из чужого контекста только `index` (на фронте — `public/index.ts`), направление зависимостей.
-  На фронте импорт пишется без `/index` (`'../../../knowledgeContext/public'`), поэтому в шаблонах разрешены оба варианта.
+  На фронте импорт пишется без `/index` (`'@/contexts/knowledgeContext/public'`), поэтому в шаблонах разрешены оба варианта.
 - seed (`backend/src/seed`): проверка файлов и идемпотентная запись. Настоящие данные — `backend/prisma/seed-data`
   (`sources.json`, `species/<вид>.json`), заполнены кошка, собака и курица. Вымышленные данные для тестов —
   `backend/test/fixtures/seed-data`.

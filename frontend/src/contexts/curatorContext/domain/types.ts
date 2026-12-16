@@ -1,4 +1,4 @@
-import type { EvidenceLevel, Quote, Source } from '../../knowledgeContext/public';
+import type { EvidenceLevel, Quote, Source } from '@/contexts/knowledgeContext/public';
 
 export interface CuratorSource {
   batchId: string;

@@ -1,7 +1,7 @@
 import { nextTick, watch } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
-import { pendingRequests } from '../infra/api/http';
-import { focusHeading } from '../utils/focus';
+import { pendingRequests } from '@/infra/api/http';
+import { focusHeading } from '@/utils/focus';
 
 /** Пока данные не загрузились, страница короткая и прокручивать её некуда. */
 async function contentLoaded() {

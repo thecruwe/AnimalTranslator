@@ -3,8 +3,8 @@ import Button from 'primevue/button';
 import Message from 'primevue/message';
 import { useConfirm } from 'primevue/useconfirm';
 import { ref } from 'vue';
-import { plural } from '../../../../utils/format';
-import type { Species } from '../../../knowledgeContext/public';
+import { plural } from '@/utils/format';
+import type { Species } from '@/contexts/knowledgeContext/public';
 import { resetAdaptation } from '../../application/services/adaptation';
 import type { ChangedRule, ResetResult } from '../../domain/types';
 

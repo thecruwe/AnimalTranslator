@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { formatNumber } from '../../../../utils/format';
-import { EventLinks } from '../../../adaptationContext/public';
+import { formatNumber } from '@/utils/format';
+import { EventLinks } from '@/contexts/adaptationContext/public';
 import type { Candidate, Interpretation } from '../../domain/types';
 
 /** Что изменилось после повтора с тем же вводом и какие события журнала это вызвали. */

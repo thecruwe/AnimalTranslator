@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, useId, watch } from 'vue';
-import type { Params } from '../../../adaptationContext/public';
+import type { Params } from '@/contexts/adaptationContext/public';
 import type { Candidate, FeedbackResult } from '../../domain/types';
 import CandidateDetails from '../CandidateDetails/index.vue';
 import ComparisonRow from '../ComparisonRow/index.vue';

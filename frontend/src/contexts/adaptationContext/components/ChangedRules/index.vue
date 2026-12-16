@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatNumber, plural } from '../../../../utils/format';
+import { formatNumber, plural } from '@/utils/format';
 import type { ChangedRule, Params } from '../../domain/types';
 
 const props = defineProps<{ rules: ChangedRule[]; speciesNames: Record<string, string>; limits: Params['multiplier'] }>();

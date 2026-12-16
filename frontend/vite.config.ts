@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vite';
 
@@ -10,6 +11,8 @@ export default defineConfig(({ command }) => {
 
   return {
     plugins: [vue()],
+    // Тот же псевдоним — в tsconfig.app.json
+    resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     server: {
       // В разработке /api проксируется на бэкенд: фронт и API на одном origin, CORS не мешает
       proxy: {

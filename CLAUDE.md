@@ -43,6 +43,7 @@ LLM в приложении нет и не будет: каждая тракто
   - Зависимости: `curator → adaptation → knowledge`, `interpretation → adaptation` и `knowledge`; `interpretation` и `curator`
     друг о друге не знают. Контексты не импортируют `router`. Это проверяет oxlint.
   - Общее — `src/ui/<Имя>/index.vue`, `src/infra` (`api`, `primevue`), `src/utils`; контексты оно не импортирует.
+  - Импорт за пределы своего контекста — через `@/`, внутри контекста — относительный.
 
 ## Команды
 - Установка: `npm run setup` в корне (`npm ci` в бэкенде и фронте).

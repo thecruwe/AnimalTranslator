@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { formatNumber } from '../../../../utils/format';
-import { EventLinks, type Params } from '../../../adaptationContext/public';
-import { EVIDENCE_LEVELS } from '../../../knowledgeContext/public';
+import { formatNumber } from '@/utils/format';
+import { EventLinks, type Params } from '@/contexts/adaptationContext/public';
+import { EVIDENCE_LEVELS } from '@/contexts/knowledgeContext/public';
 import type { Candidate } from '../../domain/types';
 
 const props = defineProps<{

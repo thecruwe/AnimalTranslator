@@ -1,4 +1,4 @@
-import type { EvidenceLevel, Source } from '../../knowledgeContext/public';
+import type { EvidenceLevel, Source } from '@/contexts/knowledgeContext/public';
 
 /** Событие журнала в том виде, в каком оно приходит вместе с трактовкой. */
 export interface EventRef {

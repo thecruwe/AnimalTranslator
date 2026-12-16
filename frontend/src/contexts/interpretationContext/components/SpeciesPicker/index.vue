@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SpeciesIcon, type Species } from '../../../knowledgeContext/public';
+import { SpeciesIcon, type Species } from '@/contexts/knowledgeContext/public';
 
 defineProps<{ species: Species[] }>();
 const selected = defineModel<string | null>({ required: true });

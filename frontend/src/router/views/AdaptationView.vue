@@ -10,11 +10,11 @@ import {
   fetchParams,
   ParamsPanel,
   ResetPanel,
-} from '../../contexts/adaptationContext/public';
-import { fetchCuratorSources } from '../../contexts/curatorContext/public';
-import { fetchSpecies, SpeciesChips } from '../../contexts/knowledgeContext/public';
-import { useRequest } from '../../infra/api/useRequest';
-import LoadError from '../../ui/LoadError/index.vue';
+} from '@/contexts/adaptationContext/public';
+import { fetchCuratorSources } from '@/contexts/curatorContext/public';
+import { fetchSpecies, SpeciesChips } from '@/contexts/knowledgeContext/public';
+import { useRequest } from '@/infra/api/useRequest';
+import LoadError from '@/ui/LoadError/index.vue';
 
 const route = useRoute();
 const router = useRouter();

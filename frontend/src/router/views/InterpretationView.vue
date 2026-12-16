@@ -16,9 +16,9 @@ import {
   useInterpretation,
   useRepeat,
   useSignalStore,
-} from '../../contexts/interpretationContext/public';
-import LoadError from '../../ui/LoadError/index.vue';
-import { focusHeading } from '../../utils/focus';
+} from '@/contexts/interpretationContext/public';
+import LoadError from '@/ui/LoadError/index.vue';
+import { focusHeading } from '@/utils/focus';
 
 const props = defineProps<{ id: string; previousId?: string }>();
 const router = useRouter();

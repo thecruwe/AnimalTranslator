@@ -4,8 +4,8 @@ import Message from 'primevue/message';
 import Tag from 'primevue/tag';
 import { useConfirm } from 'primevue/useconfirm';
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
-import { formatDate } from '../../../../utils/format';
-import { SourceCard, type Species } from '../../../knowledgeContext/public';
+import { formatDate } from '@/utils/format';
+import { SourceCard, type Species } from '@/contexts/knowledgeContext/public';
 import { revokeCuratorSource } from '../../application/services/sources';
 import type { CuratorSource } from '../../domain/types';
 

@@ -1,4 +1,4 @@
-import { getJson, postJson } from '../../../../infra/api/http';
+import { getJson, postJson } from '@/infra/api/http';
 import { JOURNAL_LIMIT } from '../../domain/constants';
 import type { ChangedRule, JournalEvent, Params, ResetResult } from '../../domain/types';
 
