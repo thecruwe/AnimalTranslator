@@ -59,6 +59,23 @@ export class AdaptationQueries {
     );
   }
 
+  /** Отзывы на одну трактовку: что ответили и как это изменило множитель. Вид тот же, что у ответа applyFeedback. */
+  async listFeedback(interpretationId: string) {
+    const events = await this.prisma.adaptationEvent.findMany({
+      where: { feedback: { interpretationId } },
+      include: { feedback: true },
+      orderBy: { seq: 'asc' },
+    });
+    return events.map(({ id, feedback, before, after }) => ({
+      feedbackId: feedback!.id,
+      eventId: id,
+      ruleId: feedback!.ruleId,
+      verdict: feedback!.verdict,
+      before: (before as { multiplier: number }).multiplier,
+      after: (after as { multiplier: number }).multiplier,
+    }));
+  }
+
   /** Журнал, новое сверху. С speciesId — события вида и полные сбросы: они его тоже касались. */
   async listEvents({ speciesId, limit }: { speciesId?: string; limit: number }) {
     if (speciesId !== undefined) await this.knowledge.getSpecies(speciesId);

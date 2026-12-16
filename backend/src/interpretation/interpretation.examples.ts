@@ -181,12 +181,14 @@ export const INTERPRETATION_EXAMPLE = {
   ],
   reasons: [],
   params: PARAMS,
+  feedback: [],
 };
 
 export const FEEDBACK_EXAMPLE = {
   feedbackId: 'e8ad992f-d330-414e-8d09-63b92278ca49',
   eventId: '8380a084-f743-41d5-961e-78b5aaf7a745',
   ruleId: INTERPRETATION_EXAMPLE.interpretation.ruleId,
+  verdict: 'fits',
   before: 1,
   after: 1.06,
 };

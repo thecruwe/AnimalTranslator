@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { KnowledgeCommands, KnowledgeQueries, type NewQuote, type NewSource } from '../knowledge/index.js';
 import { PrismaService } from '../shared/prisma/prisma.service.js';
@@ -15,7 +15,7 @@ export interface NewFeedback {
   reason?: string;
 }
 
-const VERDICT_TEXT = { fits: 'Отзыв «подошло»', doesnt_fit: 'Отзыв «не подошло»' } as const;
+const VERDICT_TEXT = { fits: 'Отзыв «подошла»', doesnt_fit: 'Отзыв «не подошла»' } as const;
 
 /** Изменение данных adaptation. Каждый сценарий — одна транзакция вместе с событием журнала (ADR 0007). */
 @Injectable()
@@ -31,7 +31,7 @@ export class AdaptationCommands {
     return tx.adaptationEvent.create({ data: event });
   }
 
-  /** Отзыв меняет только множитель правила и только в границах из PARAMS. */
+  /** Отзыв меняет только множитель правила и только в границах из PARAMS. На правило в одной трактовке — один отзыв. */
   applyFeedback({ interpretationId, ruleId, speciesId, verdict, reason }: NewFeedback) {
     return this.prisma.$transaction(async (tx) => {
       // Запись первой блокирует строку: одновременный отзыв подождёт и посчитает множитель от нового значения
@@ -40,6 +40,10 @@ export class AdaptationCommands {
         create: { ruleId, speciesId, feedbackCount: 1 },
         update: { feedbackCount: { increment: 1 } },
       });
+      // Под той же блокировкой: из двух одновременных отзывов на одну трактовку пройдёт только первый
+      if (await tx.feedback.findFirst({ where: { interpretationId, ruleId } })) {
+        throw new ConflictException('Отзыв на эту трактовку уже есть, второй раз он не учитывается');
+      }
       const after = nextMultiplier(before, verdict);
       await tx.ruleAdjustment.update({ where: { ruleId }, data: { multiplier: after } });
       const feedback = await tx.feedback.create({
@@ -57,7 +61,7 @@ export class AdaptationCommands {
         },
         tx,
       );
-      return { feedbackId: feedback.id, eventId: event.id, ruleId, before, after };
+      return { feedbackId: feedback.id, eventId: event.id, ruleId, verdict, before, after };
     });
   }
 

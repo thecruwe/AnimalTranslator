@@ -74,7 +74,7 @@ export function interpret(
   const enough = candidates.filter((c) => c.confidence >= PARAMS.insufficientDataThreshold);
   result.belowThreshold = candidates.slice(enough.length);
 
-  if (enough.length === 0) return { ...result, reasons: explainInsufficient(result) };
+  if (enough.length === 0) return { ...result, reasons: explainInsufficient(result, dictionary) };
   const [interpretation, ...alternatives] = enough;
   return { ...result, outcome: 'interpreted', interpretation, alternatives };
 }
@@ -167,7 +167,10 @@ function bestLevel(sources: EngineSource[]): EvidenceLevel {
   return levels.sort(compare)[0] ?? 'C';
 }
 
-function explainInsufficient({ parsed, belowThreshold, incomplete }: InterpretationResult): Reason[] {
+function explainInsufficient(
+  { parsed, belowThreshold, incomplete }: InterpretationResult,
+  dictionary: Map<string, EngineFeature>,
+): Reason[] {
   const reasons: Reason[] = [];
   const add = (code: Reason['code'], message: string) => reasons.push({ code, message });
   const list = (features: FeatureRef[]) => features.map((f) => `«${f.label}»`).join(', ');
@@ -177,7 +180,10 @@ function explainInsufficient({ parsed, belowThreshold, incomplete }: Interpretat
   }
   if (parsed.signals.length === 0) {
     if (parsed.context.length > 0) add('no_signal', 'Указан только контекст. Добавьте сам сигнал: звук, позу или движение.');
-    else add('nothing_recognized', 'Не распознан ни один признак из словаря вида.');
+    else {
+      const examples = [...dictionary.values()].filter((f) => f.kind === 'signal').slice(0, 3);
+      add('nothing_recognized', `Не нашли ни одного знакомого признака. Отметьте их в списке, например: ${list(examples)}.`);
+    }
   }
   if (belowThreshold.length > 0) {
     const [best] = belowThreshold;

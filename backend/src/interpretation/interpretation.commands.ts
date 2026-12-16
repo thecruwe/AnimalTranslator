@@ -35,13 +35,13 @@ export class InterpretationCommands {
         result: toJson(result),
       },
     });
-    return toInterpretation(log);
+    return { ...toInterpretation(log), feedback: [] };
   }
 
   /** Принимает отзыв. Оценить можно только правило, которое было в этой трактовке. */
   async giveFeedback(interpretationId: string, feedback: Pick<NewFeedback, 'ruleId' | 'verdict' | 'reason'>) {
     const { species, interpretation, alternatives, belowThreshold } =
-      await this.queries.getInterpretation(interpretationId);
+      await this.queries.getSnapshot(interpretationId);
     const shown = [interpretation, ...alternatives, ...belowThreshold];
     if (!shown.some((c) => c?.ruleId === feedback.ruleId)) {
       throw new BadRequestException('Этого правила не было в трактовке');

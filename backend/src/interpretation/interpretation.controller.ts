@@ -33,7 +33,8 @@ export class InterpretationController {
   @Get(':id')
   @ApiOperation({
     summary: 'Сохранённая трактовка',
-    description: 'Снимок на момент ответа: сброс и откат после него ничего в нём не меняют.',
+    description:
+      'Снимок на момент ответа: сброс и откат после него ничего в нём не меняют. В feedback — отзывы на эту трактовку.',
   })
   @ApiOkResponse({ description: 'Снимок', example: INTERPRETATION_EXAMPLE })
   @ApiErrors({ 404: [NOT_FOUND] })
@@ -44,10 +45,16 @@ export class InterpretationController {
   @Post(':id/feedback')
   @ApiOperation({
     summary: 'Отзыв на трактовку',
-    description: 'Меняет только множитель правила в границах из GET /api/params. Уровень и потолок не меняются.',
+    description:
+      'Меняет только множитель правила в границах из GET /api/params. Уровень и потолок не меняются. ' +
+      'На каждое правило в трактовке принимается один отзыв.',
   })
   @ApiCreatedResponse({ description: 'Множитель до и после', example: FEEDBACK_EXAMPLE })
-  @ApiErrors({ 400: ['Этого правила не было в трактовке'], 404: [NOT_FOUND] })
+  @ApiErrors({
+    400: ['Этого правила не было в трактовке'],
+    404: [NOT_FOUND],
+    409: ['Отзыв на эту трактовку уже есть, второй раз он не учитывается'],
+  })
   giveFeedback(@Param('id') id: string, @Body({ schema: feedbackSchema }) body: z.infer<typeof feedbackSchema>) {
     return this.commands.giveFeedback(id, body);
   }

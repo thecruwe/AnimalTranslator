@@ -94,7 +94,7 @@ describe('Adaptation (e2e)', () => {
             type: 'feedback_applied',
             before: { multiplier: 1 },
             after: { multiplier: 0.94 },
-            reason: 'Отзыв «не подошло»: кошка ушла',
+            reason: 'Отзыв «не подошла»: кошка ушла',
           },
         ],
       });
@@ -102,9 +102,7 @@ describe('Adaptation (e2e)', () => {
 
     it('100 identical answers stay within the limits and keep the evidence level', async () => {
       const start = await best('cat', PURR);
-      for (let i = 0; i < 100; i++) {
-        await interpretations.giveFeedback(start.id, { ruleId: start.ruleId, verdict: 'fits' });
-      }
+      for (let i = 0; i < 100; i++) await feedback('cat', PURR, 'fits');
       const after = await best('cat', PURR);
       expect(after.breakdown.multiplier).toBeLessThanOrEqual(PARAMS.multiplier.max);
       expect(after.evidenceLevel).toBe(start.evidenceLevel);
@@ -113,13 +111,35 @@ describe('Adaptation (e2e)', () => {
     }, 60_000);
 
     it('parallel answers are all counted', async () => {
-      const { id, ruleId } = await best('cat', PURR);
+      const answers = [];
+      for (let i = 0; i < 5; i++) answers.push(await best('cat', PURR));
       await Promise.all(
-        Array.from({ length: 5 }, () => interpretations.giveFeedback(id, { ruleId, verdict: 'fits' })),
+        answers.map(({ id, ruleId }) => interpretations.giveFeedback(id, { ruleId, verdict: 'fits' })),
       );
       const [adjustment] = await prisma.ruleAdjustment.findMany();
       expect(adjustment.feedbackCount).toBe(5);
       expect(adjustment.multiplier).toBeCloseTo(1.3 - 0.3 * 0.8 ** 5);
+    });
+
+    it('counts once per rule of an interpretation, even when sent in parallel', async () => {
+      const { id, interpretation, alternatives } = await interpretations.interpret('cat', {
+        features: ['purring', 'at-vet'],
+      });
+      const { ruleId } = interpretation!;
+      const answers = await Promise.allSettled(
+        Array.from({ length: 5 }, () => interpretations.giveFeedback(id, { ruleId, verdict: 'doesnt_fit' })),
+      );
+      expect(answers.filter((a) => a.status === 'fulfilled')).toHaveLength(1);
+      expect(answers.find((a) => a.status === 'rejected')?.reason).toMatchObject({ status: 409 });
+      expect(await prisma.ruleAdjustment.findMany()).toMatchObject([{ ruleId, multiplier: 0.94, feedbackCount: 1 }]);
+      expect(await eventTypes()).toEqual(['feedback_applied']);
+
+      // Другое правило той же трактовки оценить можно
+      await interpretations.giveFeedback(id, { ruleId: alternatives[0].ruleId, verdict: 'fits' });
+      expect((await moduleRef.get(InterpretationQueries).getInterpretation(id)).feedback).toMatchObject([
+        { ruleId, verdict: 'doesnt_fit', before: 1, after: 0.94 },
+        { ruleId: alternatives[0].ruleId, verdict: 'fits', before: 1, after: 1.06 },
+      ]);
     });
 
     it('is rejected for a rule that was not in the interpretation', async () => {

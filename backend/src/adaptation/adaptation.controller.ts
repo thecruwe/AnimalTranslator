@@ -60,7 +60,7 @@ export class AdaptationController {
         batchId: null,
         before: { multiplier: 1 },
         after: { multiplier: 0.94 },
-        reason: 'Отзыв «не подошло»: Кошка была спокойна',
+        reason: 'Отзыв «не подошла»: Кошка была спокойна',
         createdAt: '2026-12-16T12:00:00.000Z',
         rule: RULE,
       },
