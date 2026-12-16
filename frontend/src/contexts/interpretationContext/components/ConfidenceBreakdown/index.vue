@@ -61,7 +61,8 @@ const ceilingEvents = computed(() => {
         </p>
         <p class="small muted">
           Исходная {{ formatNumber(breakdown.baseWeight) }}, прибавка за источники куратора
-          {{ formatNumber(breakdown.sourceBonus) }}
+          {{ formatNumber(breakdown.sourceBonus) }}. Исходную задаёт автор правила: это экспертная оценка того, насколько прямо
+          цитаты подтверждают трактовку
         </p>
         <EventLinks v-if="bonusEvents.length > 0" :events="bonusEvents" :species-id="speciesId" />
         <template v-if="unverifiedEvents.length > 0">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { formatNumber } from '@/utils/format';
+import { formatConfidence } from '@/utils/format';
 import { EventLinks } from '@/contexts/adaptationContext/public';
 import type { Candidate, Interpretation } from '../../domain/types';
 
@@ -42,6 +42,10 @@ const wasReset = computed(() => {
   return [...before.value.values()].some((c) => c.adaptationEvents.some((e) => !current.has(e.id)));
 });
 
+/** Число изменилось, но два показанных знака совпали: без пояснения «0.60 → 0.60» выглядит ошибкой. */
+const changedInvisibly = (was: Candidate, now: Candidate) =>
+  was.confidence !== now.confidence && formatConfidence(was.confidence) === formatConfidence(now.confidence);
+
 const headline = computed(() => {
   if (!props.previous) return 'Прежний ответ не загрузился, поэтому сравнить с ним не получилось.';
   const was = props.previous.interpretation;
@@ -65,8 +69,9 @@ const headline = computed(() => {
       <li v-for="{ now, was, events } in changes" :key="now.ruleId" class="small">
         <template v-if="now.ruleId === replacedRule">Прежний ответ: </template>{{ now.interpretation }}
         <strong class="num value">
-          {{ was ? formatNumber(was.confidence) : 'не было' }} → {{ formatNumber(now.confidence) }}
+          {{ was ? formatConfidence(was.confidence) : 'не было' }} → {{ formatConfidence(now.confidence) }}
         </strong>
+        <template v-if="was && changedInvisibly(was, now)"> (сдвиг меньше сотой, точное число в расчёте)</template>
         <EventLinks v-if="events.length > 0" :events="events" :species-id="result.species.id" />
       </li>
     </ul>

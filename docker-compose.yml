@@ -9,6 +9,12 @@ services:
       POSTGRES_DB: animals
     ports:
       - '5432:5432'
+    # Нужна для docker compose up --wait: без проверки миграции могут начаться раньше, чем база готова
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U animals -h 127.0.0.1']
+      interval: 2s
+      timeout: 5s
+      retries: 15
     volumes:
       - pgdata:/var/lib/postgresql/data
 volumes:

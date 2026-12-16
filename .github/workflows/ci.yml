@@ -98,6 +98,33 @@ jobs:
       - name: Types and build
         run: npm run build
 
+  # Локальный запуск с Docker из README: docker compose и строка подключения из backend/.env.example
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: postgresql://animals:animals@localhost:5432/animals
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm --prefix backend ci
+
+      - name: Database starts
+        run: docker compose up -d --wait
+
+      - name: Migrations and seed
+        run: |
+          npm --prefix backend run db:migrate
+          npm --prefix backend run build
+          npm --prefix backend run db:seed
+
   # Тот же образ, что собирает Render: npm ci внутри, старт с миграциями и seed
   docker:
     runs-on: ubuntu-latest
