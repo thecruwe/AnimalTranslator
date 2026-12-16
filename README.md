@@ -1,31 +1,187 @@
 # Переводчик животных
 
-Прототип, который трактует сигналы животных по правилам и проверяемым источникам. Без LLM.
-Полное описание (запуск, проверка, данные, логика, адаптация) появится к концу работы, план — в [docs/PLAN.md](docs/PLAN.md),
-решения — в [docs/adr](docs/adr/README.md), деплой (Render, Neon, Netlify) — в [docs/DEPLOY.md](docs/DEPLOY.md).
+Прототип, который трактует сигналы кошки, собаки и курицы по правилам из научных статей. LLM внутри нет: каждый ответ
+выводится из правил в базе, у каждого правила есть источник с дословной цитатой. Если данных не хватает, приложение
+так и отвечает.
 
-## Быстрый запуск
+- **Приложение:** https://animalsignalstranslator.netlify.app
+- **API:** https://animal-translator-api.onrender.com/api, **Swagger:** https://animal-translator-api.onrender.com/api/docs
+- **Скриншоты** всех состояний на 1440 и 375 px: [docs/screenshots](docs/screenshots)
+- **Чек-лист по заданию:** [docs/CHECKLIST.md](docs/CHECKLIST.md)
 
-Нужен Node.js 22.22.3+ или 24.15+. На более ранних 22.x всё работает, но npm предупреждает (EBADENGINE)
-о генераторах кода Nest CLI — см. «Известные ограничения».
+Сервер на бесплатном хостинге засыпает, первый ответ может занять около минуты: интерфейс об этом предупредит.
+
+| Результат | Адаптация |
+|---|---|
+| ![Трактовка, уверенность и сравнение](docs/screenshots/02-result-1440.png) | ![Множители, сброс и журнал](docs/screenshots/08-adaptation-1440.png) |
+
+## Запуск
+
+Нужен Node.js 22.22.3+ или 24.15+ (на более ранних 22.x тоже работает, но npm предупреждает). Ключи, регистрация и платные
+подписки не нужны. Порты: 3000 (API), 5173 (интерфейс), 5433 или 5432 (база).
+
+**1. Зависимости и настройки**
 
 ```bash
-npm run setup                               # зависимости бэкенда и фронта (npm ci)
+git clone https://github.com/thecruwe/AnimalTranslator.git
+cd AnimalTranslator
+npm run setup
 cp backend/.env.example backend/.env
-npm run db:local                            # Postgres без Docker (PGlite), отдельный терминал
-npm --prefix backend run db:migrate
-npm --prefix backend run build && npm --prefix backend run db:seed   # начальные данные
-npm run dev:backend                         # API: http://localhost:3000/api, Swagger: /api/docs
-npm run dev:frontend                        # интерфейс: http://localhost:5173
 ```
 
-С Docker вместо `db:local`: `docker compose up -d` и `DATABASE_URL` из комментария в `backend/.env.example`.
+**2. База — один из двух способов**
 
-## Модель данных
+- **Без Docker (PGlite, Postgres внутри Node.js).** В отдельном терминале, оставить работать:
 
-Сплошная линия — связь с внешним ключом внутри контекста. Пунктир — ссылка на другой контекст:
-просто id без внешнего ключа ([ADR 0005](docs/adr/0005-modular-monolith.md)). Показаны основные поля и связи
-(`speciesId` есть и в таблицах `adaptation`),
+  ```bash
+  npm run db:local
+  ```
+
+- **С Docker.** В `backend/.env` заменить `DATABASE_URL` на
+  `postgresql://animals:animals@localhost:5432/animals`, затем:
+
+  ```bash
+  docker compose up -d --wait
+  ```
+
+**3. Таблицы и начальные данные**
+
+```bash
+npm --prefix backend run db:migrate
+npm --prefix backend run build
+npm --prefix backend run db:seed
+```
+
+**4. Приложение — в двух терминалах**
+
+```bash
+npm run dev:backend     # http://localhost:3000/api, Swagger: http://localhost:3000/api/docs
+npm run dev:frontend    # http://localhost:5173
+```
+
+Тесты и линтер: `npm test`, `npm run lint`. База для тестов не нужна: они поднимают свою в памяти.
+
+## Как проверить
+
+1. **Трактовка.** Кошка → «Мурлычет» и «На приёме у ветеринара» → «Трактовать». Основная трактовка — стресс, 0.60,
+   альтернатива — «ей хорошо», 0.28. «Расчёт и источники» раскрывает множители и цитаты.
+2. **Нехватка данных.** Кошка → только «Хвост поднят вертикально»: приложение назовёт недостающий признак.
+   Лошадь: по виду нет правил, чужие не подставляются.
+3. **Адаптация.** В подробностях трактовки «Подошла» → «Отправить отзыв» → «Трактовать заново»: 0.60 станет 0.63,
+   рядом будет ссылка на событие в журнале.
+4. **Новый источник.** «Куратор» → вид → правило → заполнить форму. Проверенный источник прибавит к силе правила 0.05.
+   Там же его можно откатить.
+5. **Сброс.** «Адаптация» → выбрать вид → «Сбросить вид» (или «Сбросить всё»). Повторная трактовка снова даст 0.60.
+
+## Как устроено
+
+Монорепозиторий: `backend/` — NestJS 12, Prisma 7, PostgreSQL, Zod; `frontend/` — Vue 3, Vite, PrimeVue 4, Pinia.
+
+Бэкенд — один процесс, разделённый на три контекста:
+
+| Контекст | За что отвечает |
+|---|---|
+| `knowledge` | виды, признаки, источники, правила |
+| `interpretation` | движок, сохранённые трактовки, приём отзыва |
+| `adaptation` | отзывы, множители, журнал, сброс, действия куратора |
+
+Зависимости идут в одну сторону: `interpretation → adaptation → knowledge`. Контекст доступен снаружи только через
+`index.ts` (проверяет линтер) и не обращается к чужим таблицам (проверяет тест). Движок
+(`backend/src/interpretation/engine`) — чистые функции без Nest и базы.
+
+Фронтенд разложен по тем же контекстам, у куратора отдельный. Страницы в `src/router/views` только собирают экран.
+
+Решения с обоснованиями — в [docs/adr](docs/adr/README.md). Главные:
+[без LLM](docs/adr/0001-no-llm.md), [что такое уверенность](docs/adr/0004-confidence-as-data-support.md),
+[три контекста](docs/adr/0005-modular-monolith.md), [сброс одной транзакцией](docs/adr/0007-cross-context-transactions.md),
+[куратор добавляет только источники](docs/adr/0008-curator-adds-sources-only.md),
+[структура фронтенда](docs/adr/0010-frontend-structure.md).
+
+**Внешние сервисы** нужны только для размещения: Render (API), Neon (база), Netlify (фронт), GitHub Actions (CI).
+Настройка — в [docs/DEPLOY.md](docs/DEPLOY.md). К сторонним API приложение не обращается.
+
+## Как считается уверенность
+
+Это **степень опоры на данные от 0 до 1, а не вероятность**: размеченных наблюдений, по которым можно было бы посчитать
+вероятность, нет.
+
+```
+уверенность = min(сила источников × доля признаков × соответствие контексту × множитель отзывов, потолок)
+```
+
+- **Сила источников** — исходная сила правила плюс прибавка за источники куратора. Исходная — экспертная оценка того,
+  насколько прямо цитаты подтверждают трактовку: 0.9 — связь измерена, 0.7 — основное значение сигнала,
+  0.6 — одно из нескольких, 0.5 — косвенное подтверждение или только часть признаков шкалы.
+- **Доля признаков** — совпавший вес / весь вес правила. Обязательный признак весит 2, дополнительный 1.
+  Без обязательного правило не срабатывает.
+- **Соответствие контексту** — 1 − 0.3 × доля введённого контекста, которого правило не знает.
+- **Потолок** — по лучшему проверенному источнику правила: A 0.9, B 0.7, C 0.5.
+
+Пример: кошка мурлычет на приёме у ветеринара.
+
+| | Стресс | Ей хорошо |
+|---|---|---|
+| Сила источников | 0.60 | 0.60 |
+| Доля признаков | 1.00: совпали оба | 0.667: есть «мурлычет» (2 из 3), нет общения с человеком |
+| Контекст | 1.00: правило знает про ветеринара | 0.70: не знает |
+| Множитель отзывов | 1.00 | 1.00 |
+| Потолок | 0.70 (B) | 0.70 (B) |
+| **Итог** | **0.60** | **0.28** |
+
+Ниже 0.25 ответ — «недостаточно данных». От 0.6 опора «хорошая», от 0.4 «средняя», ниже «слабая». В заголовках и таблице
+третий знак отбрасывается, а не округляется (0.636 → 0.63), чтобы 0.249 не выглядело прошедшим порог. Точное число — в расчёте.
+
+## Адаптация
+
+| Сигнал | Что меняет | Границы |
+|---|---|---|
+| Отзыв «Подошла» / «Не подошла» | множитель правила | от 0.7 до 1.3 |
+| Новый проверенный источник от куратора | силу правила: +0.05 за каждый; уровень источника может поднять потолок | прибавка не больше +0.15 |
+
+- **Начальные параметры:** множитель 1, прибавка 0. Все числа лежат в [params.ts](backend/src/shared/params.ts), видны на экране
+  «Адаптация» и в `GET /api/params`. Это экспертная настройка, а не данные исследований.
+- **Правило изменения:** отзыв проходит 20% расстояния, оставшегося до границы. «Подошла»: `m + 0.2 × (1.3 − m)`,
+  «Не подошла»: `m − 0.2 × (m − 0.7)`. Первый отзыв даёт 1.06, каждый следующий — меньше. Поэтому порядок немного влияет:
+  «подошла», затем «не подошла» даёт 0.988, а не 1.
+- **Отзыв не делает предположение фактом:** он не меняет уровень источника и потолок. На каждое правило в одной трактовке
+  принимается один отзыв. Источник без отметки «проверен» виден, но на число не влияет.
+- **Где хранится:** в PostgreSQL, отдельно от исходных данных. Множители — `RuleAdjustment`, отзывы — `Feedback`,
+  журнал — `AdaptationEvent`, источники куратора — `Source` и `RuleSource` с `origin=curator`. Каждая трактовка
+  сохраняется снимком (`InterpretationLog`) и после сброса не меняется.
+- **Сброс:** кнопки на экране «Адаптация» или `POST /api/adaptation/reset` с `{"scope":"species","speciesId":"cat"}`
+  либо `{"scope":"all"}`. Множители возвращаются к 1, источники куратора получают статус `revoked`, журнал остаётся.
+  Всё в одной транзакции.
+
+## Источники
+
+Брали только статьи в открытом доступе. Цитаты дословно сверены с полным текстом, место в статье указано рядом с цитатой.
+Если источника для сигнала не нашлось, правила нет: поэтому нет, например, мяуканья и лая.
+
+Уровни: **A** — исследование с контролем или проверенная шкала, **B** — наблюдение или обзор, **C** — упоминание или
+косвенное подтверждение.
+
+| Вид | Источник | Название | DOI | Уровень |
+|---|---|---|---|---|
+| Кошка | [Tavernier и др., 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7000907/) | Feline vocal communication | [10.4142/jvs.2020.21.e18](https://doi.org/10.4142/jvs.2020.21.e18) | B |
+| Кошка | [Vliegenthart, Szatmári, 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC11758303/) | A New, Easy-to-Learn, Fear-Free Method to Stop Purring During Cardiac Auscultation in Cats | [10.3390/ani15020236](https://doi.org/10.3390/ani15020236) | C |
+| Кошка | [Deputte и др., 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8469685/) | Heads and Tails: An Analysis of Visual Signals in Cats, Felis catus | [10.3390/ani11092752](https://doi.org/10.3390/ani11092752) | B |
+| Кошка | [Evangelista и др., 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6911058/) | Facial expressions of pain in cats: the development and validation of a Feline Grimace Scale | [10.1038/s41598-019-55693-8](https://doi.org/10.1038/s41598-019-55693-8) | A |
+| Собака | [Siniscalchi и др., 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC6116041/) | Communication in Dogs | [10.3390/ani8080131](https://doi.org/10.3390/ani8080131) | B |
+| Собака | [Riemer и др., 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7826566/) | A Review on Mitigating Fear and Aggression in Dogs and Cats in a Veterinary Setting | [10.3390/ani11010158](https://doi.org/10.3390/ani11010158) | B |
+| Собака | [Byosiere и др., 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC5199004/) | Investigating the Function of Play Bows in Dog and Wolf Puppies (Canis lupus familiaris, Canis lupus occidentalis) | [10.1371/journal.pone.0168570](https://doi.org/10.1371/journal.pone.0168570) | B |
+| Собака | [Pedretti и др., 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10066101/) | Appeasement function of displacement behaviours? Dogs’ behavioural displays exhibited towards threatening and neutral humans | [10.1007/s10071-023-01742-9](https://doi.org/10.1007/s10071-023-01742-9) | A |
+| Курица | [Marino, 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5306232/) | Thinking chickens: a review of cognition, emotion, and behavior in the domestic chicken | [10.1007/s10071-016-1064-4](https://doi.org/10.1007/s10071-016-1064-4) | B |
+| Курица | [Hillemacher и др., 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10599514/) | Roosters do not warn the bird in the mirror: The cognitive ecology of mirror self-recognition | [10.1371/journal.pone.0291416](https://doi.org/10.1371/journal.pone.0291416) | A |
+| Курица | [Edgar и др., 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4730119/) | Influences of Maternal Care on Chicken Welfare | [10.3390/ani6010002](https://doi.org/10.3390/ani6010002) | B |
+| Курица | [Herborn и др., 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7328393/) | Spectral entropy of early-life distress calls as an iceberg indicator of chicken welfare | [10.1098/rsif.2020.0086](https://doi.org/10.1098/rsif.2020.0086) | B |
+
+Данные лежат в `backend/prisma/seed-data`. Seed можно запускать повторно: строки, убранные из файлов, получают статус
+`revoked`, а при ошибке в файлах не записывается ничего.
+
+<details>
+<summary>Модель данных</summary>
+
+Сплошная линия — внешний ключ внутри контекста, пунктир — id из другого контекста без внешнего ключа. Показаны основные поля,
 полная схема — в [schema.prisma](backend/prisma/schema.prisma).
 
 ```mermaid
@@ -138,50 +294,43 @@ erDiagram
 | `interpretation` | `InterpretationLog` |
 | `adaptation` | `Feedback`, `RuleAdjustment`, `AdaptationEvent` |
 
-## Начальные данные (seed)
+</details>
 
-Лежат в `backend/prisma/seed-data`: `sources.json` — источники, `species/<вид>.json` — вид, его признаки и правила.
-Заполнены кошка, собака и курица. У лошади правил нет намеренно: на ней видно состояние «нет данных». Вымышленные данные для тестов хранятся
-отдельно, в `backend/test/fixtures/seed-data`, и в базу приложения не попадают.
+## Ограничения и что не сделано
 
-Seed можно запускать сколько угодно раз. Признак, источник или правило, убранные из файлов, остаются в базе
-со статусом `revoked`. Если в файлах ошибка, seed перечисляет найденные проблемы и ничего не записывает.
+**Данные и логика**
+- У лошади данных нет намеренно: на ней видно состояние «нет данных».
+- Уровень A/B/C стоит у источника, а не у его связи с правилом. Сильная статья поднимает потолок правила, даже если
+  подтверждает его косвенно; это учтено только в исходной силе правила.
+- Исходная сила, потолки и шаги — экспертная настройка. Обоснование силы каждого отдельного правила в базе не хранится.
+- Текст разбирается по словарю синонимов: незнакомые слова показаны, но не учтены. Отрицание понимается, только если «не»
+  стоит прямо перед признаком. Звук не анализируется.
+- Несовместимые признаки («уши прямо» и «уши в стороны») не проверяются.
+- У 8 из 17 правил сила уже равна потолку. При полном совпадении признаков положительные отзывы такое число не поднимут.
 
-### Источники
+**Доступ и нагрузка**
+- Входа нет, в том числе у куратора: источник может добавить или сбросить адаптацию кто угодно. Отметку «проверен» тоже ставит
+  сам куратор. Адаптация общая для всех посетителей.
+- Один отзыв принимается на трактовку, а не на человека: повторная трактовка позволяет ответить ещё раз. Ограничения частоты
+  запросов нет.
+- Одновременные отзывы проверены только на PGlite, который выполняет запросы по очереди. На обычном PostgreSQL под
+  параллельной нагрузкой не проверялись.
 
-Все статьи в открытом доступе, цитаты сверены с полным текстом. Цитаты и места в тексте — в seed-файлах.
-Уровни: A — исследование с контролем или проверенная шкала, B — наблюдение или обзор, C — упоминание
-или косвенное подтверждение.
+**Проверка и запуск**
+- Автотестов у фронта нет: сценарий проходили в браузере.
+- Docker-запуск базы на машине разработки не проверен, Docker там не установлен. Его проверяет отдельная задача в CI.
+- Render засыпает без запросов. GitHub запускает keep-alive намного реже заданных 10 минут, поэтому рассчитывать на него нельзя.
+- `npm audit` в бэкенде находит уязвимости в инструментах: `effect` (через CLI Prisma) и `minimatch` (через Nest CLI).
+  Запущенный API их не использует.
+- Lock-файл бэкенда пересобирается только через npm 11 (`npx npm@11 install`): npm 10 падает на зависимостях vitest.
+  Обычная установка работает на обеих версиях.
 
-| Вид | Источник | Название | DOI | Уровень |
-|---|---|---|---|---|
-| Кошка | [Tavernier и др., 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7000907/) | Feline vocal communication | [10.4142/jvs.2020.21.e18](https://doi.org/10.4142/jvs.2020.21.e18) | B |
-| Кошка | [Vliegenthart, Szatmári, 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC11758303/) | A New, Easy-to-Learn, Fear-Free Method to Stop Purring During Cardiac Auscultation in Cats | [10.3390/ani15020236](https://doi.org/10.3390/ani15020236) | C |
-| Кошка | [Deputte и др., 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8469685/) | Heads and Tails: An Analysis of Visual Signals in Cats, Felis catus | [10.3390/ani11092752](https://doi.org/10.3390/ani11092752) | B |
-| Кошка | [Evangelista и др., 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6911058/) | Facial expressions of pain in cats: the development and validation of a Feline Grimace Scale | [10.1038/s41598-019-55693-8](https://doi.org/10.1038/s41598-019-55693-8) | A |
-| Собака | [Siniscalchi и др., 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC6116041/) | Communication in Dogs | [10.3390/ani8080131](https://doi.org/10.3390/ani8080131) | B |
-| Собака | [Riemer и др., 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC7826566/) | A Review on Mitigating Fear and Aggression in Dogs and Cats in a Veterinary Setting | [10.3390/ani11010158](https://doi.org/10.3390/ani11010158) | B |
-| Собака | [Byosiere и др., 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC5199004/) | Investigating the Function of Play Bows in Dog and Wolf Puppies (Canis lupus familiaris, Canis lupus occidentalis) | [10.1371/journal.pone.0168570](https://doi.org/10.1371/journal.pone.0168570) | B |
-| Собака | [Pedretti и др., 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10066101/) | Appeasement function of displacement behaviours? Dogs’ behavioural displays exhibited towards threatening and neutral humans | [10.1007/s10071-023-01742-9](https://doi.org/10.1007/s10071-023-01742-9) | A |
-| Курица | [Marino, 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5306232/) | Thinking chickens: a review of cognition, emotion, and behavior in the domestic chicken | [10.1007/s10071-016-1064-4](https://doi.org/10.1007/s10071-016-1064-4) | B |
-| Курица | [Hillemacher и др., 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10599514/) | Roosters do not warn the bird in the mirror: The cognitive ecology of mirror self-recognition | [10.1371/journal.pone.0291416](https://doi.org/10.1371/journal.pone.0291416) | A |
-| Курица | [Edgar и др., 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4730119/) | Influences of Maternal Care on Chicken Welfare | [10.3390/ani6010002](https://doi.org/10.3390/ani6010002) | B |
-| Курица | [Herborn и др., 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7328393/) | Spectral entropy of early-life distress calls as an iceberg indicator of chicken welfare | [10.1098/rsif.2020.0086](https://doi.org/10.1098/rsif.2020.0086) | B |
+## Как я работал с AI
 
-## Известные ограничения
+Код писал Claude Code (Opus 5.5) в рабочих сессиях по этапам из [docs/PLAN.md](docs/PLAN.md). Я ставил задачу и критерии
+готовности, выбирал решения из предложенных и принимал результат. Диалоги по порядку — в
+[docs/ai-history](docs/ai-history/README.md).
 
-- **Уязвимости в зависимостях инструментов** (`npm audit` в `backend/`), оставлены как есть:
-  - `effect` (high, ReDoS, GHSA-7589-6fvf-x4pw) — приходит через CLI Prisma (`prisma → @prisma/config`).
-    Клиент Prisma и адаптер `pg`, которые работают в запущенном API, его не используют. `npm audit fix`
-    предлагает откат на Prisma 6 — это ломающее изменение.
-  - `minimatch` (low, GHSA-3924-r96c-gp9w) — приходит через `@nestjs/cli`, только для разработки.
-- **Пересборка lock-файла бэкенда требует npm 11** (`npx npm@11 install`). npm 10.9.2, который идёт с Node 22,
-  падает на разборе peer-зависимостей vitest (`Cannot read properties of null (reading 'edgesOut')`).
-  Это ошибка самого npm: npm 11 строит то же дерево без ошибок. Установка по готовому lock (`npm ci`)
-  работает на обеих версиях.
-- **Docker-режим** базы не проверялся на машине разработки (Docker не установлен), проверен режим PGlite.
-- Телеметрия `@scarf/scarf` (зависимость `swagger-ui-dist`) отключена через `scarfSettings` в `backend/package.json`,
-  а её postinstall-скрипт явно запрещён в `allowScripts` (npm 11 иначе предупреждает при установке).
-- **Предупреждения EBADENGINE на Node 22 младше 22.22.3**: `@nestjs/schematics` и `@angular-devkit/*`
-  (генераторы кода Nest CLI, только для разработки) требуют Node `^22.22.3 || ^24.15.0 || >=26`.
-  Установка, сборка и тесты на Node 22.14 проходят, это только предупреждение.
+- **Проверял сам:** общий функционал приложения в браузере, выборочно ссылки на источники, латинские названия видов.
+- **Проверял AI:** дословное совпадение цитат с полными текстами, сценарий в браузере на двух ширинах скриптом,
+  запуск с чистого клона. Расчёты закрыты unit-тестами.

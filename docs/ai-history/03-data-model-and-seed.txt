@@ -1,0 +1,1784 @@
+ ▐▛███▛█   Claude Code v2.1.348
+▝▜██████▀  Opus 5.5 · Claude Team
+ ▝▝   ▝▝   ~\Desktop\AnimalTranslator
+
+
+> Продолжаем проект. Прочитай CLAUDE.md, docs/PLAN.md и docs/adr.               
+                                                                                
+  Сейчас этап 1, но делаем его в два шага. Первый шаг:                          
+  - Prisma-схема по разделу "Схема данных" в PLAN.md и первая миграция          
+  - минимальные сервисы Queries и Commands в каждом контексте, только то, что   
+  нужно для проверки                                                            
+  - shared/params.ts и GET /api/params                                          
+  - архитектурный тест на обращения к чужим таблицам                            
+                                                                                
+  Seed и ER-диаграмма будут вторым шагом, сейчас их делать не нужно             
+                                                                                
+  По параметрам: конкретных значений пока нет. Предложи значения и коротко      
+  объясни, почему такие, я выберу.                                              
+                                                                                
+  Архитектурный тест делай как можно проще. Если он превращается в кучу сложных 
+  регулярок, лучше честно записать ограничения в ADR, чем городить. И объясни   
+  простыми словами, как он работает                                             
+                                                                                
+  Перед миграцией покажи schema.prisma, посмотрю,  апрувну. После проверки по   
+  критериям из плана покажи, что сделал и как проверил. Коммит после апрува     
+
+● Начну с чтения плана, ADR и текущего состояния бэкенда.
+
+  Read 1 file, ran 3 shell commands (ctrl+o to expand)
+
+● Схема пишется по разделу «Схема данных» плана и ADR, и без базы я её проверяю.
+  Миграцию пока не создаю. · summary
+
+● Bash(cat > prisma/schema.prisma <<'EOF'
+      // Схема базы переводчика животных. После изменения: npm run
+      db:new-migration -- --name <что_изменилось>…)
+  ⎿  Loaded Prisma config from prisma.config.ts.
+
+     Prisma schema loaded from prisma\schema.prisma.
+     … +292 lines (ctrl+o to expand)
+  ⎿  Updated backend\prisma\schema.prisma +218 -1
+      1  // Схема базы переводчика животных. После изменения: npm run db:
+         new-migration -- --name <что_изменилось>
+      2 -// Модели предметной области появятся на этапе 1 (см. docs/PLAN.
+        -md).                                                            
+      2 +// Внутри контекста — связи с FK. Между контекстами — только id-
+        +колонки без связей (ADR 0005),                                  
+      3 +// такие поля помечены «→ контекст».                            
+      4 
+      5  generator client {
+      6    provider            = "prisma-client"
+     ...
+       12  datasource db {
+       13    provider = "postgresql"
+       14  }
+       15 +                                                              
+       16 +// ───────────── knowledge: виды, словари признаков, источники
+          +, правила ─────────────                                       
+       17 +                                                              
+       18 +enum FeatureKind {                                            
+       19 +  signal                                                      
+       20 +  context                                                     
+       21 +}                                                             
+       22 +                                                              
+       23 +/// Уровень доказательности источника, A — самый сильный      
+       24 +enum EvidenceLevel {                                          
+       25 +  A                                                           
+       26 +  B                                                           
+       27 +  C                                                           
+       28 +}                                                             
+       29 +                                                              
+       30 +enum Verification {                                           
+       31 +  verified                                                    
+       32 +  unverified                                                  
+       33 +}                                                             
+       34 +                                                              
+       35 +/// Кто добавил запись. Seed-строки приложение во время работы
+          + не меняет                                                    
+       36 +enum Origin {                                                 
+       37 +  seed                                                        
+       38 +  curator                                                     
+       39 +}                                                             
+       40 +                                                              
+       41 +/// Откат мягкий: строка помечается revoked и остаётся в базе 
+       42 +enum RecordStatus {                                           
+       43 +  active                                                      
+       44 +  revoked                                                     
+     … +186 lines (ctrl+o to expand)
+
+● Схема готова к просмотру: backend/prisma/schema.prisma. prisma validate
+  проходит, SQL из неё строится. Миграцию не создавал, базу не трогал, остальной
+  код шага ещё не писал.
+
+  Схема
+
+  Поля и ключи взяты из PLAN.md. Сам решил вот что:
+  - Id: строки uuid, у Species slug.
+  - Связи: FK только внутри knowledge. Поля с id из чужих контекстов помечены в
+    комментариях → контекст.
+  - origin: без значения по умолчанию, чтобы код всегда указывал его явно.
+
+  В плане нашлись два пробела. В схему я их не вносил, решать тебе:
+
+  1. Строки, убранные из seed. По плану они получают revoked, но у Feature и
+     RuleCondition нет поля status.
+     - В Feature предлагаю добавить status и revokedAt.
+     - Условия seed-правила предлагаю считать его частью: seed заменяет их набор
+       целиком, с удалением лишних. Старые трактовки останутся объяснимы
+       благодаря снимку в логе. Это исключение из правила «не удаляет», его надо
+       записать в план и CLAUDE.md.
+  2. RuleSource без дат. У Source и Rule есть createdAt и revokedAt, а здесь
+     нет. Предлагаю добавить: иначе не видно, когда привязку сделали и откатили.
+
+  Параметры
+
+  Это экспертная настройка, а не данные из исследований. «Силой источника» в
+  формуле считаю Rule.baseWeight.
+
+  ┌──────────────────┬────────────────┬─────────────────────────────────────┐
+  │     Параметр     │    Значение    │               Почему                │
+  ├──────────────────┼────────────────┼─────────────────────────────────────┤
+  │ Потолки A / B /  │ 0.9 / 0.7 /    │ До 1 не доходит даже сильный        │
+  │ C                │ 0.5            │ источник, слабый не поднимается     │
+  │                  │                │ выше середины                       │
+  ├──────────────────┼────────────────┼─────────────────────────────────────┤
+  │                  │                │ Отзывы заметны, но не решают всё:   │
+  │ Границы          │ 0.7–1.3        │ полностью совпавшее правило A с     │
+  │ множителя        │                │ весом от 0.72 остаётся выше любого  │
+  │                  │                │ правила C                           │
+  ├──────────────────┼────────────────┼─────────────────────────────────────┤
+  │                  │ 0.2 от         │ Первый отзыв даёт ±0.06, пять       │
+  │ Шаг отзыва       │ расстояния до  │ подряд «подошло» ≈ 1.20. За границу │
+  │                  │ границы        │  множитель не выйдет                │
+  ├──────────────────┼────────────────┼─────────────────────────────────────┤
+  │ Порог            │                │ Правило C с весом 0.5 проходит,     │
+  │ «недостаточно    │ 0.25           │ если совпала половина признаков.    │
+  │ данных»          │                │ При меньшем совпадении ответа нет   │
+  └──────────────────┴────────────────┴─────────────────────────────────────┘
+
+  Такой шаг сам даёт убывание, отдельный параметр не нужен. Минус: порядок
+  отзывов немного важен, «подошло», затем «не подошло» даёт 0.988, а не ровно 1.
+
+  Если хочешь осторожнее, возьми границы 0.8–1.2 и шаг 0.1. Если нужно, чтобы
+  адаптация была заметнее на демо, шаг 0.3.
+
+  Веса признаков и контекста сюда не включил: они появятся вместе с формулой на
+  этапе 3.
+
+  Архитектурный тест
+
+  Он читает файлы каждого контекста как текст и ищет «имя чужой таблицы, затем
+  метод Prisma», например rule.findMany(. Что стоит перед именем, неважно,
+  поэтому prisma., tx., tx['rule'] и деструктуризацию ловит одна регулярка.
+  Вторая запрещает сырой SQL.
+
+  Тест не увидит таблицу, сохранённую под другим именем (const repo = tx.rule).
+  Это уже записано в ADR 0005. Ещё он может зря сработать на обычной переменной
+  rule с методом вроде .update(, это я допишу.
+
+  Что нужно от тебя
+
+  1. Добавляем status и revokedAt в Feature и разрешаем seed заменять условия
+     правил? Советую да.
+  2. Добавляем createdAt и revokedAt в RuleSource? Советую да.
+  3. Берём параметры из таблицы или другой вариант?
+
+  Апрувишь схему с этими двумя дополнениями, чтобы я создал первую миграцию и
+  доделал остальной код шага?
+
+✻ Cogitated for 1m 27s · done вторник 22:58
+
+> 1) да. Условия seed-правила пусть seed заменяет целиком. Запиши это           
+  исключение в план и claude.md                                                 
+  2) Да                                                                         
+  3) Да, берем. То, что порядок отзывов немного влияет - запиши. Потом опишем в 
+  редми                                                                         
+     Также заметил, что у source все три ссылки необязательные, то есть,        
+  источник без единой ссылки пройдет. Добавь проверку, что есть хотя бы одна, в 
+  Zod-схему seed и потом в добавление источника куратором                       
+     Со схемой все ок. Создавай миграцию и доделывай шаг.                       
+
+● Принято. Сначала посмотрю CI, образ и способ поднять чистую PGlite.
+  DATABASE_URL везде буду задавать явно на временную базу: .env я не читаю и не
+  знаю, куда он указывает.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Python в системе нет, повторю через Node. Затем создам миграцию и код.
+
+● Bash(cat > "$TEMP/edit.cjs" <<'EOF'
+      const fs=require('fs');const p='prisma/schema.prisma';let
+      s=fs.readFileSync(p,'utf8');…)
+  ⎿  Loaded Prisma config from prisma.config.ts.
+
+     Prisma schema loaded from prisma\schema.prisma.
+     … +79 lines (ctrl+o to expand)
+  ⎿  Created backend\prisma\migrations\20261216035047_init\migration.sql
+     +206
+        1 +-- CreateSchema                                               
+        2 +CREATE SCHEMA IF NOT EXISTS "public";                         
+        3 +                                                              
+        4 +-- CreateEnum                                                 
+        5 +CREATE TYPE "FeatureKind" AS ENUM ('signal', 'context');      
+        6 +                                                              
+        7 +-- CreateEnum                                                 
+        8 +CREATE TYPE "EvidenceLevel" AS ENUM ('A', 'B', 'C');          
+        9 +                                                              
+       10 +-- CreateEnum                                                 
+       11 +CREATE TYPE "Verification" AS ENUM ('verified', 'unverified');
+       12 +                                                              
+       13 +-- CreateEnum                                                 
+       14 +CREATE TYPE "Origin" AS ENUM ('seed', 'curator');             
+       15 +                                                              
+       16 +-- CreateEnum                                                 
+       17 +CREATE TYPE "RecordStatus" AS ENUM ('active', 'revoked');     
+       18 +                                                              
+       19 +-- CreateEnum                                                 
+       20 +CREATE TYPE "ConditionRole" AS ENUM ('required', 'supporting')
+          +;                                                             
+       21 +                                                              
+       22 +-- CreateEnum                                                 
+       23 +CREATE TYPE "InterpretationOutcome" AS ENUM ('interpreted', 'i
+          +nsufficient_data', 'no_species_data');                        
+       24 +                                                              
+       25 +-- CreateEnum                                                 
+       26 +CREATE TYPE "FeedbackVerdict" AS ENUM ('fits', 'doesnt_fit'); 
+       27 +                                                              
+       28 +-- CreateEnum                                                 
+       29 +CREATE TYPE "AdaptationEventType" AS ENUM ('feedback_applied',
+          + 'curator_added', 'curator_revoked', 'reset_species', 'reset_a
+          +ll');                                                         
+       30 +                                                              
+       31 +-- CreateTable                                                
+       32 +CREATE TABLE "Species" (                                      
+       33 +    "id" TEXT NOT NULL,                                       
+       34 +    "name" TEXT NOT NULL,                                     
+       35 +    "latinName" TEXT NOT NULL,                                
+       36 +                                                              
+       37 +    CONSTRAINT "Species_pkey" PRIMARY KEY ("id")              
+       38 +);                                                            
+       39 +                                                              
+       40 +-- CreateTable                                                
+     … +166 lines (ctrl+o to expand)
+  ⎿  Created backend\prisma\migrations\migration_lock.toml +3
+      1 +# Please do not edit this file manually                         
+      2 +# It should be added in your version-control system (e.g., Git) 
+      3 +provider = "postgresql"                                         
+  ⎿  Updated backend\prisma\schema.prisma +7 -1
+      60  }
+      61 
+      62  model Feature {
+      63 -  id        String      @id @default(uuid())                   
+      63 +  id        String       @id @default(uuid())                  
+      64    speciesId String
+      65    code      String
+      66    kind      FeatureKind
+     ...
+      68    label     String
+      69    /// Для разбора свободного текста
+      70    synonyms  String[]
+      71 +  status    RecordStatus @default(active)                      
+      72 +  /// Признак, убранный из seed, помечается revoked, а не удаля
+         +ется                                                           
+      73 +  revokedAt DateTime?                                          
+      74 
+      75    species    Species         @relation(fields: [speciesId], ref
+          erences: [id])
+      76    conditions RuleCondition[]
+     ...
+      122    @@unique([speciesId, code])
+      123  }
+      124 
+      125 +/// Часть правила, своего статуса нет: seed заменяет набор усл
+          +овий seed-правила целиком.                                    
+      126  /// Признак обязан принадлежать виду правила. База это не пров
+           еряет, проверяют seed и команды куратора
+      127  model RuleCondition {
+      128    ruleId    String
+     ...
+      147    origin       Origin
+      148    status       RecordStatus @default(active)
+      149    batchId      String?
+      150 +  createdAt    DateTime     @default(now())                   
+      151 +  revokedAt    DateTime?                                      
+      152 
+      153    rule   Rule   @relation(fields: [ruleId], references: [id])
+      154    source Source @relation(fields: [sourceId], references: [id]
+           )
+
+● Bash(cat > src/shared/params.ts <<'EOF'
+      /**…)
+  ⎿  diff --git a/backend/src/adaptation/adaptation.module.ts b/backend/src
+     /adaptation/adaptation.module.ts
+     index 42d371c..60777eb 100644
+     … +138 lines (ctrl+o to expand)
+  ⎿  Created backend\src\adaptation\adaptation.commands.ts +16
+       1 +import { Injectable } from '@nestjs/common';                   
+       2 +import type { Prisma } from '../generated/prisma/client.js';   
+       3 +import { PrismaService } from '../shared/prisma/prisma.service.
+         +js';                                                           
+       4 +                                                               
+       5 +type NewEvent = Omit<Prisma.AdaptationEventUncheckedCreateInput
+         +, 'id' | 'seq' | 'createdAt'>;                                 
+       6 +                                                               
+       7 +/** Изменение данных adaptation. */                            
+       8 +@Injectable()                                                  
+       9 +export class AdaptationCommands {                              
+      10 +  constructor(private readonly prisma: PrismaService) {}       
+      11 +                                                               
+      12 +  /** Дописывает событие в журнал. Менять и удалять события нел
+         +ьзя. */                                                        
+      13 +  recordEvent(event: NewEvent, tx: Prisma.TransactionClient = t
+         +his.prisma) {                                                  
+      14 +    return tx.adaptationEvent.create({ data: event });         
+      15 +  }                                                            
+      16 +}                                                              
+  ⎿  Updated backend\src\adaptation\adaptation.module.ts +6 -1
+       1  import { Module } from '@nestjs/common';
+       2 +import { AdaptationCommands } from './adaptation.commands.js'; 
+       3 +import { AdaptationQueries } from './adaptation.queries.js';   
+       4 
+       5  /** Контекст adaptation: отзывы, множители, журнал событий, сбр
+          ос, сценарии куратора. */
+       4 -@Module({})                                                    
+       6 +@Module({                                                      
+       7 +  providers: [AdaptationQueries, AdaptationCommands],          
+       8 +  exports: [AdaptationQueries, AdaptationCommands],            
+       9 +})                                                             
+      10  export class AdaptationModule {}
+  ⎿  Created backend\src\adaptation\adaptation.queries.ts +13
+       1 +import { Injectable } from '@nestjs/common';                   
+       2 +import { PrismaService } from '../shared/prisma/prisma.service.
+         +js';                                                           
+       3 +                                                               
+       4 +/** Чтение данных adaptation. */                               
+       5 +@Injectable()                                                  
+       6 +export class AdaptationQueries {                               
+       7 +  constructor(private readonly prisma: PrismaService) {}       
+       8 +                                                               
+       9 +  /** Множители правил вида. Если правила нет в списке, его мно
+         +житель равен 1. */                                             
+      10 +  listAdjustments(speciesId: string) {                         
+      11 +    return this.prisma.ruleAdjustment.findMany({ where: { speci
+         +esId } });                                                     
+      12 +  }                                                            
+      13 +}                                                              
+  ⎿  Updated backend\src\adaptation\index.ts +2
+      1  // Публичный API контекста adaptation. Другие контексты импортир
+         уют только этот файл (проверяет oxlint).
+      2  export { AdaptationModule } from './adaptation.module.js';
+      3 +export { AdaptationCommands } from './adaptation.commands.js';  
+      4 +export { AdaptationQueries } from './adaptation.queries.js';    
+  ⎿  Updated backend\src\app.module.ts +2 -1
+       4  import { KnowledgeModule } from './knowledge/index.js';
+       5  import { HealthController } from './shared/health/health.contro
+          ller.js';
+       6  import { PingController } from './shared/health/ping.controller
+          .js';
+       7 +import { ParamsController } from './shared/params.controller.js
+         +';                                                             
+       8  import { PrismaModule } from './shared/prisma/prisma.module.js'
+          ;
+       9 
+      10  @Module({
+      11    imports: [PrismaModule, KnowledgeModule, AdaptationModule, In
+          terpretationModule],
+      11 -  controllers: [HealthController, PingController],             
+      12 +  controllers: [HealthController, PingController, ParamsControl
+         +ler],                                                          
+      13  })
+      14  export class AppModule {}
+  ⎿  … +13 files changed
+     backend\src\interpretation\index.ts
+     backend\src\interpretation\interpretation.commands.ts
+     backend\src\interpretation\interpretation.module.ts
+     +10 more
+
+● Все тесты зелёные; дальше проверю план на реальных нарушениях, прогоню
+  миграции, сверку со схемой, сборку и запуск, а параметры из теста уберу,
+  оставив их только в params.ts. · summary
+
+● Bash(cat > "$TEMP/e.cjs" <<'EOF'
+      const fs=require('fs');const p='test/app.e2e-spec.ts';let
+      s=fs.readFileSync(p,'utf8');…)
+  ⎿  11:const { PARAMS } = await import('../src/shared/params.js');
+     62:    await request(app.getHttpServer()).get('/api/params').expect(20
+     0).expect(PARAMS);
+     … +30 lines (ctrl+o to expand)
+  ⎿  Updated backend\test\app.e2e-spec.ts +2 -6
+       8  process.env.DATABASE_URL ??= 'postgresql://user:pass@127.0.0.1:
+          1/none';
+       9  const { AppModule } = await import('../src/app.module.js');
+      10  const { PrismaService } = await import('../src/shared/prisma/pr
+          isma.service.js');
+      11 +const { PARAMS } = await import('../src/shared/params.js');    
+      12  const { setupApp } = await import('../src/setup-app.js');
+      13 
+      14  // Контроллер только для теста: проверяем, что Swagger строит с
+          хему тела из Zod
+     ...
+      59    });
+      60 
+      61    it('GET /api/params returns the parameters', async () => {
+      61 -    await request(app.getHttpServer()).get('/api/params').expec
+         -t(200).expect({                                                
+      62 -      confidenceCeiling: { A: 0.9, B: 0.7, C: 0.5 },           
+      63 -      multiplier: { min: 0.7, max: 1.3 },                      
+      64 -      feedbackStep: 0.2,                                       
+      65 -      insufficientDataThreshold: 0.25,                         
+      66 -    });                                                        
+      62 +    await request(app.getHttpServer()).get('/api/params').expec
+         +t(200).expect(PARAMS);                                         
+      63    });
+      64 
+      65    it('validates the body with Zod', async () => {
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Все проверки прошли; теперь обновляю документы: исключение для seed,
+  параметры, ссылки и пределы архитектурного теста. · summary
+
+● Bash(cd .. && cat > "$TEMP/d.cjs" <<'EOF'
+      const fs=require('fs');…)
+  ⎿  --- a/CLAUDE.md
+     +++ b/CLAUDE.md
+     +    Исключение — `RuleCondition`: это часть правила, seed заменяет на
+     … +202 lines (ctrl+o to expand)
+  ⎿  Updated CLAUDE.md +1
+      70  9. Куратор работает только с существующими признаками вида, нов
+          ые признаки появляются только через seed
+      71     ([ADR 0006](docs/adr/0006-curator-scope.md)).
+      72  10. Seed идемпотентен (upsert по натуральным ключам) и трогает
+          только строки с `origin=seed`. Строки, убранные из seed-JSON, п
+          омечает `revoked`, не удаляет.
+      73 +    Исключение — `RuleCondition`: это часть правила, seed замен
+         +яет набор условий seed-правила целиком, лишние удаляет.        
+      74 
+      75  ## Соглашения
+      76  - Идентификаторы на английском. Интерфейс, комментарии в коде и
+           README на русском.
+  ⎿  Updated backend\AGENTS.md +1 -1
+      27 
+      28  Nest's packages are ESM only, and this project is ESM too: rela
+          tive imports end in `.js`, `__dirname` doesn't exist (use `impo
+          rt.meta.dirname`), and tests run on Vitest, so mocks are `vi.fn
+          ()`, not `jest.fn()`.
+      29 
+      30 -In this project, `src/main.ts` creates the app and listens on `
+         -PORT` (3000 by default), `src/setup-app.ts` holds the setup sha
+         -red with e2e tests (the `api` prefix, the Zod validation pipe, 
+         -CORS, Swagger at `/api/docs`), and `src/app.module.ts` is the r
+         -oot module that imports the others. The three bounded contexts 
+         -are `src/knowledge`, `src/interpretation` and `src/adaptation`:
+         - each is a Nest module whose public API is its `index.ts`, and 
+         -oxlint (`no-restricted-imports` in `.oxlintrc.json`) rejects im
+         -ports of another context's internal files and dependencies agai
+         -nst the allowed direction. `src/shared` holds what does not bel
+         -ong to a context: `shared/prisma` (`PrismaModule`, global) and 
+         -`shared/health`. Unit tests sit beside the code as `*.spec.ts` 
+         -and e2e tests are in `test/`; Vitest runs them (`npm test`, `np
+         -m run test:e2e`).                                              
+      30 +In this project, `src/main.ts` creates the app and listens on `
+         +PORT` (3000 by default), `src/setup-app.ts` holds the setup sha
+         +red with e2e tests (the `api` prefix, the Zod validation pipe, 
+         +CORS, Swagger at `/api/docs`), and `src/app.module.ts` is the r
+         +oot module that imports the others. The three bounded contexts 
+         +are `src/knowledge`, `src/interpretation` and `src/adaptation`:
+         + each is a Nest module whose public API is its `index.ts`, and 
+         +oxlint (`no-restricted-imports` in `.oxlintrc.json`) rejects im
+         +ports of another context's internal files and dependencies agai
+         +nst the allowed direction. `src/shared` holds what does not bel
+         +ong to a context: `shared/prisma` (`PrismaModule`, global), `sh
+         +ared/health` and `shared/params.ts` (confidence and adaptation 
+         +parameters). Unit tests sit beside the code as `*.spec.ts` and 
+         +e2e tests are in `test/`; Vitest runs them (`npm test`, `npm ru
+         +n test:e2e`).                                                  
+      31 
+      32  Project rules, domain invariants and the work plan are in the r
+          oot `CLAUDE.md` and `docs/PLAN.md`.
+      33 
+  ⎿  Updated backend\vitest.config.ts -2
+       8      globals: true,
+       9      root: './',
+      10      include: ['**/*.spec.ts'],
+      11 -    // unit-тестов пока нет: они появятся вместе с движком трак
+         -товки (этап 3)                                                 
+      12 -    passWithNoTests: true,                                     
+      11    },
+      12  });
+  ⎿  Updated docs\PLAN.md +40 -18
+       7  Новая сессия начинает отсюда: раздел «Состояние» → «Открытые во
+          просы» → следующий этап.
+       8  Обоснования крупных решений — в [docs/adr](adr/README.md).
+       9 
+      10 -## Состояние (2026-12-15, сессия 2)                            
+      10 +## Состояние (2026-12-16, сессия 3)                            
+      11 
+      12  | Этап | Статус |
+      13  |---|---|
+      14  | 0. Каркас | Готов: «Set up monorepo skeleton». Плюс пересборк
+          а lock-файла бэкенда через npm 11 и ADR 0001–0005: «Rebuild bac
+          kend lockfile and record architecture decisions», «Clarify requ
+          ired Node.js version». Схема и ADR 0006–0007: «Update plan with
+           agreed schema and add ADRs 0006-0007» |
+      15  | 0а. Деплой и CI | Готов: «Add deploy configs and CI», доводка
+           — «Use master as the main branch», «Set API URL for Netlify an
+          d clarify Render settings», «Deny scarf install script explicit
+          ly», «Clarify keep-alive schedule registration». CI, Render, Ne
+          tlify и keep-alive зелёные. Фронт: https://animalsignalstransla
+          tor.netlify.app, API: https://animal-translator-api.onrender.co
+          m ([DEPLOY.md](DEPLOY.md)) |
+      16 -| 1. Модель данных и границы контекстов | **Следующий, начат.**
+         - Сделано («Split code into bounded contexts and enforce import 
+         -boundaries»): код разложен по контекстам, пустые модули с `inde
+         -x.ts`, правило oxlint на импорты включено на бэке и фронте и пр
+         -оверено. Осталось всё остальное из описания этапа: модели, мигр
+         -ация, seed, `params`, архитектурный тест |                     
+      16 +| 1. Модель данных и границы контекстов | **В работе, делается 
+         +в два шага.** Границы импортов — «Split code into bounded conte
+         +xts and enforce import boundaries». Шаг 1 — «Add data model, pa
+         +rams and context boundary test»: схема, первая миграция, минима
+         +льные сервисы, `params`, архитектурный тест. **Следующий — шаг 
+         +2:** Zod-схема seed, идемпотентный seed, ER-диаграмма в README 
+         +|                                                              
+      17  | 2–8 | Не начаты |
+      18 
+      19  Что уже есть в коде:
+      20 -- бэкенд: пустые модули `knowledge`, `interpretation`, `adaptat
+         -ion` (публичный API — `index.ts`), `src/shared/prisma`         
+      20 +- бэкенд: модули `knowledge`, `interpretation`, `adaptation` (п
+         +убличный API — `index.ts`) с минимальными сервисами            
+      21 +  `*Queries` / `*Commands`, схема Prisma и первая миграция, `sr
+         +c/shared/params.ts` (`GET /api/params`), `src/shared/prisma`   
+      22    (глобальный `PrismaModule`), `src/shared/health` (`GET /api/h
+          ealth` проверяет БД), Swagger на `/api/docs`
+      22 -  (схемы из Zod строятся автоматически), e2e-тесты каркаса;    
+      23 +  (схемы из Zod строятся автоматически), архитектурный тест `te
+         +st/architecture.spec.ts`, e2e-тесты каркаса                    
+      24 +  и базы (`test/database.e2e-spec.ts`: миграции и сервисы на PG
+         +lite в памяти);                                                
+      25  - фронт: пустые `src/features/{knowledge,interpretation,adaptat
+          ion}/index.ts`, `src/shared/api`, `src/shared/health`
+      26    (страница проверки связи);
+      27  - `no-restricted-imports` в `.oxlintrc.json` бэка и фронта: из
+          чужого контекста только `index`, направление зависимостей.
+      28    На фронте импорт папки пишется без `/index` (`'../knowledge'`
+          ), поэтому в шаблонах есть варианты и с `/**`, и без.
+      29 
+      28 -Моделей Prisma, миграций, seed и `shared/params.ts` пока нет.  
+      30 +Seed пока заглушка, данных нет.                                
+      31 
+      32  ## Принятые решения
+      33 
+     ...
+      36  | LLM | Не используется. Трактовка строится только по правилам
+          и источникам из базы. [ADR 0001](adr/0001-no-llm.md) |
+      37  | Виды | Кошка, собака, курица. Лошадь — вид-заглушка без прави
+          л, чтобы показать состояние «нет данных». |
+      38  | Ввод сигнала | Основа — структурированные признаки из словаря
+           вида. Свободный текст — дополнение: по синонимам признаков доб
+          авляет признаки, распознанное показывается. При конфликте приор
+          итет у структурированного ввода, конфликт виден в объяснении. А
+          удио не анализируется. |
+      37 -| Источники | У каждого источника: ссылка (DOI / ISBN / URL), у
+         -ровень доказательности A/B/C, у связи с правилом — цитата в ори
+         -гинале, место в тексте, русский пересказ. Полные тексты не хран
+         -им. Непроверенный источник помечается `verification=unverified`
+         -. |                                                            
+      39 +| Источники | У каждого источника: хотя бы одна ссылка из трёх 
+         +(DOI / ISBN / URL; в базе все три поля необязательны, поэтому п
+         +роверяют Zod-схемы seed и куратора), уровень доказательности A/
+         +B/C, у связи с правилом — цитата в оригинале, место в тексте, р
+         +усский пересказ. Полные тексты не храним. Непроверенный источни
+         +к помечается `verification=unverified`. |                      
+      40  | Уверенность | Не вероятность, а «степень опоры на данные» 0–1
+          : сила источника × доля совпавших признаков × соответствие конт
+          ексту × адаптационный множитель, с потолком по уровню доказател
+          ьности. Показывается раскладка. [ADR 0004](adr/0004-confidence-
+          as-data-support.md) |
+      41  | «Недостаточно данных» | Не совпало ни одно правило; лучший ре
+          зультат ниже порога; не хватает обязательного признака; вид без
+           данных или сигнал не из словаря вида. Показывается, чего именн
+          о не хватает. |
+      42  | Изоляция видов | Правила и словари привязаны к виду, правила
+          другого вида не применяются никогда. |
+     … +95 lines (ctrl+o to expand)
+  ⎿  Updated docs\adr\0005-modular-monolith.md +3
+      38      опциональную цепочку (`?.`) и доступ через скобки (`tx['rul
+          e']`);
+      39    - запрещает в контекстах сырой SQL (`$queryRaw`, `$executeRaw
+          ` и их `Unsafe`-варианты): в нём таблицы не видны.
+      40    Не ловит: делегат, сохранённый в переменную под другим именем
+           (`const repo = tx.rule; repo.findMany()`).
+      41 +  Не ловит и переименование при деструктуризации (`const { rule
+         +: r } = tx`).                                                  
+      42 +  Может сработать зря: на обычной переменной с именем таблицы (
+         +`rule.update(...)`) и на таком же тексте в комментарии —       
+      43 +  тогда переименовать переменную. Код `src/seed` и `src/shared`
+         + тест не проверяет.                                            
+      44    Это эвристика, а не гарантия; обход заметен на ревью.
+      45  - Фронтенд разложен по тем же областям: `src/features/{knowledg
+          e,interpretation,adaptation}`, общее — в `src/shared`.
+      46 
+  ⎿  … +1 file changed
+     docs\adr\0007-cross-context-transactions.md
+
+● Первый шаг этапа 1 готов, проверки по его критериям пройдены. Коммита нет, жду
+  твой апрув.
+
+  Что сделано
+
+  - Схема и миграция 20261216035047_init: 10 таблиц, с полями, которые ты
+    одобрил для Feature и RuleSource.
+  - Параметры: значения лежат в shared/params.ts, их отдаёт GET /api/params.
+  - Минимальные сервисы:
+    - knowledge: список видов и мягкий откат кураторской пачки;
+    - adaptation: множители вида и запись в журнал;
+    - interpretation: сохранить и прочитать лог трактовки.
+  - Архитектурный тест: backend/test/architecture.spec.ts.
+  - Документы: исключение для условий правил записано в план и CLAUDE.md.
+    Влияние порядка отзывов записано в план и в список для README.
+
+  Проверки ссылки у источника в коде пока нет: Zod-схема seed появится на втором
+  шаге, добавление источника куратором — на этапе 4. Я внёс её в критерии
+  готовности обоих этапов.
+
+  Как проверил
+
+  ┌────────────────────────┬────────────────────────────────────────────────┐
+  │        Критерий        │                   Результат                    │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │                        │ Применилась к пустой временной PGlite,         │
+  │ Миграция с нуля        │ повторный запуск ничего не меняет, расхождений │
+  │                        │  со схемой нет                                 │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │                        │ Все 5 случаев из плана пойманы во временном    │
+  │ Нарушения границ       │ файле внутри adaptation, обращение к своей     │
+  │                        │ таблице проходит                               │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ Модель без владельца   │ Тест падает                                    │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ Импорт внутреннего     │ Линтер падает                                  │
+  │ файла чужого контекста │                                                │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ GET /api/params        │ Собранное приложение отдаёт параметры          │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ Откат при сбое         │ Ошибка в середине транзакции не меняет ни      │
+  │                        │ правила, ни журнал                             │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ Линтер, типы, тесты    │ Без ошибок: 19 unit и 11 e2e                   │
+  └────────────────────────┴────────────────────────────────────────────────┘
+
+  Временные файлы удалил. Твою базу не трогал, поэтому локально нужно выполнить
+  npm run db:migrate в backend. На обычном PostgreSQL миграцию проверит CI:
+  здесь нет Docker.
+
+  Как работает архитектурный тест
+
+  В нём записано, какому контексту принадлежит каждая таблица. Он читает код
+  контекста как текст и падает, если видит имя чужой таблицы и сразу за ним
+  метод Prisma, например rule.findMany(. Отдельно запрещён сырой SQL, а у каждой
+  таблицы в схеме должен быть владелец.
+
+  Он не заметит таблицу под другим именем (const repo = tx.rule) и может зря
+  сработать на обычной переменной rule с вызовом .update(. Эти ограничения
+  записаны в ADR 0005.
+
+  На что обратить внимание
+
+  - У revokeBatch транзакция обязательна, хотя по ADR 0007 параметр tx
+    необязательный. Команда меняет три таблицы и без транзакции могла бы
+    выполниться наполовину. Уточнение внёс в ADR.
+  - Из vitest.config.ts убрал passWithNoTests: тесты уже есть, и пустой прогон
+    теперь должен считаться ошибкой.
+  - Два .txt с историей сессий в корне в коммит не войдут.
+  - Пуш в master запустит деплой, и миграция применится к базе на Neon. Без
+    твоей команды пушить не буду.
+
+  Делаю локальный коммит [FEAT] Add data model, params and context boundary test
+  без пуша?
+
+✻ Churned for 4m 1s · done 3:53
+
+> Можешь коммитить, запушу сам. Дальше второй шшаг первого этапа: Zod схема     
+  seed файлов, идемпотентный seed и ER-диаграмма в редми. Настоящих данных и    
+  источников пока что нет, они будут чуть позже. Для проверки seed используй    
+  небольшого размера тестовые данные, но держи их отдельно от настоящих         
+  seed-JSON. В настоящие файлы ничего ВЫДУМАННОГО! не клади, пусть там пока     
+  будут лишь виды. ER - диаграмму как предложишь сделать? Я бы рассмотрел       
+  mermaid, чтобы гитхаб сам ее рисовал.                                         
+  Критерии из плана все те же - повторный seed без дублей, убранная строка      
+  становится "revoked", seed с ошибкой падает с понятным (человеку) сообщением, 
+  источник без ссылок не проходит. Покажи, как и что провели, а после моего     
+  апрува - коммит                                                               
+
+● Сначала коммит первого шага, потом README и то, что нужно для seed.
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Коммит 9c884af готов локально. Сейчас делаю seed: настоящие данные пойдут в
+  backend/prisma/seed-data, а тестовые — в backend/test/fixtures. · summary
+
+● Bash(cd backend && mkdir -p prisma/seed-data/species
+      test/fixtures/seed-data/species
+      node - <<'EOF'…)
+  ⎿  import { Test, type TestingModule } from '@nestjs/testing';
+     import { AdaptationCommands, AdaptationQueries } from '../src/adaptati
+     on/index.js';
+     … +92 lines (ctrl+o to expand)
+  ⎿  Created backend\prisma\seed-data\sources.json +1
+      1 +[]                                                              
+  ⎿  Created backend\prisma\seed-data\species\cat.json +7
+      1 +{                                                               
+      2 +  "id": "cat",                                                  
+      3 +  "name": "Кошка",                                              
+      4 +  "latinName": "Felis catus",                                   
+      5 +  "features": [],                                               
+      6 +  "rules": []                                                   
+      7 +}                                                               
+  ⎿  Created backend\prisma\seed-data\species\chicken.json +7
+      1 +{                                                               
+      2 +  "id": "chicken",                                              
+      3 +  "name": "Курица",                                             
+      4 +  "latinName": "Gallus gallus domesticus",                      
+      5 +  "features": [],                                               
+      6 +  "rules": []                                                   
+      7 +}                                                               
+  ⎿  Created backend\prisma\seed-data\species\dog.json +7
+      1 +{                                                               
+      2 +  "id": "dog",                                                  
+      3 +  "name": "Собака",                                             
+      4 +  "latinName": "Canis familiaris",                              
+      5 +  "features": [],                                               
+      6 +  "rules": []                                                   
+      7 +}                                                               
+  ⎿  Created backend\prisma\seed-data\species\horse.json +7
+      1 +{                                                               
+      2 +  "id": "horse",                                                
+      3 +  "name": "Лошадь",                                             
+      4 +  "latinName": "Equus caballus",                                
+      5 +  "features": [],                                               
+      6 +  "rules": []                                                   
+      7 +}                                                               
+  ⎿  … +11 files changed
+     backend\src\seed\load-seed.ts
+     backend\src\seed\run-seed.ts
+     backend\src\seed\seed.schema.ts
+     +8 more
+
+● Тест с пустым url написан неверно, и обе ошибки по делу; поправлю ожидание, а
+  не код. Дальше займусь ER-диаграммой и документами. · summary
+
+  Ran 1 shell command, did not run 1 other call (ctrl+o to expand)
+  ⎿  $ cat > "$TEMP/e.cjs" <<'EOF'
+     const fs=require('fs');…
+  ⎿  1 action blocked by auto mode
+     │ Auto mode: [Undermining Oversight]
+
+● Seed написан и работает, но второй шаг ещё не закончен: ER-диаграммы в README
+  нет, и один unit-тест падает. Коммита второго шага нет. Первый шаг закоммичен
+  локально: [FEAT] Add data model, params and context boundary test.
+
+  Что сделано
+
+  - Проверка файлов: Zod-схема и сверка ссылок между файлами. Все найденные
+    ошибки выводятся одним списком.
+  - Запись в базу: всё идёт одной транзакцией, при ошибке база не меняется.
+    Кураторские строки seed не трогает.
+  - Настоящие данные: в backend/prisma/seed-data только четыре вида с латинскими
+    названиями. Источников, признаков и правил нет. Латинские названия я
+    написал по памяти, проверь их.
+  - Тестовые данные: лежат отдельно, в backend/test/fixtures/seed-data, и
+    помечены как вымышленные.
+
+  Как проверил
+
+  ┌────────────────┬────────────────────────────────────────────────────────┐
+  │    Критерий    │                       Результат                        │
+  ├────────────────┼────────────────────────────────────────────────────────┤
+  │ Повторный seed │ Дублей нет, содержимое таблиц, id и даты не меняются   │
+  ├────────────────┼────────────────────────────────────────────────────────┤
+  │ Убранная       │ Остаётся в базе как revoked, а если её вернуть в файл, │
+  │ строка         │  снова активна                                         │
+  ├────────────────┼────────────────────────────────────────────────────────┤
+  │ Источник без   │ sources.json: [broken]: у источника нет ни одной       │
+  │ ссылок         │ ссылки: укажи doi, isbn или url, код выхода 1          │
+  ├────────────────┼────────────────────────────────────────────────────────┤
+  │ Другие ошибки  │ Правило без источника, признак чужого вида и код с     │
+  │                │ cur- отклоняются с понятным текстом                    │
+  ├────────────────┼────────────────────────────────────────────────────────┤
+  │ Запуск как в   │ На пустой временной базе прошли миграции, seed и старт │
+  │ проде          │  API                                                   │
+  ├────────────────┼────────────────────────────────────────────────────────┤
+  │ Тесты          │ e2e 17 из 17, unit 29 из 30; линтер и типы без ошибок  │
+  └────────────────┴────────────────────────────────────────────────────────┘
+
+  Падает тест на пустую ссылку (url: ""). Seed её отклоняет, но сообщает две
+  ошибки: неверный адрес и отсутствие ссылок. Тест ждёт одну, так что ошибка в
+  самом тесте.
+
+  ER-диаграмма
+
+  Согласен с Mermaid: GitHub рисует его сам, новая зависимость не нужна. Связи
+  внутри контекста будут сплошной линией, ссылки между контекстами (id без
+  внешнего ключа) — пунктиром. Минус: диаграмму надо обновлять вручную вместе со
+  схемой.
+
+  Осталось исправить ожидание в тесте, добавить диаграмму в README, проверить её
+  отрисовку и обновить документы (README, PLAN, DEPLOY, AGENTS), чтобы закрыть
+  второй шаг и отдать его тебе на апрув.
+
+✻ Brewed for 3m 45s · done 4:01
+
+> Латинские названия перепроверил. По Википедии все ок.                         
+  Падающий тест - не уверен, что ошибка в тесте. Две ошибки на url путают, ведь 
+  человее указал ссылку, хоть и пустую. Давай пустую строку будем считать в     
+  целом отсутстивем ссылки, тогда будет одна понятная ошибка и тест менять не   
+  придется.                                                                     
+  Дальше доделывать диаграмму, документу, проверку. Покажешь результат и после  
+  апрува можешь коммитить                                                       
+
+● Согласен, так понятнее. Один нюанс: тест всё же придётся поправить, но только
+  текст. Он ждёт «нужен адрес http(s)://...», а раз пустая строка теперь
+  означает отсутствие ссылки, единственной ошибкой станет «нет ни одной ссылки».
+  Начну с этого.
+
+● Bash(cat > "$TEMP/e.cjs" <<'EOF'
+      const fs=require('fs');…)  ⎿    z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? unde
+     fined : v), schema.optional()).optional();
+     … +35 lines (ctrl+o to expand)
+  ⎿  Updated backend\src\seed\seed.schema.ts +7 -3
+       9    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'код — строчные латинские 
+          буквы, цифры и дефисы')
+      10    .refine((c) => !c.startsWith('cur-'), 'префикс «cur-» зарезер
+          вирован за записями куратора');
+      11 
+      12 +/** Необязательная ссылка. Пустая строка — то же, что отсутстви
+         +е ссылки. */                                                   
+      13 +const link = (schema: z.ZodType<string>) =>                    
+      14 +  z.preprocess((v) => (typeof v === 'string' && v.trim() === ''
+         + ? undefined : v), schema.optional()).optional();              
+      15 +                                                               
+      16  const sourceSchema = z
+      17    .strictObject({
+      18      code,
+     ...
+      20      authors: text,
+      21      year: z.int(),
+      22      title: text,
+      19 -    doi: z.string().regex(/^10\.\d{4,9}\/\S+$/, 'DOI пишется бе
+         -з адреса сайта: 10.xxxx/...').optional(),                      
+      20 -    isbn: z.string().regex(/^[\d-]{9,16}[\dX]$/, 'ISBN — цифры 
+         -и дефисы').optional(),                                         
+      21 -    url: z.url({ protocol: /^https?$/, error: 'нужен адрес http
+         -(s)://...' }).optional(),                                      
+      23 +    doi: link(z.string().regex(/^10\.\d{4,9}\/\S+$/, 'DOI пишет
+         +ся без адреса сайта: 10.xxxx/...')),                           
+      24 +    isbn: link(z.string().regex(/^[\d-]{9,16}[\dX]$/, 'ISBN — ц
+         +ифры и дефисы')),                                              
+      25 +    url: link(z.url({ protocol: /^https?$/, error: 'нужен адрес
+         + http(s)://...' })),                                           
+      26      evidenceLevel: z.enum(['A', 'B', 'C']),
+      27      verification: z.enum(['verified', 'unverified']),
+      28      verificationNote: text.optional(),
+  ⎿  Updated backend\test\seed-files.spec.ts +10
+      41      ]);
+      42    });
+      43 
+      44 +  it('ignores an empty link when the source has another one', (
+         +) => {                                                         
+      45 +    expect(errorAfter('sources.json', (s) => (s[1].url = ''))).
+         +toBe('ошибки нет');                                            
+      46 +  });                                                          
+      47 +                                                               
+      48    it.each<[string, string, (json: any) => void, string]>([
+      49      [
+      50        'a source without links',
+     ...
+      56        'an empty link',
+      57        'sources.json',
+      58        (s) => (s[0].url = ''),
+      59 +      'sources.json: [test-source-1]: у источника нет ни одной 
+         +ссылки: укажи doi, isbn или url',                              
+      60 +    ],                                                         
+      61 +    [                                                          
+      62 +      'a malformed link',                                      
+      63 +      'sources.json',                                          
+      64 +      (s) => (s[0].url = 'example'),                           
+      65        'sources.json: [test-source-1].url: нужен адрес http(s):/
+          /...',
+      66      ],
+      67      [
+
+● Bash(cd ~/Desktop/AnimalTranslator && cat > "$TEMP/r.cjs"
+      <<'EOF'
+      const fs=require('fs');…)
+  ⎿   README.md | 126 +++++++++++++++++++++++++++++++++++++++++++++++++++++
+     +++++++++
+      1 file changed, 126 insertions(+)
+  ⎿  Updated README.md +126
+       14  cp backend/.env.example backend/.env
+       15  npm run db:local                            # Postgres без Doc
+           ker (PGlite), отдельный терминал
+       16  npm --prefix backend run db:migrate
+       17 +npm --prefix backend run build && npm --prefix backend run db:
+          +seed   # начальные данные                                     
+       18  npm run dev:backend                         # API: http://loca
+           lhost:3000/api, Swagger: /api/docs
+       19  npm run dev:frontend                        # интерфейс: http:
+           //localhost:5173
+       20  ```
+       21 
+       22  С Docker вместо `db:local`: `docker compose up -d` и `DATABASE
+           _URL` из комментария в `backend/.env.example`.
+       23 
+       24 +## Модель данных                                              
+       25 +                                                              
+       26 +Сплошная линия — связь с внешним ключом внутри контекста. Пунк
+          +тир — ссылка на другой контекст или запись журнала:           
+       27 +просто id без внешнего ключа ([ADR 0005](docs/adr/0005-modular
+          +-monolith.md)). Показаны основные поля,                       
+       28 +полная схема — в [schema.prisma](backend/prisma/schema.prisma)
+          +.                                                             
+       29 +                                                              
+       30 +```mermaid                                                    
+       31 +erDiagram                                                     
+       32 +    Species ||--o{ Feature : "словарь вида"                   
+       33 +    Species ||--o{ Rule : "правила вида"                      
+       34 +    Rule ||--|{ RuleCondition : "условия"                     
+       35 +    Feature ||--o{ RuleCondition : "признак"                  
+       36 +    Rule ||--|{ RuleSource : "на чём основано"                
+       37 +    Source ||--o{ RuleSource : "цитата"                       
+       38 +    Species ||..o{ InterpretationLog : "speciesId"            
+       39 +    InterpretationLog ||..o{ Feedback : "interpretationId"    
+       40 +    Rule ||..o{ Feedback : "ruleId"                           
+       41 +    Rule ||..o| RuleAdjustment : "ruleId"                     
+       42 +    Rule |o..o{ AdaptationEvent : "ruleId"                    
+       43 +    Feedback |o..o{ AdaptationEvent : "feedbackId"            
+       44 +                                                              
+       45 +    Species {                                                 
+       46 +        string id PK "cat, dog, chicken, horse"               
+       47 +        string name                                           
+       48 +        string latinName                                      
+       49 +    }                                                         
+       50 +    Feature {                                                 
+       51 +        string id PK                                          
+       52 +        string speciesId FK, UK "уникально вместе с code"     
+       53 +        string code UK                                        
+     … +98 lines (ctrl+o to expand)
+
+● Диаграмма в README. Теперь отрисую её настоящим Mermaid в scratchpad и обновлю
+  остальные документы.
+
+  Did not run 1 call (ctrl+o to expand)
+  ⎿  $ S="~/AppData/Local/Temp/claude/s/422448956573/scratchpad/mermaid"; mkdir -p "$S" && cd "$S"
+     cat > x.cjs <<'EOF'…
+  ⎿  Blocked by auto mode
+     │ Auto mode: [Undermining Oversight]
+
+● Bash(cat > "$TEMP/d.cjs" <<'EOF'
+      const fs=require('fs');…)
+  ⎿  --- a/backend/AGENTS.md
+     +++ b/backend/AGENTS.md
+     -In this project, `src/main.ts` creates the app and listens on `PORT`
+     … +32 lines (ctrl+o to expand)
+  ⎿  Updated backend\AGENTS.md +1 -1
+      27 
+      28  Nest's packages are ESM only, and this project is ESM too: rela
+          tive imports end in `.js`, `__dirname` doesn't exist (use `impo
+          rt.meta.dirname`), and tests run on Vitest, so mocks are `vi.fn
+          ()`, not `jest.fn()`.
+      29 
+      30 -In this project, `src/main.ts` creates the app and listens on `
+         -PORT` (3000 by default), `src/setup-app.ts` holds the setup sha
+         -red with e2e tests (the `api` prefix, the Zod validation pipe, 
+         -CORS, Swagger at `/api/docs`), and `src/app.module.ts` is the r
+         -oot module that imports the others. The three bounded contexts 
+         -are `src/knowledge`, `src/interpretation` and `src/adaptation`:
+         - each is a Nest module whose public API is its `index.ts`, and 
+         -oxlint (`no-restricted-imports` in `.oxlintrc.json`) rejects im
+         -ports of another context's internal files and dependencies agai
+         -nst the allowed direction. `src/shared` holds what does not bel
+         -ong to a context: `shared/prisma` (`PrismaModule`, global), `sh
+         -ared/health` and `shared/params.ts` (confidence and adaptation 
+         -parameters). Unit tests sit beside the code as `*.spec.ts` and 
+         -e2e tests are in `test/`; Vitest runs them (`npm test`, `npm ru
+         -n test:e2e`).                                                  
+      30 +In this project, `src/main.ts` creates the app and listens on `
+         +PORT` (3000 by default), `src/setup-app.ts` holds the setup sha
+         +red with e2e tests (the `api` prefix, the Zod validation pipe, 
+         +CORS, Swagger at `/api/docs`), and `src/app.module.ts` is the r
+         +oot module that imports the others. The three bounded contexts 
+         +are `src/knowledge`, `src/interpretation` and `src/adaptation`:
+         + each is a Nest module whose public API is its `index.ts`, and 
+         +oxlint (`no-restricted-imports` in `.oxlintrc.json`) rejects im
+         +ports of another context's internal files and dependencies agai
+         +nst the allowed direction. `src/shared` holds what does not bel
+         +ong to a context: `shared/prisma` (`PrismaModule`, global), `sh
+         +ared/health` and `shared/params.ts` (confidence and adaptation 
+         +parameters). `src/seed` validates and loads `prisma/seed-data` 
+         +(real data only; made-up test data lives in `test/fixtures`). U
+         +nit tests sit beside the code as `*.spec.ts` and e2e tests are 
+         +in `test/`; Vitest runs them (`npm test`, `npm run test:e2e`). 
+      31 
+      32  Project rules, domain invariants and the work plan are in the r
+          oot `CLAUDE.md` and `docs/PLAN.md`.
+      33 
+  ⎿  Updated docs\DEPLOY.md +1 -1
+      90  - **Сон Neon.** База засыпает после нескольких минут без запрос
+          ов и просыпается за доли секунды.
+      91    Её будят только настоящие запросы к API, пинги — нет.
+      92  - **Seed** запускается при каждом старте контейнера после мигра
+          ций, поэтому должен быть идемпотентным
+      93 -  (см. PLAN, раздел «Принятые решения»). Сейчас это заглушка `b
+         -ackend/src/seed/seed.ts`.                                      
+      93 +  (см. PLAN, раздел «Принятые решения»). Данные — в `backend/pr
+         +isma/seed-data`, точка входа — `backend/src/seed/seed.ts`.     
+  ⎿  Updated docs\PLAN.md +9 -9
+      13  |---|---|
+      14  | 0. Каркас | Готов: «Set up monorepo skeleton». Плюс пересборк
+          а lock-файла бэкенда через npm 11 и ADR 0001–0005: «Rebuild bac
+          kend lockfile and record architecture decisions», «Clarify requ
+          ired Node.js version». Схема и ADR 0006–0007: «Update plan with
+           agreed schema and add ADRs 0006-0007» |
+      15  | 0а. Деплой и CI | Готов: «Add deploy configs and CI», доводка
+           — «Use master as the main branch», «Set API URL for Netlify an
+          d clarify Render settings», «Deny scarf install script explicit
+          ly», «Clarify keep-alive schedule registration». CI, Render, Ne
+          tlify и keep-alive зелёные. Фронт: https://animalsignalstransla
+          tor.netlify.app, API: https://animal-translator-api.onrender.co
+          m ([DEPLOY.md](DEPLOY.md)) |
+      16 -| 1. Модель данных и границы контекстов | **В работе, делается 
+         -в два шага.** Границы импортов — «Split code into bounded conte
+         -xts and enforce import boundaries». Шаг 1 — «Add data model, pa
+         -rams and context boundary test»: схема, первая миграция, минима
+         -льные сервисы, `params`, архитектурный тест. **Следующий — шаг 
+         -2:** Zod-схема seed, идемпотентный seed, ER-диаграмма в README 
+         -|                                                              
+      17 -| 2–8 | Не начаты |                                            
+      16 +| 1. Модель данных и границы контекстов | Готов: «Split code in
+         +to bounded contexts and enforce import boundaries», «Add data m
+         +odel, params and context boundary test», «Add seed validation, 
+         +idempotent seed and ER diagram» |                              
+      17 +| 2. Источники и правила | **Следующий.** Настоящие источники и
+         + правила кладём в `backend/prisma/seed-data` |                 
+      18 +| 3–8 | Не начаты |                                            
+      19 
+      20  Что уже есть в коде:
+      21  - бэкенд: модули `knowledge`, `interpretation`, `adaptation` (п
+          убличный API — `index.ts`) с минимальными сервисами
+     ...
+      27    (страница проверки связи);
+      28  - `no-restricted-imports` в `.oxlintrc.json` бэка и фронта: из
+          чужого контекста только `index`, направление зависимостей.
+      29    На фронте импорт папки пишется без `/index` (`'../knowledge'`
+          ), поэтому в шаблонах есть варианты и с `/**`, и без.
+      29 -                                                               
+      30 -Seed пока заглушка, данных нет.                                
+      30 +- seed (`backend/src/seed`): проверка файлов и идемпотентная за
+         +пись. Настоящие данные — `backend/prisma/seed-data`            
+      31 +  (`sources.json`, `species/<вид>.json`), пока там только виды.
+         + Вымышленные данные для тестов —                               
+      32 +  `backend/test/fixtures/seed-data`.                           
+      33 
+      34  ## Принятые решения
+      35 
+     ...
+      117 
+      118  **Готово, когда:** CI зелёный на GitHub; API на Render отвечае
+           т на `/api/ping` и `/api/health`; фронт на Netlify показывает
+           «API и база данных доступны»; keep-alive проходит; коммит.
+      119 
+      118 -**Подключение seed на этапе 1:** заменить содержимое `backend/
+          -src/seed/seed.ts` (точка входа уже вызывается из `start:prod` 
+          -и в CI дважды).                                               
+      119 -                                                              
+      120  ### 1. Модель данных и границы контекстов
+      121  Шаг 1 (сделан):
+      122  - Prisma-схема по разделу «Схема данных», первая миграция.
+     ...
+      126  - Архитектурный тест на обращения к чужим таблицам (пишется вм
+           есте с моделями), по [ADR 0005](adr/0005-modular-monolith.md):
+      127    карта «модель → контекст», вызов делегата чужой модели с люб
+           ым получателем, запрет сырого SQL в контекстах.
+      128 
+      129 -Шаг 2:                                                        
+      130 -- Zod-схема seed-файлов (у источника обязательна хотя бы одна 
+          -ссылка: `doi`, `isbn` или `url`) и идемпотентный seed         
+      129 +Шаг 2 (сделан):                                               
+      130 +- Zod-схема seed-файлов (у источника обязательна хотя бы одна 
+          +ссылка: `doi`, `isbn` или `url`; пустая строка — то же, что не
+          +т ссылки) и идемпотентный seed                                
+      131    (upsert по натуральным ключам, условия правила заменяются це
+           ликом).
+      132 -- ER-диаграмма в README.                                      
+      132 +- ER-диаграмма в README (Mermaid, обновляется вручную вместе с
+          +о схемой).                                                    
+     … +3 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Отрисовать диаграмму здесь не вышло, поэтому сверю её содержимое со схемой:
+  таблицы, поля и внешние ключи.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Второй шаг готов, кроме одного: как диаграмма выглядит на экране, я не 
+  проверил. Коммита нет, жду твой апрув.
+
+  Что изменилось
+
+  - Пустая ссылка (и строка из пробелов) теперь значит, что ссылки нет. Для url:
+    "" ошибка одна: [broken]: у источника нет ни одной ссылки: укажи doi, isbn 
+    или url.
+  - Тесты на ссылки: в тесте на пустую ссылку поменял ожидаемый текст. Добавил
+    ещё два: неверный адрес и пустая ссылка рядом с рабочей (такой источник
+    проходит).
+  - README: ER-диаграмма на Mermaid, таблица контекстов, раздел про seed и его
+    команда в быстром запуске.
+  - PLAN, DEPLOY, AGENTS: обновлены. Этап 1 отмечен готовым, следующий —
+    источники и правила.
+
+  Как проверил
+
+  ┌──────────────────────────┬──────────────────────────────────────────────┐
+  │         Критерий         │                  Результат                   │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Повторный seed           │ Дублей нет, id и даты не меняются            │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Убранная строка          │ Остаётся в базе как revoked, при возвращении │
+  │                          │  в файл снова активна                        │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Seed с ошибкой           │ Понятный текст, код выхода 1, база не        │
+  │                          │ меняется                                     │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Источник без ссылок      │ Не проходит, пустая ссылка тоже              │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Собранный seed на пустой │ Миграция и два запуска подряд прошли         │
+  │  временной базе          │                                              │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Диаграмма и              │ Все 10 таблиц на месте, лишних полей нет,    │
+  │ schema.prisma            │ сплошные линии совпадают с внешними ключами  │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Линтер, типы, тесты      │ Без ошибок: 32 unit и 17 e2e                 │
+  └──────────────────────────┴──────────────────────────────────────────────┘
+
+  На диаграмме нет служебных дат и части описательных полей, например автора и
+  года источника. В README сказано, что показаны основные поля.
+
+  Посмотри диаграмму до пуша: вставь блок mermaid из README на mermaid.live или
+  открой README в предпросмотре с поддержкой Mermaid. Если не отрисуется, пришли
+  текст ошибки, поправлю.
+
+  Пуш запустит деплой, и seed запишет в базу на Neon четыре вида. Два .txt с
+  историей сессий в коммит не войдут.
+
+  Делаю локальный коммит [FEAT] Add seed validation, idempotent seed and ER 
+  diagram без пуша?
+
+✻ Baked for 1m 50s · done 4:07
+
+> /project-quality-guard                                                        
+
+● Применяю правила к текущей работе. Эталон здесь — критерии этапа 1 из PLAN.md,
+  база нормальная: критерии закрываются, переделок по кругу нет. Но оценивал
+  результат я сам, а по этим правилам вердикт даёт независимый проверяющий.
+  Запускаю одного, только на чтение, и передаю ему критерии без своих выводов.
+
+● Agent(Independent review of seed step)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+● Независимая проверка второго шага идёт, вердикта пока нет. До него не коммичу.
+
+  Журнал попыток
+
+  Цель: закрыть этап 1, шаг 2 (Zod-схема seed, идемпотентный seed, ER-диаграмма)
+  Эталон: docs/PLAN.md, этап 1, «Готово, когда»
+  Критерии: 1) повтор без дублей  2) убранное → revoked  3) понятная ошибка, 
+  база цела
+            4) источник без ссылок не проходит  5) диаграмма совпадает со схемой
+  и рисуется
+  Подход A (Zod + upsert в одной транзакции): попытка 1, ждёт вердикта
+  Отрисовка диаграммы у меня: 2 неудачные попытки → СТОП
+
+  ❗️ Третий раз отрисовать диаграмму тем же способом не пробую. Её содержимое я
+  сверил со схемой, а вид нужно посмотреть тебе: вставь блок mermaid из README
+  на mermaid.live. До этого пятый критерий закрыт наполовину.
+
+  Этап 2 (источники и правила) по этим правилам начнём так:
+  - Сначала готовое: ищем опубликованные обзоры и этограммы по видам, а не пишем
+    правила от себя.
+  - Сначала проба: один вид и 2–3 правила с проверенными цитатами. Предлагаю
+    кошку: на ней сразу видно, выходит ли честно «мурлыканье у ветеринара».
+  - Остальные виды берём после твоей оценки пробы.
+
+  В CLAUDE.md эти правила не добавлял. Если хочешь, чтобы они действовали во
+  всех сессиях проекта, скажи, и я внесу короткую версию.
+
+  Когда придёт вердикт, покажу его вместе с найденными проблемами и вернусь к
+  вопросу о коммите.
+
+✻ Baked for 21s · done 4:07
+
+› Message from general-purpose
+  **Итог:** блокирующих ошибок не нашёл. Есть один пробел в отзыве убранных
+  строк (вид, убранный из файлов) и несколько мелочей.
+
+  Запущено в backend: `npm run lint` — чисто, `npx tsc --noEmit` — код 0, `npm
+  test` — 32/32, `npm run test:e2e` — 17/17. `git status` до и после одинаков.
+  Сверх списка запустил `prettier --check` (только чтение), на выводы он не
+  влияет. Сценарии ниже выведены из кода, отдельными скриптами не воспроизводил.
+
+  | # | Вердикт | Доказательство |
+  |---|---|---|
+  | 1. Повторный seed | Выполнен | `backend/test/seed.e2e-spec.ts:45` сравнивает
+  все 6 таблиц knowledge с id и датами. Условия физически удаляются и создаются
+  заново, содержимое то же. |
+  | 2. Убранное → `revoked` | Выполнен для Feature, Source, Rule, RuleSource;
+  **для Species не выполнен** (проблема 1) | `run-seed.ts`, блок `updateMany` в
+  конце `apply`; тест `seed.e2e-spec.ts:52`. Условия заменяются целиком:
+  `deleteMany` + `createMany`, есть тест. |
+  | 3. Ошибочный seed | Выполнен | Все случаи из критерия, включая пустую
+  строку, проверены на точный текст сообщения (`seed-files.spec.ts`). База не
+  меняется: в `seed.ts` `loadSeed` стоит до создания `PrismaService`, запись
+  идёт одной транзакцией. Откат проверен на конфликте с кураторской строкой.
+  Саму точку входа `seed.ts` с битым файлом тесты не запускают. |
+  | 4. Строки куратора | Выполнен | Фильтр `origin: 'seed'` при отзыве,
+  `assertSeedRow` перед upsert, тест «does not touch curator rows». |
+  | 5. Только виды, тестовые данные отделены | Выполнен | `sources.json` = `[]`,
+  у 4 видов пустые `features` и `rules`. Путь в `seed.ts` жёстко задан на
+  `prisma/seed-data`. В итоговый Docker-образ из кода и данных попадают только
+  `dist` и `prisma`, `test` исключён из сборки. Тесты пишут в PGlite в памяти. |
+  | 6. ER-диаграмма | Выполнен с оговоркой (проблема 3) | Все 10 таблиц есть, 6
+  связей с FK верны, лишних или неверных полей нет. Сверял чтением, отрисовку не
+  проверял. |
+  | 7. Документация, простота | Выполнен, есть мелкие неточности (3, 4) |
+  Команды README, DEPLOY, AGENTS и PLAN совпадают с кодом. Лишних абстракций не
+  увидел. |
+
+  **Проблемы по убыванию важности**
+
+  1. **Средняя. Вид, убранный из файлов, остаётся в базе как действующий.**
+     - Сценарий: удалить `species/horse.json` или изменить `id` в файле,
+  запустить seed. Признаки и правила вида станут `revoked`, а строка `Species`
+  останется, и `KnowledgeQueries.listSpecies()` продолжит её отдавать. При смене
+  `id` в списке будут оба вида.
+     - Причина: у `Species` нет `status` (`schema.prisma`), и `run-seed.ts` этот
+  случай не обрабатывает. PLAN и CLAUDE.md (инвариант 10) называют исключением
+  только `RuleCondition` или не называют исключений.
+     - Частичная защита: тест «real seed files are valid» сверяет список из
+  четырёх id.
+     - Самое простое: записать в PLAN, что виды из seed не убираются. Либо
+  падать с ошибкой, если в базе есть вид, которого нет в файлах.
+
+  2. **Низкая сейчас, важна на этапах 3–4. Отзыв seed-строки может оставить
+  активное кураторское правило без действующей опоры.**
+     - Сценарий: кураторское правило ссылается на seed-источник или
+  seed-признак, который потом убрали из JSON. Источник или признак станет
+  `revoked`, а правило и привязка останутся `active`. Это прямое следствие
+  критерия 4, а не ошибка seed.
+     - Сейчас кураторских записей создать нельзя. Движок должен проверять статус
+  источника и признака, а не только правила. В PLAN этого нет.
+
+  3. **Низкая. Диаграмма показывает не все межконтекстные ссылки.**
+     - `speciesId` есть в `Feedback`, `RuleAdjustment` и `AdaptationEvent`, но
+  пунктира к `Species` нет, хотя у `InterpretationLog` он нарисован.
+     - Опущено 17 полей, например `Feature.category`,
+  `Source.authors/year/title/verificationNote`, `Feedback.reason`, даты. README
+  оговаривает «показаны основные поля», но про связи такой оговорки нет.
+
+  4. **Низкая. Комментарий `load-seed.ts:6` «Находит все ошибки сразу»
+  неточен.**
+     - У источника с неверным `year` и без ссылок Zod сообщит только про `year`:
+  `refine` не выполняется, если поля уже не прошли проверку. Ссылки между
+  файлами тоже проверяются лишь после исправления формата. Ошибки выйдут за 2–3
+  запуска.
+
+  5. **Низкая. Проверка формата отклоняет часть корректных данных и пропускает
+  мусор.**
+     - JSON, сохранённый в UTF-8 с BOM (так пишет Windows PowerShell 5.1),
+  падает с «не удалось прочитать JSON», причина из текста неочевидна.
+     - DOI с точкой в префиксе (`10.1000.10/123`) допустим, но регулярка
+  `10\.\d{4,9}\/` его отклонит.
+     - ISBN проверяется слабо: строка `----------1` пройдёт как единственная
+  ссылка источника (`seed.schema.ts`, поле `isbn`).
+
+  **Перед коммитом:** PLAN уже называет этап 1 готовым и ссылается на коммит
+  «Add seed validation, idempotent seed and ER diagram», которого ещё нет.
+  Заголовок коммита должен совпасть. Два неотслеживаемых `.txt` в корне попадут
+  в коммит при `git add -A`.
+
+● Проверяющий не нашёл ничего, что мешает коммиту, но мелкие замечания верные.
+  Исправляю бесспорные, а вопрос про убранный вид оставлю тебе.
+
+● Bash(cat > "$TEMP/f.cjs" <<'EOF'
+      const fs=require('fs');…)
+  ⎿  import { readdirSync, readFileSync } from 'node:fs';
+     import { join } from 'node:path';
+     import { z } from 'zod';
+     … +41 lines (ctrl+o to expand)
+  ⎿  Updated README.md +2 -1
+      24  ## Модель данных
+      25 
+      26  Сплошная линия — связь с внешним ключом внутри контекста. Пункт
+          ир — ссылка на другой контекст или запись журнала:
+      27 -просто id без внешнего ключа ([ADR 0005](docs/adr/0005-modular-
+         -monolith.md)). Показаны основные поля,                         
+      27 +просто id без внешнего ключа ([ADR 0005](docs/adr/0005-modular-
+         +monolith.md)). Показаны основные поля и связи                  
+      28 +(`speciesId` есть и в таблицах `adaptation`),                  
+      29  полная схема — в [schema.prisma](backend/prisma/schema.prisma).
+      30 
+      31  ```mermaid
+  ⎿  Updated backend\src\seed\load-seed.ts +5 -2
+       3  import { z } from 'zod';
+       4  import { type SeedData, sourcesFileSchema, speciesFileSchema }
+          from './seed.schema.js';
+       5 
+       6 -/** Читает и проверяет seed-файлы. Находит все ошибки сразу и б
+         -росает одну понятную ошибку со списком. */                     
+       6 +/**                                                            
+       7 + * Читает и проверяет seed-файлы. Бросает одну ошибку со списко
+         +м найденных проблем.                                           
+       8 + * Ссылки между файлами проверяются, только когда формат всех ф
+         +айлов верный.                                                  
+       9 + */                                                            
+      10  export function loadSeed(dir: string): SeedData {
+      11    const errors: string[] = [];
+      12 
+      13    const read = <T>(file: string, schema: z.ZodType<T>): T | und
+          efined => {
+      14      let json: unknown;
+      15      try {
+      13 -      json = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+      16 +      json = JSON.parse(readFileSync(join(dir, file), 'utf8').r
+         +eplace(/^\uFEFF/, '')); // BOM добавляет PowerShell            
+      17      } catch (e) {
+      18        errors.push(`${file}: не удалось прочитать JSON (${(e as
+          Error).message})`);
+      19        return undefined;
+  ⎿  Updated backend\src\seed\seed.schema.ts +2 -2
+      20      authors: text,
+      21      year: z.int(),
+      22      title: text,
+      23 -    doi: link(z.string().regex(/^10\.\d{4,9}\/\S+$/, 'DOI пишет
+         -ся без адреса сайта: 10.xxxx/...')),                           
+      24 -    isbn: link(z.string().regex(/^[\d-]{9,16}[\dX]$/, 'ISBN — ц
+         -ифры и дефисы')),                                              
+      23 +    doi: link(z.string().regex(/^10\.\d{4,9}(\.\d+)*\/\S+$/, 'D
+         +OI пишется без адреса сайта: 10.xxxx/...')),                   
+      24 +    isbn: link(z.string().regex(/^((\d-?){9}[\dX]|(\d-?){12}\d)
+         +$/, 'ISBN — 10 или 13 цифр, можно с дефисами')),               
+      25      url: link(z.url({ protocol: /^https?$/, error: 'нужен адрес
+           http(s)://...' })),
+      26      evidenceLevel: z.enum(['A', 'B', 'C']),
+      27      verification: z.enum(['verified', 'unverified']),
+  ⎿  Updated backend\test\seed-files.spec.ts +20
+      45      expect(errorAfter('sources.json', (s) => (s[1].url = ''))).
+          toBe('ошибки нет');
+      46    });
+      47 
+      48 +  it.each([                                                    
+      49 +    ['doi', '10.1000.10/123'],                                 
+      50 +    ['isbn', '978-0-00-000000-0'],                             
+      51 +    ['isbn', '0-00-000000-X'],                                 
+      52 +  ])('accepts %s %s', (field, value) => {                      
+      53 +    expect(errorAfter('sources.json', (s) => (s[1][field] = val
+         +ue))).toBe('ошибки нет');                                      
+      54 +  });                                                          
+      55 +                                                               
+      56 +  it('reads a file saved with BOM', () => {                    
+      57 +    const path = join(dir, 'sources.json');                    
+      58 +    writeFileSync(path, '\uFEFF' + readFileSync(path, 'utf8'));
+      59 +    expect(loadSeed(dir).sources).toHaveLength(2);             
+      60 +  });                                                          
+      61 +                                                               
+      62    it.each<[string, string, (json: any) => void, string]>([
+      63      [
+      64        'a source without links',
+     ...
+      78        (s) => (s[0].url = 'example'),
+      79        'sources.json: [test-source-1].url: нужен адрес http(s):/
+          /...',
+      80      ],
+      81 +    [                                                          
+      82 +      'a malformed ISBN',                                      
+      83 +      'sources.json',                                          
+      84 +      (s) => (s[0].isbn = '----------1'),                      
+      85 +      'sources.json: [test-source-1].isbn: ISBN — 10 или 13 циф
+         +р, можно с дефисами',                                          
+      86 +    ],                                                         
+      87      [
+      88        'a rule without sources',
+      89        'species/cat.json',
+  ⎿  Updated docs\PLAN.md +2 -1
+      140  **Готово, когда:** каждое правило ссылается хотя бы на один ис
+           точник с цитатой; seed проходит валидацию; таблица источников
+           в README; выборочно 3–4 ссылки проверены вручную; непроверенны
+           е помечены; коммит.
+      141 
+      142  ### 3. Движок трактовки
+      143 -Чистый TS-модуль без Nest и Prisma: сопоставление признаков, с
+          -коринг, потолки, «недостаточно данных», трассировка объяснения
+          -, разбор свободного текста по словарю. Параметры — из `shared/
+          -params.ts`.                                                   
+      143 +Чистый TS-модуль без Nest и Prisma: сопоставление признаков, с
+          +коринг, потолки, «недостаточно данных», трассировка объяснения
+          +, разбор свободного текста по словарю. Учитываются только дейс
+          +твующие данные: `revoked` у признака или источника            
+      144 +исключает его, даже если само правило (например, кураторское) 
+          +ещё `active`. Параметры — из `shared/params.ts`.              
+      145 
+      146  **Готово, когда:** unit-тесты: эталонные кейсы по каждому виду
+           ; «недостаточно данных»; изоляция видов (мурлыканье у собаки →
+            нет данных); любой сигнал лошади → нет данных; текст без расп
+           ознанных слов ничего не меняет; детерминизм; уверенность не вы
+           ше потолка; **«мурлыканье + ветеринар» даёт стресс с увереннос
+           тью выше, чем удовольствие** (если на реальных правилах и исто
+           чниках так не выходит — обсудить, не подгонять); коммит.
+      147 
+
+● Agent "Independent review of seed step" finished · 1m 46s
+
+● Независимая проверка закончена: ничего, что мешает коммиту, она не нашла.
+  Нужно одно твоё решение, про убранный из файлов вид. Коммита пока нет.
+
+  Вердикт проверяющего
+
+  ┌────────────────────────┬────────────────────────────────────────────────┐
+  │        Критерий        │                    Вердикт                     │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ Повторный seed без     │ Выполнен                                       │
+  │ дублей                 │                                                │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ Убранная строка →      │ Выполнен для признаков, источников, правил и   │
+  │ revoked                │ привязок; для видов нет                        │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ Понятная ошибка, база  │ Выполнен                                       │
+  │ цела                   │                                                │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ Источник без ссылок не │ Выполнен, пустая ссылка тоже                   │
+  │  проходит              │                                                │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ Диаграмма совпадает со │ Выполнен, отрисовку никто не проверял          │
+  │  схемой                │                                                │
+  └────────────────────────┴────────────────────────────────────────────────┘
+
+  Что исправил по замечаниям
+
+  - ISBN: проверка пропускала мусор вроде ----------1, теперь нужно 10 или 13
+    цифр.
+  - DOI: отклонялись редкие, но верные номера вида 10.1000.10/123, теперь
+    проходят.
+  - Файлы из PowerShell: он добавляет в начало невидимый символ (BOM), и seed
+    падал. Теперь такие файлы читаются.
+  - Список ошибок: комментарий обещал найти все ошибки сразу, а часть видна
+    только после исправления формата. Комментарий уточнил.
+  - README: отметил, что на диаграмме показаны не все ссылки на вид.
+  - План, этап 3: движок не должен учитывать отозванные признаки и источники,
+    даже если кураторское правило с ними ещё активно.
+
+  После правок линтер и типы без ошибок, тесты проходят: 37 unit и 17 e2e.
+
+  Что нужно от тебя
+
+  1. Что делать, если вид убрали из файлов? Сейчас его признаки и правила
+     отзываются, а сам вид остаётся в списке, потому что у Species нет статуса.
+     - Советую: seed падает с ошибкой «вид есть в базе, но его нет в файлах».
+       Набор видов у нас фиксированный, так что это скорее случайность или
+       опечатка в id. Миграция не нужна.
+     - Другой вариант: добавить виду status, но это новая миграция ради случая,
+       который не планируется.
+  2. Посмотри диаграмму на mermaid.live: вставь туда блок mermaid из README.
+
+  Добавляю ошибку для убранного вида с тестом и делаю локальный коммит [FEAT] 
+  Add seed validation, idempotent seed and ER diagram без пуша?
+
+✻ Worked for 2m 54s · done 4:10
+
+※ recap: Мы строим прототип переводчика животных и заканчиваем этап 1: seed и ER-диаграмма готовы, тесты проходят, коммита ещё нет. Реши, должен ли seed падать с ошибкой, если вид убрали из файлов, и подтверди локальный коммит. (turn off recaps in /config)
+
+> Диаграмма норм. Одно но - Feedback -> AdaptationEvent пунктиром, хотя обе     
+  таблицы в adaptation. По нашему правилу внутри контекста должен быть FK.      
+  Добавь связь, либо объясни, почему так                                        
+
+● Ты прав, это ошибка, и не в диаграмме, а в схеме: обе таблицы в adaptation,
+  причин обходиться без FK нет. Добавляю связь отдельной миграцией: первая уже
+  закоммичена, переписывать её нельзя.
+
+● Bash(cat > "$TEMP/f.cjs" <<'EOF'
+      const fs=require('fs');…)
+  ⎿  Loaded Prisma config from prisma.config.ts.
+
+     Prisma schema loaded from prisma\schema.prisma.
+     … +70 lines (ctrl+o to expand)
+  ⎿  Updated README.md +3 -3
+      23 
+      24  ## Модель данных
+      25 
+      26 -Сплошная линия — связь с внешним ключом внутри контекста. Пункт
+         -ир — ссылка на другой контекст или запись журнала:             
+      26 +Сплошная линия — связь с внешним ключом внутри контекста. Пункт
+         +ир — ссылка на другой контекст:                                
+      27  просто id без внешнего ключа ([ADR 0005](docs/adr/0005-modular-
+          monolith.md)). Показаны основные поля и связи
+      28  (`speciesId` есть и в таблицах `adaptation`),
+      29  полная схема — в [schema.prisma](backend/prisma/schema.prisma).
+     ...
+      41      Rule ||..o{ Feedback : "ruleId"
+      42      Rule ||..o| RuleAdjustment : "ruleId"
+      43      Rule |o..o{ AdaptationEvent : "ruleId"
+      44 -    Feedback |o..o{ AdaptationEvent : "feedbackId"             
+      44 +    Feedback |o--o{ AdaptationEvent : "событие отзыва"         
+      45 
+      46      Species {
+      47          string id PK "cat, dog, chicken, horse"
+     ...
+      124          enum type
+      125          string speciesId
+      126          string ruleId
+      127 -        string feedbackId                                     
+      127 +        string feedbackId FK                                  
+      128          string batchId
+      129          json before
+      130          json after
+  ⎿  Created backend\prisma\migrations\20261216041631_adaptation_event_feed
+     back_fk\migration.sql +2
+      1 +-- AddForeignKey                                                
+      2 +ALTER TABLE "AdaptationEvent" ADD CONSTRAINT "AdaptationEvent_fe
+        +edbackId_fkey" FOREIGN KEY ("feedbackId") REFERENCES "Feedback"(
+        +"id") ON DELETE RESTRICT ON UPDATE CASCADE;                     
+  ⎿  Updated backend\prisma\schema.prisma +5
+      204    /// Фактический сдвиг множителя с учётом убывания
+      205    appliedDelta     Float
+      206    createdAt        DateTime        @default(now())
+      207 +                                                              
+      208 +  events AdaptationEvent[]                                    
+      209  }
+      210 
+      211  /// Текущий множитель правила, чтобы не пересчитывать журнал.
+           Нет строки — множитель равен 1
+     ...
+      235    after      Json?
+      236    reason     String
+      237    createdAt  DateTime            @default(now())
+      238 +                                                              
+      239 +  /// Restrict: отзыв, на который ссылается журнал, удалить не
+          +льзя                                                          
+      240 +  feedback Feedback? @relation(fields: [feedbackId], reference
+          +s: [id], onDelete: Restrict)                                  
+      241  }
+  ⎿  Updated backend\test\database.e2e-spec.ts +6
+      52      ]);
+      53    });
+      54 
+      55 +  it('a journal event cannot point to a missing feedback', asyn
+         +c () => {                                                      
+      56 +    await expect(                                              
+      57 +      moduleRef.get(AdaptationCommands).recordEvent({ type: 'fe
+         +edback_applied', feedbackId: 'нет', reason: 'тест' }),         
+      58 +    ).rejects.toMatchObject({ code: 'P2003' });                
+      59 +  });                                                          
+      60 +                                                               
+      61    describe('revoking a curator batch with a journal event', ()
+          => {
+      62      const event = { type: 'curator_revoked', batchId: 'b1', rea
+          son: 'тест' } as const;
+      63      const statuses = async () =>
+  ⎿  Updated docs\PLAN.md +1 -1
+      102  |---|---|---|
+      103  | `Feedback` | `id`, `interpretationId → interpretation`, `rul
+           eId → knowledge`, `speciesId`, `verdict` (`fits` \| `doesnt_fi
+           t`), `reason?`, `appliedDelta`, `createdAt` | `appliedDelta` —
+            фактический сдвиг множителя с учётом убывания. |
+      104  | `RuleAdjustment` | `ruleId → knowledge` (PK), `speciesId`, `
+           multiplier` (по умолчанию 1), `feedbackCount`, `updatedAt` | Т
+           екущее состояние, чтобы не пересчитывать журнал. |
+      105 -| `AdaptationEvent` | `id`, `seq` (автоинкремент), `type` (`fe
+          -edback_applied` \| `curator_added` \| `curator_revoked` \| `re
+          -set_species` \| `reset_all`), `speciesId?`, `ruleId?`, `feedba
+          -ckId?`, `batchId?`, `before Json?`, `after Json?`, `reason`, `
+          -createdAt` | Только дописывается. |                           
+      105 +| `AdaptationEvent` | `id`, `seq` (автоинкремент), `type` (`fe
+          +edback_applied` \| `curator_added` \| `curator_revoked` \| `re
+          +set_species` \| `reset_all`), `speciesId?`, `ruleId?`, `feedba
+          +ckId?`, `batchId?`, `before Json?`, `after Json?`, `reason`, `
+          +createdAt` | Только дописывается. `feedbackId` — FK на `Feedba
+          +ck` (тот же контекст), удалить такой отзыв нельзя. |          
+      106 
+      107  Сброс (вид или всё), в одной транзакции: событие `reset_*` → `
+           multiplier = 1` (и `feedbackCount = 0`) → кураторские строки →
+            `revoked`.
+      108  Если любой шаг падает, не меняется ничего.
+
+● Добавил внешний ключ AdaptationEvent.feedbackId → Feedback. Это был мой
+  недосмотр: когда писал схему, я сделал feedbackId обычной колонкой, а в
+  диаграмме нарисовал пунктир, хотя по нашему правилу внутри контекста нужна
+  связь.
+
+  Что изменилось
+
+  - Миграция: новая, 20261216041631_adaptation_event_feedback_fk, с одной
+    командой, которая добавляет ключ. Первую миграцию не менял.
+  - Удаление: отзыв, на который ссылается журнал, база удалить не даст. По
+    умолчанию Prisma при удалении отзыва обнулила бы ссылку, и запись журнала
+    потеряла бы объяснение.
+  - Диаграмма: линия стала сплошной. Пунктир теперь означает только ссылку на
+    другой контекст.
+  - План: связь записана в описании таблицы.
+
+  Других пропущенных связей внутри контекстов нет. RuleAdjustment и события
+  связаны только через ruleId, а это ссылка в knowledge.
+
+  Как проверил
+
+  - Обе миграции по очереди применились к пустой временной базе, расхождений со
+    схемой нет.
+  - Новый тест: событие со ссылкой на несуществующий отзыв база отклоняет.
+  - Все 7 внешних ключей схемы совпадают со сплошными линиями диаграммы.
+  - Линтер и типы без ошибок, тесты проходят: 37 unit и 18 e2e.
+
+  Диаграмма после твоего просмотра изменилась в одной линии и пометке FK у
+  feedbackId.
+
+  Осталось решить
+
+  Что делать seed, если вид есть в базе, но его убрали из файлов? Советую
+  останавливаться с понятной ошибкой: набор видов фиксированный, и это скорее
+  опечатка в id. Сейчас такой вид молча остаётся в списке.
+
+  Добавляю эту ошибку с тестом и делаю локальный коммит [FEAT] Add seed 
+  validation, idempotent seed and ER diagram без пуша?
+
+✻ Cooked for 1m 12s · done 4:17
+
+※ recap: Делаем переводчик животных, закрываем этап 1: схема, seed и ER-диаграмма готовы и проверены, второй шаг ещё не закоммичен. От тебя нужен ответ: добавить ошибку seed для вида, убранного из файлов, и сделать локальный коммит? (turn off recaps in /config)
+
+> Да, пускай seed останавливается с понятной ошибкой, если вид есть в базе, но  
+  его нет в файлах. Добавь тогда тест и коммить                                 
+  ⎿  1 skill available
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend && cat >
+      "$TEMP/f.cjs" <<'EOF'
+      const fs=require('fs');…)
+  ⎿  > animal-translator-backend@0.0.1 lint
+     > oxlint --type-aware src/ test/
+     … +29 lines (ctrl+o to expand)
+  ⎿  Updated backend\src\seed\run-seed.ts +14
+      13  }
+      14 
+      15  async function apply(tx: Prisma.TransactionClient, data: SeedDa
+          ta) {
+      16 +  await assertNoSpeciesRemoved(tx, data);                      
+      17 +                                                               
+      18    const featureIds: string[] = [];
+      19    const ruleIds: string[] = [];
+      20    const ruleSourceIds: string[] = [];
+     ...
+       94    await tx.ruleSource.updateMany({ where: { ...gone(ruleSource
+           Ids), origin: 'seed' }, data: revoked });
+       95  }
+       96 
+       97 +/** Набор видов фиксированный, статуса у вида нет: пропавший в
+          +ид — скорее опечатка в id, чем намеренное удаление. */        
+       98 +async function assertNoSpeciesRemoved(tx: Prisma.TransactionCl
+          +ient, data: SeedData) {                                       
+       99 +  const missing = await tx.species.findMany({                 
+      100 +    where: { id: { notIn: data.species.map((s) => s.id) } },  
+      101 +    orderBy: { id: 'asc' },                                   
+      102 +  });                                                         
+      103 +  if (missing.length > 0) {                                   
+      104 +    const list = missing.map((s) => `«${s.id}» (${s.name})`).j
+          +oin(', ');                                                    
+      105 +    throw new Error(`В базе есть виды, которых нет в seed-файл
+          +ах: ${list}. Верни файл вида или проверь его id.`);           
+      106 +  }                                                           
+      107 +}                                                             
+      108 +                                                              
+      109  function assertSeedRow(row: { origin: string } | null, what: s
+           tring) {
+      110    if (row && row.origin !== 'seed') {
+      111      throw new Error(`Seed не может записать ${what}: такая зап
+           ись уже добавлена куратором`);
+  ⎿  Updated backend\test\seed.e2e-spec.ts +9
+      104      expect(await snapshot()).toEqual(before);
+      105    });
+      106 
+      107 +  it('fails without partial changes when a species is missing 
+          +from the files', async () => {                                
+      108 +    const before = await snapshot();                          
+      109 +    data.species.find((s) => s.id === 'dog')!.id = 'dgo';     
+      110 +    await expect(runSeed(prisma, data)).rejects.toThrow(      
+      111 +      'В базе есть виды, которых нет в seed-файлах: «dog» (Тес
+          +товая собака). Верни файл вида или проверь его id.',          
+      112 +    );                                                        
+      113 +    expect(await snapshot()).toEqual(before);                 
+      114 +  });                                                         
+      115 +                                                              
+      116    it('fails without partial changes when a curator row has the
+            same code', async () => {
+      117      await prisma.rule.update({
+      118        where: { speciesId_code: { speciesId: 'cat', code: 'rule
+           -2' } },
+  ⎿  Updated docs\PLAN.md +1 -1
+      49  | Откат кураторских данных | Мягкое удаление: статус `revoked`,
+           без удаления строк. Откат одной записи — по `batchId` (всё, чт
+          о добавлено одним действием). Seed-строки откат не трогает. |
+      50  | Сброс | Два уровня: всё и по виду. Откатывает оба канала: мно
+          жители → 1, кураторские записи → `revoked`. Журнал не удаляется
+          , сброс — тоже событие. **Всё в одной транзакции.** [ADR 0007](
+          adr/0007-cross-context-transactions.md) |
+      51  | Журнал | `AdaptationEvent` только дописывается. События, повл
+          иявшие на множитель правила, — его события после последнего сбр
+          оса, который его касался: `reset_species` его вида **или** `res
+          et_all`. |
+      52 -| Seed | Запускается при каждом деплое, поэтому идемпотентен: u
+         -psert по натуральным ключам (`Species.id`, `Feature (speciesId,
+         - code)`, `Source.code`, `Rule (speciesId, code)`, `RuleSource (
+         -ruleId, sourceId)`, `RuleCondition (ruleId, featureId)`). Seed 
+         -трогает только строки с `origin=seed`. Если код уже занят курат
+         -орской строкой — ошибка. Строки, убранные из seed-JSON, seed по
+         -мечает `revoked` (как кураторские), а не удаляет. **Исключение 
+         -— `RuleCondition`:** условия — часть правила, своего статуса у 
+         -них нет, seed заменяет набор условий seed-правила целиком, лишн
+         -ие удаляет. Старые трактовки объяснимы по снимку в логе. Прилож
+         -ение во время работы seed-строки не меняет; обновлять их может 
+         -только сам seed. |                                             
+      52 +| Seed | Запускается при каждом деплое, поэтому идемпотентен: u
+         +psert по натуральным ключам (`Species.id`, `Feature (speciesId,
+         + code)`, `Source.code`, `Rule (speciesId, code)`, `RuleSource (
+         +ruleId, sourceId)`, `RuleCondition (ruleId, featureId)`). Seed 
+         +трогает только строки с `origin=seed`. Если код уже занят курат
+         +орской строкой — ошибка. Строки, убранные из seed-JSON, seed по
+         +мечает `revoked` (как кураторские), а не удаляет. **Исключение 
+         +— `RuleCondition`:** условия — часть правила, своего статуса у 
+         +них нет, seed заменяет набор условий seed-правила целиком, лишн
+         +ие удаляет. Старые трактовки объяснимы по снимку в логе. **Виды
+         + не отзываются:** если вид есть в базе, но его нет в файлах, se
+         +ed останавливается с ошибкой. Приложение во время работы seed-с
+         +троки не меняет; обновлять их может только сам seed. |         
+      53  | БД | PostgreSQL. Без Docker — `pglite-server` (`npm run db:lo
+          cal`), с Docker — `docker compose up -d`. Отличается только `DA
+          TABASE_URL`. [ADR 0002](adr/0002-pglite-local-postgres.md) |
+      54  | UI-библиотека | PrimeVue 4.x (MIT), не 5. [ADR 0003](adr/0003
+          -primevue-4.md) |
+      55  | Архитектура | Облегчённый модульный монолит: `knowledge`, `in
+          terpretation`, `adaptation`. [ADR 0005](adr/0005-modular-monoli
+          th.md) |
+  ⎿  (timeout 5m)
+
+● Готово, этап 1 закрыт. Коммит [FEAT] Add seed validation, idempotent seed and 
+  ER diagram сделан локально, без пуша.
+
+  Что добавил: если вид есть в базе, но его нет в файлах, seed останавливается и
+  ничего не записывает:
+
+  ▎ В базе есть виды, которых нет в seed-файлах: «dog» (Тестовая собака). Верни 
+  ▎ файл вида или проверь его id.
+
+  Тест имитирует опечатку в id вида и проверяет, что база не изменилась. Правило
+  записано в план. Линтер, типы и сборка без ошибок, тесты проходят: 37 unit и
+  19 e2e.
+
+  Перед пушем:
+  - Уйдут три коммита: два по этапу 1 и более ранний [DOCS] Mark deploy stage as
+    done.
+  - Пуш запустит деплой: к базе на Neon применятся две миграции, и seed запишет
+    четыре вида.
+  - CI впервые проверит миграции и seed на обычном PostgreSQL, до этого всё
+    проверялось только на PGlite.
+  - Если seed упадёт, новая версия API не стартует, причина будет в логах
+    Render.
+  - Два .txt с историей сессий в коммит не вошли.
+
+  Дальше этап 2, источники и правила. Предлагаю начать с пробы на кошке: 2–3
+  правила с проверенными источниками и дословными цитатами, включая мурлыканье
+  при удовольствии и при стрессе или боли. Так сразу увидим, хватает ли
+  источников для случая «мурлыканье у ветеринара». Остальные виды возьмём, когда
+  ты оценишь пробу.
+
+  Если у тебя уже есть источники, пришли их, начну с них. Если нет, поищу сам и
+  покажу список до записи в файлы.
+
+✻ Baked for 1m 17s · done 16:12

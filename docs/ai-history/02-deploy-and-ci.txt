@@ -1,0 +1,1556 @@
+ ▐▛███▛█   Claude Code v2.1.347
+▝▜██████▀  Opus 5.5 · Claude Team
+ ▝▝   ▝▝   ~\Desktop\AnimalTranslator
+
+
+> Продолжаем проект. Прочитай файлы (Claude.md, docs/plan, docs/adr).           
+  Начать хочу с настройки деплоя и CI, как на моем другом проекте -             
+  /day-budget-backend. Там бэк на Render (Dockerfile, на старте prisma migrate  
+  deploy), база на Neon Free, фронт на Netlify, CI и keep-alive через GitHub    
+  Actions. Посмотри там Dockerfile и .github/workflows/ci.yml и keep-alive.yml. 
+  Файлы .env не открывай и не читай.                                            
+                                                                                
+  Что необходимо учесть:                                                        
+  - у нас монорепо, корень бэка backend/, фронта frontend/. Конфиг Netlify      
+  положи в репозиторий (netlify.toml), а не настраивай через интерфейс          
+  - keep-alive не должен будить базу. Наш /api/health делает SELECT 1, поэтому  
+  для пинга нужен отдельный легкий эндпоинт без базы                            
+  - Node 22 в CI и в Docker идет с npm 10, а у нас установка работает только на 
+  npm 11. Ставь npm 11 явно или бери Node 24, и проверь, что npm ci в образе    
+  проходит                                                                      
+  - seed еще нет, он будет на этапе 1. Сразу заложи его запуск при старте после 
+  миграций, чтобы потом только подключить                                       
+  - в проде фронт ходит в API по VITE_API_URL, CORS_ORIGIN на домен Netlify.    
+  Если CORS_ORIGIN в проде не задан, пусть бэк не стартует, а не открывается    
+  для всех                                                                      
+  - Render после сна просыпается около 50 секунд. Фронт должен показывать       
+  понятную загрузку, а не висеть или падать по таймауту.                        
+                                                                                
+  Аккаунты и секреты подключу самостоятельно. От тебя конфиги и короткая        
+  инструкция в docs/DEPLOY.md: что где нажать и какие переменные завести.       
+  Строки подключения и ключи в чат и в репозиторий не пиши!                     
+                                                                                
+  CI проверь локально, насколько получится. Деплой добавь этапом в PLAN.md.     
+  Потом покажи, что сделал. После моего апрува коммит                           
+
+  Listed 2 directories, ran 3 shell commands (ctrl+o to expand)
+
+● План и ADR прочитаны, конфиги бэкенда тоже; сейчас смотрю фронтенд, затем
+  перейду к написанию конфигов. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Всё нужное прочитал. Пишу конфиги: сначала бэкенд (пинг, CORS, seed-заглушка,
+  Dockerfile).
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend; mkdir -p src/seed
+      cat > src/shared/health/ping.controller.ts <<'EOF'…)
+  ⎿  Created backend\.dockerignore +7
+      1 +node_modules                                                    
+      2 +dist                                                            
+      3 +data                                                            
+      4 +.env                                                            
+      5 +src/generated                                                   
+      6 +# устаревший tsbuildinfo может заставить tsc пропустить сборку, 
+        +и dist окажется пустым                                          
+      7 +*.tsbuildinfo                                                   
+  ⎿  Created backend\Dockerfile +20
+       1 +# Образ для Render. При старте контейнера: миграции → seed → AP
+         +I (npm run start:prod).                                        
+       2 +# Node 24, потому что в нём npm 11: npm 10 из Node 22 не справл
+         +яется с lock-файлом бэкенда (README, «Известные ограничения»). 
+       3 +FROM node:24-alpine AS build                                   
+       4 +WORKDIR /app                                                   
+       5 +COPY package*.json prisma.config.ts ./                         
+       6 +COPY prisma ./prisma                                           
+       7 +RUN npm ci                                                     
+       8 +COPY . .                                                       
+       9 +RUN npm run build && npm prune --omit=dev                      
+      10 +                                                               
+      11 +FROM node:24-alpine                                            
+      12 +WORKDIR /app                                                   
+      13 +ENV NODE_ENV=production                                        
+      14 +COPY --from=build /app/node_modules ./node_modules             
+      15 +COPY --from=build /app/dist ./dist                             
+      16 +COPY --from=build /app/prisma ./prisma                         
+      17 +COPY --from=build /app/prisma.config.ts ./prisma.config.ts     
+      18 +COPY --from=build /app/package.json ./package.json             
+      19 +EXPOSE 3000                                                    
+      20 +CMD ["npm", "run", "start:prod"]                               
+  ⎿  Created backend\src\seed\seed.ts +4
+      1 +// Точка входа seed. В проде запускается при каждом старте конте
+        +йнера, после миграций и до API                                  
+      2 +// (npm run start:prod), поэтому должен быть идемпотентным. Если
+        + seed падает, API не стартует.                                  
+      3 +// Данные и upsert появятся на этапе 1 (docs/PLAN.md), пока seed
+        + ничего не делает.                                              
+      4 +console.log('Seed: данных пока нет, пропускаю.');               
+  ⎿  Created backend\src\shared\cors.spec.ts +26
+       1 +import { resolveCorsOrigin } from './cors.js';                 
+       2 +                                                               
+       3 +describe('resolveCorsOrigin', () => {                          
+       4 +  it('splits the list and trims spaces', () => {               
+       5 +    expect(resolveCorsOrigin({ CORS_ORIGIN: 'https://a.app, htt
+         +ps://b.app' })).toEqual([                                      
+       6 +      'https://a.app',                                         
+       7 +      'https://b.app',                                         
+       8 +    ]);                                                        
+       9 +  });                                                          
+      10 +                                                               
+      11 +  it('allows any origin outside production when not set', () =>
+         + {                                                             
+      12 +    expect(resolveCorsOrigin({})).toBe(true);                  
+      13 +    expect(resolveCorsOrigin({ CORS_ORIGIN: ' ' })).toBe(true);
+      14 +  });                                                          
+      15 +                                                               
+      16 +  it('throws in production when not set', () => {              
+      17 +    expect(() => resolveCorsOrigin({ NODE_ENV: 'production' }))
+         +.toThrow(/CORS_ORIGIN/);                                       
+      18 +    expect(() => resolveCorsOrigin({ NODE_ENV: 'production', CO
+         +RS_ORIGIN: '' })).toThrow(/CORS_ORIGIN/);                      
+      19 +  });                                                          
+      20 +                                                               
+      21 +  it('uses the list in production', () => {                    
+      22 +    expect(resolveCorsOrigin({ NODE_ENV: 'production', CORS_ORI
+         +GIN: 'https://a.app' })).toEqual([                             
+      23 +      'https://a.app',                                         
+      24 +    ]);                                                        
+      25 +  });                                                          
+      26 +});                                                            
+  ⎿  Created backend\src\shared\cors.ts +16
+       1 +/**                                                            
+       2 + * Разрешённые адреса фронта для CORS из CORS_ORIGIN (через зап
+         +ятую).                                                         
+       3 + * Без значения локально разрешены все, а в проде (NODE_ENV=pro
+         +duction) приложение не стартует:                               
+       4 + * лучше упасть при деплое, чем молча открыть API для любого са
+         +йта.                                                           
+       5 + */                                                            
+       6 +export function resolveCorsOrigin(env: NodeJS.ProcessEnv): stri
+         +ng[] | true {                                                  
+       7 +  const origins = (env.CORS_ORIGIN ?? '')                      
+       8 +    .split(',')                                                
+       9 +    .map((o) => o.trim())                                      
+      10 +    .filter(Boolean);                                          
+      11 +  if (origins.length > 0) return origins;                      
+      12 +  if (env.NODE_ENV === 'production') {                         
+      13 +    throw new Error('CORS_ORIGIN is not set. In production it m
+         +ust list the frontend origin(s).');                            
+      14 +  }                                                            
+      15 +  return true;                                                 
+      16 +}                                                              
+  ⎿  … +1 file changed
+     backend\src\shared\health\ping.controller.ts
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend; python - <<'EOF'
+      2>/dev/null || node -e "
+      const fs=require('fs');…)
+  ⎿  13:    "start:prod": "prisma migrate deploy && node dist/seed/seed.js
+     && node dist/main.js",
+     23:    "db:seed": "node dist/seed/seed.js"
+  ⎿  Updated backend\package.json +3 -2
+      10      "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\
+          "",
+      11      "start": "nest start",
+      12      "start:dev": "nest start --watch",
+      13 -    "start:prod": "prisma migrate deploy && node dist/main",   
+      13 +    "start:prod": "prisma migrate deploy && node dist/seed/seed
+         +.js && node dist/main.js",                                     
+      14      "lint": "oxlint --type-aware src/ test/",
+      15      "test": "vitest run",
+      16      "test:watch": "vitest",
+     ...
+      19      "db:migrate": "prisma migrate deploy",
+      20      "db:new-migration": "prisma migrate dev --create-only",
+      21      "db:generate": "prisma generate",
+      22 -    "postinstall": "prisma generate"                           
+      22 +    "postinstall": "prisma generate",                          
+      23 +    "db:seed": "node dist/seed/seed.js"                        
+      24    },
+      25    "dependencies": {
+      26      "@nestjs/common": "^12.0.1",
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend; node -e "
+      const fs=require('fs');…)
+  ⎿  diff --git a/backend/package.json b/backend/package.json
+     index 8ced32b..1f0ced5 100644
+     --- a/backend/package.json
+     … +17 lines (ctrl+o to expand)
+  ⎿  Updated backend\package.json +3 -3
+      10      "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\
+          "",
+      11      "start": "nest start",
+      12      "start:dev": "nest start --watch",
+      13 -    "start:prod": "prisma migrate deploy && node dist/seed/seed
+         -.js && node dist/main.js",                                     
+      13 +    "start:prod": "prisma migrate deploy && npm run db:seed && 
+         +node dist/main.js",                                            
+      14      "lint": "oxlint --type-aware src/ test/",
+      15      "test": "vitest run",
+      16      "test:watch": "vitest",
+      17      "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+      18      "db:local": "node -e \"require('fs').mkdirSync('data',{recu
+          rsive:true})\" && pglite-server --db=./data/pglite --port=5433 
+          --max-connections=10",
+      19      "db:migrate": "prisma migrate deploy",
+      20 +    "db:seed": "node dist/seed/seed.js",                       
+      21      "db:new-migration": "prisma migrate dev --create-only",
+      22      "db:generate": "prisma generate",
+      22 -    "postinstall": "prisma generate",                          
+      23 -    "db:seed": "node dist/seed/seed.js"                        
+      23 +    "postinstall": "prisma generate"                           
+      24    },
+      25    "dependencies": {
+      26      "@nestjs/common": "^12.0.1",
+
+● Теперь подключаю пинг и CORS в приложение, плюс e2e-тест на пинг.
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend; node -e "
+      const fs=require('fs');…)
+  ⎿  diff --git a/backend/src/app.module.ts b/backend/src/app.module.ts
+     index 129f308..3eb6821 100644
+     --- a/backend/src/app.module.ts
+     … +56 lines (ctrl+o to expand)
+  ⎿  Updated backend\src\app.module.ts +2 -1
+       3  import { InterpretationModule } from './interpretation/index.js
+          ';
+       4  import { KnowledgeModule } from './knowledge/index.js';
+       5  import { HealthController } from './shared/health/health.contro
+          ller.js';
+       6 +import { PingController } from './shared/health/ping.controller
+         +.js';                                                          
+       7  import { PrismaModule } from './shared/prisma/prisma.module.js'
+          ;
+       8 
+       9  @Module({
+      10    imports: [PrismaModule, KnowledgeModule, AdaptationModule, In
+          terpretationModule],
+      10 -  controllers: [HealthController],                             
+      11 +  controllers: [HealthController, PingController],             
+      12  })
+      13  export class AppModule {}
+  ⎿  Updated backend\src\setup-app.ts +2 -4
+      1  import { type INestApplication, StandardSchemaValidationPipe } f
+         rom '@nestjs/common';
+      2  import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+         ;
+      3 +import { resolveCorsOrigin } from './shared/cors.js';           
+      4 
+      5  /**
+      6   * Общая настройка приложения: её вызывают и main.ts, и e2e-тест
+         ы,
+     ...
+      10    app.setGlobalPrefix('api');
+      11    // Проверяет тело и параметры запросов по Zod-схемам из @Body
+          ({ schema }) и т.п.
+      12    app.useGlobalPipes(new StandardSchemaValidationPipe());
+      12 -  app.enableCors({                                             
+      13 -    // адрес(а) фронта через запятую; без значения разрешены вс
+         -е (удобно локально)                                            
+      14 -    origin: process.env.CORS_ORIGIN?.split(',').map((o) => o.tr
+         -im()) ?? true,                                                 
+      15 -  });                                                          
+      13 +  app.enableCors({ origin: resolveCorsOrigin(process.env) });  
+      14 
+      15    const config = new DocumentBuilder()
+      16      .setTitle('Animal Translator API')
+  ⎿  Updated backend\test\app.e2e-spec.ts +5
+      52      expect(res.body.db).toBe('unavailable');
+      53    });
+      54 
+      55 +  it('GET /api/ping answers without touching the database', asy
+         +nc () => {                                                     
+      56 +    await request(app.getHttpServer()).get('/api/ping').expect(
+         +200).expect({ status: 'ok' });                                 
+      57 +    expect(queryRaw).not.toHaveBeenCalled();                   
+      58 +  });                                                          
+      59 +                                                               
+      60    it('validates the body with Zod', async () => {
+      61      await request(app.getHttpServer()).post('/api/probe').send(
+          { species: '' }).expect(400);
+      62      await request(app.getHttpServer()).post('/api/probe').send(
+          { species: 'cat' }).expect(201);
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend; sed -i 's/^# Адрес
+      фронта (через запятую, если несколько). Пусто = разрешены все$/# Адрес
+      фронта (через за…)
+  ⎿  # Адрес фронта (через запятую, если несколько). Пусто = разрешены все,
+      но с NODE_ENV=production API не стартует
+     CORS_ORIGIN=http://localhost:5173
+  ⎿  Updated backend\.env.example +1 -1
+      5  DATABASE_URL=postgresql://postgres:postgres@localhost:5433/postg
+         res
+      6 
+      7  PORT=3000
+      8 -# Адрес фронта (через запятую, если несколько). Пусто = разрешен
+        -ы все                                                           
+      8 +# Адрес фронта (через запятую, если несколько). Пусто = разрешен
+        +ы все, но с NODE_ENV=production API не стартует                 
+      9  CORS_ORIGIN=http://localhost:5173
+
+● Теперь фронт: базовый адрес API, таймаут и подсказка про просыпающийся сервер.
+
+● Write(frontend\src\shared\api\http.ts)
+  ⎿  Added 36 lines, removed 4 lines
+      1 +import { ref } from 'vue';                                      
+      2 +                                                                
+      3  /** Ошибка запроса к API с HTTP-статусом (0, если сервер недосту
+         пен). */
+      4  export class ApiError extends Error {
+      5    readonly status: number;
+     ...
+      10    }
+      11  }
+      12 
+      13 +// В проде фронт (Netlify) и API (Render) на разных доменах: ад
+         +рес API задаёт VITE_API_URL при сборке.                        
+      14 +// Локально переменная не нужна: /api проксирует Vite (vite.con
+         +fig.ts).                                                       
+      15 +const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/
+         +\/+$/, '');                                                    
+      16 +                                                               
+      17 +// Бесплатный Render засыпает без запросов и просыпается около 
+         +50 секунд.                                                     
+      18 +// Если ответа нет дольше SLOW_MS, интерфейс показывает, что се
+         +рвер просыпается; после TIMEOUT_MS сдаёмся.                    
+      19 +const SLOW_MS = 3_000;                                         
+      20 +const TIMEOUT_MS = 90_000;                                     
+      21 +                                                               
+      22 +/** Сколько запросов сейчас ждут ответа дольше обычного. Больше
+         + нуля — показываем «сервер просыпается». */                    
+      23 +export const slowRequests = ref(0);                            
+      24 +                                                               
+      25 +const UNAVAILABLE = 'Сервер недоступен. Проверьте, что бэкенд з
+         +апущен.';                                                      
+      26 +                                                               
+      27  /** GET-запрос к API; ошибки сети и HTTP приводятся к ApiError 
+          с понятным текстом. */
+      28  export async function getJson<T>(path: string): Promise<T> {
+      29 +  let slow = false;                                            
+      30 +  const slowTimer = setTimeout(() => {                         
+      31 +    slow = true;                                               
+      32 +    slowRequests.value++;                                      
+      33 +  }, SLOW_MS);                                                 
+      34 +                                                               
+      35    let res: Response;
+      36    try {
+      15 -    res = await fetch(`/api${path}`);                          
+      16 -  } catch {                                                    
+      17 -    throw new ApiError('Сервер недоступен. Проверьте, что бэкен
+         -д запущен.', 0);                                               
+      37 +    res = await fetch(`${API_BASE}/api${path}`, { signal: Abort
+         +Signal.timeout(TIMEOUT_MS) });                                 
+      38 +  } catch (e) {                                                
+      39 +    if (e instanceof DOMException && e.name === 'TimeoutError')
+         + {                                                             
+      40 +      throw new ApiError(                                      
+      41 +        `Сервер не ответил за ${TIMEOUT_MS / 1000} секунд. Попр
+         +обуйте ещё раз чуть позже.`,                                   
+      42 +        0,                                                     
+      43 +      );                                                       
+      44 +    }                                                          
+      45 +    throw new ApiError(UNAVAILABLE, 0);                        
+      46 +  } finally {                                                  
+      47 +    clearTimeout(slowTimer);                                   
+      48 +    if (slow) slowRequests.value--;                            
+      49    }
+      50 +                                                               
+      51    // 502/504 отдаёт прокси (Vite или хостинг), когда бэкенд не 
+          запущен
+      52    if (res.status === 502 || res.status === 504) {
+      21 -    throw new ApiError('Сервер недоступен. Проверьте, что бэкен
+         -д запущен.', 0);                                               
+      53 +    throw new ApiError(UNAVAILABLE, 0);                        
+      54    }
+      55    if (!res.ok) {
+      56      throw new ApiError(`Сервер ответил ошибкой ${res.status}`,
+          res.status);
+
+● Update(frontend\src\App.vue)
+  ⎿  Added 1 line
+      3  import Message from 'primevue/message';
+      4  import ProgressSpinner from 'primevue/progressspinner';
+      5  import { onMounted } from 'vue';
+      6 +import { slowRequests } from './shared/api/http';               
+      7  import { useHealthStore } from './shared/health/health.store';
+      8 
+      9  // Каркас (этап 0): проверяем только связь фронт → API → база.
+
+● Update(frontend\src\App.vue)
+  ⎿  Added 5 lines
+      15    <main class="page">
+      16      <h1>Переводчик животных</h1>
+      17 
+      18 +    <Message v-if="slowRequests > 0" severity="info">          
+      19 +      Сервер просыпается: бесплатный хостинг засыпает без запро
+         +сов, запуск занимает до минуты.                                
+      20 +      Страница обновится сама.                                 
+      21 +    </Message>                                                 
+      22 +                                                               
+      23      <ProgressSpinner v-if="health.state === 'loading'" style="w
+          idth: 2rem; height: 2rem" />
+      24      <Message v-else-if="health.state === 'ok'" severity="succes
+          s">
+      25        API и база данных доступны.
+
+● Bash(cd ~/Desktop/AnimalTranslator; cat >
+      frontend/vite.config.ts <<'EOF'
+      import vue from '@vitejs/plugin-vue';…)
+  ⎿  Updated frontend\vite.config.ts +15 -7
+       1  import vue from '@vitejs/plugin-vue';
+       2  import { defineConfig } from 'vite';
+       3 
+       4 -export default defineConfig({                                  
+       5 -  plugins: [vue()],                                            
+       6 -  server: {                                                    
+       7 -    // В разработке /api проксируется на бэкенд: фронт и API на
+         - одном origin, CORS не мешает                                  
+       8 -    proxy: {                                                   
+       9 -      '/api': process.env.VITE_API_TARGET ?? 'http://localhost:
+         -3000',                                                         
+       4 +export default defineConfig(({ command }) => {                 
+       5 +  // На Netlify без адреса API фронт соберётся, но будет стучат
+         +ься в /api своего же домена и получать 404.                    
+       6 +  // Лучше уронить сборку с понятной ошибкой (Netlify выставляе
+         +т NETLIFY=true).                                               
+       7 +  if (command === 'build' && process.env.NETLIFY === 'true' && 
+         +!process.env.VITE_API_URL) {                                   
+       8 +    throw new Error('VITE_API_URL is not set: the frontend woul
+         +d not reach the API. See docs/DEPLOY.md.');                    
+       9 +  }                                                            
+      10 +                                                               
+      11 +  return {                                                     
+      12 +    plugins: [vue()],                                          
+      13 +    server: {                                                  
+      14 +      // В разработке /api проксируется на бэкенд: фронт и API 
+         +на одном origin, CORS не мешает                                
+      15 +      proxy: {                                                 
+      16 +        '/api': process.env.VITE_API_TARGET ?? 'http://localhos
+         +t:3000',                                                       
+      17 +      },                                                       
+      18      },
+      11 -  },                                                           
+      19 +  };                                                           
+      20  });
+  ⎿  Created netlify.toml +15
+       1 +# Фронт на Netlify. Сборка из папки frontend/, адрес API задаёт
+         +ся при сборке (VITE_API_URL).                                  
+       2 +# Инструкция: docs/DEPLOY.md.                                  
+       3 +                                                               
+       4 +[build]                                                        
+       5 +  base = "frontend"                                            
+       6 +  command = "npm run build"                                    
+       7 +  # относительно base                                          
+       8 +  publish = "dist"                                             
+       9 +                                                               
+      10 +[build.environment]                                            
+      11 +  # в Node 24 идёт npm 11 (на npm 10 установка ломается, см. RE
+         +ADME)                                                          
+      12 +  NODE_VERSION = "24"                                          
+      13 +  # Адрес API на Render, без /api в конце. Не секрет: он и так 
+         +виден в браузере.                                              
+      14 +  # Раскомментировать и подставить адрес сервиса после его созд
+         +ания на Render.                                                
+      15 +  # VITE_API_URL = "https://<сервис>.onrender.com"             
+
+● Теперь GitHub Actions: CI (бэк, фронт, Docker-образ) и keep-alive.
+
+● Bash(cd ~/Desktop/AnimalTranslator; mkdir -p .github/workflows;
+      cat > .github/workflows/ci.yml <<'EOF'
+      # Проверки на каждый Pull Request и на main: бэ…)
+  ⎿  Created .github\workflows\ci.yml +149
+        1 +# Проверки на каждый Pull Request и на main: бэкенд, фронт и D
+          +ocker-образ для Render.                                       
+        2 +# Node 24: в нём npm 11, на npm 10 установка бэкенда ломается 
+          +(README, «Известные ограничения»).                            
+        3 +name: CI                                                      
+        4 +                                                              
+        5 +on:                                                           
+        6 +  pull_request:                                               
+        7 +  push:                                                       
+        8 +    branches: [main]                                          
+        9 +                                                              
+       10 +concurrency:                                                  
+       11 +  group: ci-${{ github.ref }}                                 
+       12 +  cancel-in-progress: true                                    
+       13 +                                                              
+       14 +jobs:                                                         
+       15 +  backend:                                                    
+       16 +    runs-on: ubuntu-latest                                    
+       17 +    timeout-minutes: 15                                       
+       18 +    defaults:                                                 
+       19 +      run:                                                    
+       20 +        working-directory: backend                            
+       21 +                                                              
+       22 +    # Настоящий Postgres: на нём проверяем, что миграции приме
+          +няются и совпадают со schema.prisma                           
+       23 +    services:                                                 
+       24 +      postgres:                                               
+       25 +        image: postgres:17-alpine                             
+       26 +        env:                                                  
+       27 +          POSTGRES_USER: ci                                   
+       28 +          POSTGRES_PASSWORD: ci                               
+       29 +          POSTGRES_DB: animals                                
+       30 +        ports: ['5432:5432']                                  
+       31 +        options: >-                                           
+       32 +          --health-cmd "pg_isready -U ci"                     
+       33 +          --health-interval 5s                                
+       34 +          --health-timeout 5s                                 
+       35 +          --health-retries 10                                 
+       36 +                                                              
+       37 +    env:                                                      
+       38 +      DATABASE_URL: postgresql://ci:ci@localhost:5432/animals 
+       39 +                                                              
+       40 +    steps:                                                    
+     … +109 lines (ctrl+o to expand)
+  ⎿  Created .github\workflows\keep-alive.yml +24
+       1 +# Бесплатный Render усыпляет сервис после 15 минут без запросов
+         +, и первый запрос потом ждёт ~50 секунд.                       
+       2 +# Пингуем /api/ping каждые 10 минут. 750 бесплатных часов Rende
+         +r в месяц хватает на один сервис круглосуточно.                
+       3 +# /api/ping не ходит в базу (в отличие от /api/health), поэтому
+         + Neon продолжает засыпать и не тратит лимит.                   
+       4 +#                                                              
+       5 +# Адрес задаётся в Settings → Secrets and variables → Actions →
+         + Variables: API_PING_URL.                                      
+       6 +# Пока переменной нет, задача пропускается.                    
+       7 +#                                                              
+       8 +# Ограничения GitHub: расписание может запускаться с опозданием
+         + на несколько минут,                                           
+       9 +# а после 60 дней без коммитов в репозитории GitHub его отключа
+         +ет (включается кнопкой во вкладке Actions).                    
+      10 +name: Keep alive                                               
+      11 +                                                               
+      12 +on:                                                            
+      13 +  schedule:                                                    
+      14 +    - cron: '*/10 * * * *'                                     
+      15 +  workflow_dispatch:                                           
+      16 +                                                               
+      17 +jobs:                                                          
+      18 +  ping:                                                        
+      19 +    if: vars.API_PING_URL != ''                                
+      20 +    runs-on: ubuntu-latest                                     
+      21 +    timeout-minutes: 3                                         
+      22 +    steps:                                                     
+      23 +      - name: Ping API                                         
+      24 +        run: curl --fail --silent --show-error --max-time 90 --
+         +retry 2 "${{ vars.API_PING_URL }}"                             
+
+● Конфиги написаны. Запускаю проверки бэкенда локально.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Всё прошло, теперь проверю сборку образа без Docker: чистая копия бэкенда, npm
+  ci на npm 11, prune и старт. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Установка через npm ci на npm 11 прошла, prisma после prune остался. Сейчас
+  поднимаю временную PGlite на отдельном порту и запускаю старт как в
+  контейнере. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Прод-старт ведёт себя как задумано. Добиваю проверку миграций (migrate diff) и
+  останавливаю запущенный API.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Stop Task
+  ⎿  S="~/AppData/Local/Temp/claude/s/869529043718/scratchpa
+     d"; mkdir -p "$S/pgdata"; cd
+     ~/Desktop/AnimalTranslator/backend && npx pgli… ·
+     stopped
+● Фронт: линтер, сборка, сборка с VITE_API_URL и проверка, что на Netlify без
+  адреса сборка падает.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Проверяю синтаксис и схему workflow-файлов (разовый запуск валидатора через
+  npx, в проект не добавляется).
+
+  Did not run 1 call (ctrl+o to expand)
+  ⎿  $ cd ~/Desktop/AnimalTranslator && npx --yes @action-validator/cli .github/workflows/ci.yml && echo CI_OK; npx --yes @action-validator/cli .github/workflows/keep-alive.yml && echo KA_OK
+  ⎿  Blocked by auto mode
+     │ Auto mode: [Undermining Oversight]
+
+● Валидатор workflow-файлов не запустился, поэтому я его пропускаю: YAML
+  проверится при первом пуше. Сейчас пишу docs/DEPLOY.md и обновляю план. 
+  · summary
+
+● Write(docs\DEPLOY.md)
+  ⎿  Wrote 81 lines to docs\DEPLOY.md
+       1 # Деплой
+       2 
+       3 Бэкенд — Render (Docker), база — Neon (Free), фронт — Netlify, C
+         I и keep-alive — GitHub Actions.
+       4 Строки подключения и ключи в репозиторий не попадают: они заводя
+         тся только в интерфейсах сервисов.
+       5 
+       6 Что уже лежит в репозитории:
+       7 
+       8 | Файл | Что делает |
+     … +73 lines (ctrl+o to expand)
+
+● Обновляю PLAN.md: этап деплоя, решение в таблице, этап 8.
+
+● Bash(cd ~/Desktop/AnimalTranslator && node -e "
+      const fs=require('fs'); let p=fs.readFileSync('docs/PLAN.md','utf8');
+      const r=(a,b)=>{ if(!p.includes(…)
+  ⎿   backend/.env.example            |  2 +-
+      backend/package.json            |  3 ++-
+      backend/src/app.module.ts       |  3 ++-
+     … +8 lines (ctrl+o to expand)
+  ⎿  Updated docs\PLAN.md +10 -2
+      11  | Этап | Статус |
+      12  |---|---|
+      13  | 0. Каркас | Готов: `db74c7c`. Плюс пересборка lock-файла бэке
+          нда через npm 11 и ADR 0001–0005: `b90e372`, `46cbc21`. Схема и
+           ADR 0006–0007: `a90fb25` |
+      14 +| 0а. Деплой и CI | Конфиги готовы, ждут подключения аккаунтов 
+         +пользователем (инструкция — [DEPLOY.md](DEPLOY.md)) |          
+      15  | 1. Модель данных и границы контекстов | **Следующий, начат.**
+           Сделано (`6fefb2e`): код разложен по контекстам, пустые модули
+           с `index.ts`, правило oxlint на импорты включено на бэке и фро
+          нте и проверено. Осталось всё остальное из описания этапа: моде
+          ли, миграция, seed, `params`, архитектурный тест |
+      16  | 2–8 | Не начаты |
+      17 
+     ...
+      50  | Архитектура | Облегчённый модульный монолит: `knowledge`, `in
+          terpretation`, `adaptation`. [ADR 0005](adr/0005-modular-monoli
+          th.md) |
+      51  | Язык | Интерфейс, комментарии в коде, README — на русском. Ид
+          ентификаторы — на английском. |
+      52  | Коммиты | `[TAG] Imperative phrase in English`, теги `FEAT`,
+          `FIX`, `CHORE`, `DOCS`. |
+      52 -| Деплой | Только в самом конце, если останется время. |       
+      53 +| Деплой | Сразу, до этапа 1 (решение изменено 2026-12-15): Ren
+         +der (Docker, при старте миграции → seed → API), Neon Free, Netl
+         +ify (`netlify.toml` в репозитории), CI и keep-alive в GitHub Ac
+         +tions. Node 24 (npm 11) в CI и образе. Keep-alive и health chec
+         +k Render ходят в `/api/ping` без базы, чтобы Neon засыпал. Без 
+         +`CORS_ORIGIN` в проде API не стартует. [DEPLOY.md](DEPLOY.md) |
+      54 
+      55  ## Схема данных (согласована, ещё не реализована)
+      56 
+     ...
+       91  ### 0. Каркас — готов
+       92  Git, `CLAUDE.md`, `backend/AGENTS.md`, бэкенд (NestJS 12, Pris
+           ma 7, Zod, Vitest, Swagger), фронт (Vue 3, Vite, PrimeVue 4, P
+           inia), `docker-compose.yml`, `pglite-server`.
+       93 
+       94 +### 0а. Деплой и CI                                           
+       95 +Как в day-budget-backend, с поправками на монорепо. `backend/D
+          +ockerfile` (Node 24), `netlify.toml`, `.github/workflows/ci.ym
+          +l` (бэкенд, фронт, Docker-образ), `keep-alive.yml` (`/api/ping
+          +`), заглушка seed в `start:prod`, `VITE_API_URL` и экран «серв
+          +ер просыпается» на фронте, отказ стартовать без `CORS_ORIGIN` 
+          +в проде.                                                      
+       96 +                                                              
+       97 +**Готово, когда:** CI зелёный на GitHub; API на Render отвечае
+          +т на `/api/ping` и `/api/health`; фронт на Netlify показывает 
+          +«API и база данных доступны»; keep-alive проходит; коммит.    
+       98 +                                                              
+       99 +**Подключение seed на этапе 1:** заменить содержимое `backend/
+          +src/seed/seed.ts` (точка входа уже вызывается из `start:prod` 
+          +и в CI дважды).                                               
+      100 +                                                              
+      101  ### 1. Модель данных и границы контекстов
+      102  - Prisma-схема по разделу «Схема данных», первая миграция.
+      103  - Модули `knowledge`, `interpretation`, `adaptation` с публичн
+           ыми `index.ts`, сервисы `*Queries` / `*Commands` (пока минимал
+           ьные).
+     ...
+      141  **Готово, когда:** каждый пункт задания отмечен в чек-листе с
+           указанием, где он виден (экран или тест), коммит.
+      142 
+      143  ### 8. Сдача
+      136 -README (запуск, проверка, данные, логика уверенности, сигналы 
+          -адаптации, начальные параметры, правила изменения, ограничения
+          -, где хранится состояние и как сбросить), скриншоты. Историю A
+          -I пользователь прикладывает сам, сессии по порядку. Деплой — е
+          -сли останется время.                                          
+      144 +README (запуск, проверка, данные, логика уверенности, сигналы 
+          +адаптации, начальные параметры, правила изменения, ограничения
+          +, где хранится состояние и как сбросить), скриншоты. Историю A
+          +I пользователь прикладывает сам, сессии по порядку. Ссылки на 
+          +задеплоенные фронт и API в README.                            
+      145 
+      146  **Готово, когда:** чистый клон в новой папке запускается тольк
+           о по README, grep по репозиторию не находит ключей, email и ли
+           чных путей, коммит.
+      147 
+
+● Bash(sed -i 's|^решения — в \[docs/adr\](docs/adr/README.md).$|решения — в
+      [docs/adr](docs/adr/README.md), деплой (Render, Neon, Netlify) — в
+      [docs/DEPLOY.md](docs/D…)
+  ⎿  Прототип, который трактует сигналы животных по правилам и проверяемым
+     источникам. Без LLM.
+     Полное описание (запуск, проверка, данные, логика, адаптация) появится
+     … +20 lines (ctrl+o to expand)
+  ⎿  Updated README.md +1 -1
+      2 
+      3  Прототип, который трактует сигналы животных по правилам и провер
+         яемым источникам. Без LLM.
+      4  Полное описание (запуск, проверка, данные, логика, адаптация) по
+         явится к концу работы, план — в [docs/PLAN.md](docs/PLAN.md),
+      5 -решения — в [docs/adr](docs/adr/README.md).                     
+      5 +решения — в [docs/adr](docs/adr/README.md), деплой (Render, Neon
+        +, Netlify) — в [docs/DEPLOY.md](docs/DEPLOY.md).                
+      6 
+      7  ## Быстрый запуск
+      8 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Конфиги деплоя и CI готовы. Локально проверил всё, кроме самого Docker-образа
+  и workflow-файлов: Docker на машине нет, а валидатор workflow мне запускать не
+  дали. Коммита ещё нет, жду твоего апрува.
+
+  Что сделал
+
+  - Бэкенд на Render. backend/Dockerfile сделан по образцу day-budget, но на
+    node:24-alpine: в Node 24 идёт npm 11, ставить его отдельно не нужно.
+    start:prod теперь такой: миграции, потом seed, потом API. Если seed упадёт,
+    API не стартует. Пока seed — заглушка backend/src/seed/seed.ts, на этапе 1
+    нужно только заменить её содержимое.
+  - Лёгкий эндпоинт. Добавил GET /api/ping: он отвечает {"status":"ok"} и в базу
+    не ходит. В него ходят keep-alive и health check Render. /api/health
+    остался как был, с SELECT 1.
+  - CORS. Если NODE_ENV=production, а CORS_ORIGIN пустой, приложение падает на
+    старте с понятной ошибкой. Локально без переменной по-прежнему разрешены все
+    адреса. Проверка лежит в backend/src/shared/cors.ts, на неё есть
+    unit-тесты.
+  - Фронт. Адрес API берётся из VITE_API_URL, локально запросы, как и раньше,
+    идут через прокси Vite. Если ответа нет дольше 3 секунд, сверху появляется
+    сообщение «Сервер просыпается… до минуты». Через 90 секунд без ответа
+    показывается ошибка, и есть кнопка повторить. На Netlify сборка без
+    VITE_API_URL падает с понятной ошибкой, а не выкладывает фронт, который ни
+    до чего не достучится.
+  - netlify.toml лежит в корне репозитория: сборка из frontend/, Node 24. Строка
+    с VITE_API_URL закомментирована, адрес Render подставишь после создания
+    сервиса.
+  - ci.yml — три задачи. Бэкенд: линтер, типы, unit- и e2e-тесты, миграции на
+    настоящем Postgres, сверка миграций со схемой, сборка, seed два раза подряд.
+    Фронт: линтер и сборка. Docker: собирает тот же образ, что Render,
+    запускает его и проверяет /api/health и /api/ping. Отдельно проверяет, что
+    без CORS_ORIGIN контейнер не стартует. Этой задачи в day-budget нет: я
+    добавил её, потому что локально образ не проверить.
+  - keep-alive.yml пингует адрес из переменной репозитория API_PING_URL. Пока
+    переменной нет, задача пропускается, а не падает каждые 10 минут.
+  - Документы. docs/DEPLOY.md — порядок Neon → Render → Netlify → GitHub, что
+    где нажать и какие переменные завести. В PLAN.md добавил этап «0а. Деплой и
+    CI» и поправил решение «деплой в конце». В README добавил ссылку на
+    DEPLOY.md.
+
+  Как проверил
+
+  - Бэкенд: линтер, tsc, unit-тесты (4) и e2e (5, включая новый на /api/ping)
+    проходят, сборка тоже.
+  - Сборку образа повторил без Docker. Взял чистую копию бэкенда без .env,
+    node_modules и dist, выполнил npm ci на npm 11.21.3, сборку и npm prune 
+    --omit=dev. Потом запустил start:prod с NODE_ENV=production на временной
+    PGlite:
+    - без CORS_ORIGIN процесс завершился с кодом 1 и ошибкой про CORS_ORIGIN;
+    - с CORS_ORIGIN прошли миграции и seed, /api/ping и /api/health ответили ok;
+    - разрешённому адресу вернулся заголовок Access-Control-Allow-Origin, чужому
+      — нет.
+  - prisma migrate diff показал «No difference detected».
+  - Фронт: линтер и сборка проходят. Адрес из VITE_API_URL попадает в бандл. С
+    NETLIFY=true без адреса сборка падает с ожидаемой ошибкой.
+
+  Что не проверено
+
+  - Сам Docker-образ: Node 24 и Alpine. Его проверит задача docker в CI при
+    первом пуше. Та же версия Prisma на Alpine работает в day-budget, так что
+    проблем не жду.
+  - Синтаксис workflow-файлов: их тоже проверит первый пуш.
+  - Сообщение «сервер просыпается» в браузере не смотрел, проверены только типы
+    и сборка. Могу проверить с искусственно медленным сервером.
+  - Названия полей в интерфейсах Render, Neon и Netlify в DEPLOY.md писал по
+    памяти. Например, у Render надо убедиться, что путь к Dockerfile указывает
+    на backend/Dockerfile.
+
+  Предлагаю сообщение коммита [CHORE] Add deploy configs and CI. Файл истории
+  2026-12-15-…junior.txt в коммит не включаю.
+
+  Делать коммит всех перечисленных изменений с этим сообщением?
+
+✻ Worked for 11m 1s · done 21:47
+
+※ recap: Настраиваем деплой и CI (Render, Neon, Netlify, GitHub Actions). Конфиги, `docs/DEPLOY.md` и этап в плане готовы, локальные проверки зелёные. Жду твоего согласия на коммит `[CHORE] Add deploy configs and CI`. (turn off recaps in /config)
+
+> Да, коммить. Файл истории в корне не трогай, сам  уберу его. Сейчас пока      
+  займусь настройкой хостингов                                                  
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Закоммитил: 5989937 [CHORE] Add deploy configs and CI. Файл истории в корне я
+  не трогал, он остался неотслеживаемым. Пуша не было.
+
+  Пока настраиваешь хостинги, учти три вещи:
+  - Первый пуш в main запустит CI. Задача docker в нём впервые проверит образ на
+    Node 24 и Alpine. Синтаксис workflow-файлов тоже проверится только там,
+    поэтому лучше дождаться зелёного CI, прежде чем создавать сервис на Render.
+    Если что-то упадёт, пришли лог.
+  - У Render Health Check Path должен быть /api/ping, а не /api/health, иначе
+    база Neon не будет засыпать.
+  - После создания сервиса на Render нужно раскомментировать VITE_API_URL в
+    netlify.toml, подставить адрес сервиса и закоммитить. Без этого сборка на
+    Netlify специально падает.
+
+  Когда всё подключишь, отметим этап «0а» в PLAN.md готовым и перейдём к этапу
+  1.
+
+✻ Cogitated for 7s · done 21:51
+
+※ recap: Цель — задеплоить прототип на Render, Neon и Netlify с CI. Конфиги и инструкция закоммичены (5989937), сейчас ты настраиваешь хостинги по docs/DEPLOY.md. Следующий шаг: запушить в main и дождаться зелёного CI, потом создавать сервис на Render. (turn off recaps in /config)
+
+> Я переписал автора во всех коммитах (была рабочая почта), поэтому хэши        
+  поменялись. Обнови хэши в PLAN.md по git log                                  
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Соответствие однозначное по сообщениям коммитов. Проверю, не упоминаются ли
+  старые хэши где-то ещё, и заменю.
+
+● Bash(grep -rnE 'db74c7c|b90e372|46cbc21|a90fb25|6fefb2e|137eb3a|5989937'
+      --exclude-dir=node_modules --exclude-dir=.git --exclude='*.txt' . ; sed -i
+      -e 's/db74c7c/084…)
+  ⎿  ./docs/PLAN.md:13:| 0. Каркас | Готов: `db74c7c`. Плюс пересборка lock
+     -файла бэкенда через npm 11 и ADR 0001–0005: `b90e372`, `46cbc21`. Схе
+     ма и ADR 0006–0007: `a90fb25` |
+     … +9 lines (ctrl+o to expand)
+  ⎿  Updated docs\PLAN.md +3 -3
+      10 
+      11  | Этап | Статус |
+      12  |---|---|
+      13 -| 0. Каркас | Готов: `db74c7c`. Плюс пересборка lock-файла бэке
+         -нда через npm 11 и ADR 0001–0005: `b90e372`, `46cbc21`. Схема и
+         - ADR 0006–0007: `a90fb25` |                                    
+      13 +| 0. Каркас | Готов: `084d7c7`. Плюс пересборка lock-файла бэке
+         +нда через npm 11 и ADR 0001–0005: `173ff75`, `37b95e8`. Схема и
+         + ADR 0006–0007: `3972d3b` |                                    
+      14  | 0а. Деплой и CI | Конфиги готовы, ждут подключения аккаунтов
+          пользователем (инструкция — [DEPLOY.md](DEPLOY.md)) |
+      15 -| 1. Модель данных и границы контекстов | **Следующий, начат.**
+         - Сделано (`6fefb2e`): код разложен по контекстам, пустые модули
+         - с `index.ts`, правило oxlint на импорты включено на бэке и фро
+         -нте и проверено. Осталось всё остальное из описания этапа: моде
+         -ли, миграция, seed, `params`, архитектурный тест |             
+      15 +| 1. Модель данных и границы контекстов | **Следующий, начат.**
+         + Сделано (`90b8cd7`): код разложен по контекстам, пустые модули
+         + с `index.ts`, правило oxlint на импорты включено на бэке и фро
+         +нте и проверено. Осталось всё остальное из описания этапа: моде
+         +ли, миграция, seed, `params`, архитектурный тест |             
+      16  | 2–8 | Не начаты |
+      17 
+      18  Что уже есть в коде:
+     ...
+      102  - Prisma-схема по разделу «Схема данных», первая миграция.
+      103  - Модули `knowledge`, `interpretation`, `adaptation` с публичн
+           ыми `index.ts`, сервисы `*Queries` / `*Commands` (пока минимал
+           ьные).
+      104  - `backend/src/shared/params.ts` и `GET /api/params`.
+      105 -- ~~Правило oxlint `no-restricted-imports` на импорты между ко
+          -нтекстами~~ — сделано (`6fefb2e`).                            
+      105 +- ~~Правило oxlint `no-restricted-imports` на импорты между ко
+          +нтекстами~~ — сделано (`90b8cd7`).                            
+      106  - Архитектурный тест на обращения к чужим таблицам (пишется вм
+           есте с моделями), по [ADR 0005](adr/0005-modular-monolith.md):
+      107    карта «модель → контекст», вызов делегата чужой модели с люб
+           ым получателем, запрет сырого SQL в контекстах.
+      108  - Zod-схема seed-файлов и идемпотентный seed (upsert по натура
+           льным ключам).
+
+● Обновил хэши в docs/PLAN.md, пары старых и новых сверил по сообщениям коммитов
+  в git log:
+
+  ┌───────────────────────────────────┬─────────┬───────────────────┐
+  │              Коммит               │  Было   │       Стало       │
+  ├───────────────────────────────────┼─────────┼───────────────────┤
+  │ Set up monorepo skeleton          │ db74c7c │ 084d7c7           │
+  ├───────────────────────────────────┼─────────┼───────────────────┤
+  │ Rebuild backend lockfile…         │ b90e372 │ 173ff75           │
+  ├───────────────────────────────────┼─────────┼───────────────────┤
+  │ Clarify required Node.js version  │ 46cbc21 │ 37b95e8           │
+  ├───────────────────────────────────┼─────────┼───────────────────┤
+  │ Update plan with agreed schema…   │ a90fb25 │ 3972d3b           │
+  ├───────────────────────────────────┼─────────┼───────────────────┤
+  │ Split code into bounded contexts… │ 6fefb2e │ 90b8cd7 (2 места) │
+  └───────────────────────────────────┴─────────┴───────────────────┘
+
+  Других упоминаний старых хэшей в репозитории нет. Хэша коммита деплоя
+  (cb4f2bb) в плане нет: я записал этап «0а» без него. Предлагаю добавить его,
+  когда этап закроется после подключения хостингов.
+
+  Правка пока не закоммичена. Предлагаю сообщение [DOCS] Update commit hashes in
+  plan.
+
+  Сделать коммит правки docs/PLAN.md с этим сообщением?
+
+✻ Churned for 12s · done 21:55
+
+> Yes                                                                           
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Commit 15b53cb [DOCS] Update commit hashes in plan is in, with only
+  docs/PLAN.md changed. The history file in the root is still untracked and I
+  didn't touch it. Nothing has been pushed.
+
+  One thing to check: this commit has the Co-Authored-By: Claude … line, like
+  the previous ones. If your author rewrite was meant to remove that line too,
+  tell me and I'll stop adding it.
+
+✻ Worked for 6s · done 21:57
+
+> Оставайся на русском                                                          
+
+  Ran 1 shell command, wrote 1 memory (ctrl+o to expand)
+
+● Понял, дальше отвечаю только по-русски. Записал это в память, чтобы правило
+  действовало и в следующих сессиях.
+
+  Повторю прошлый ответ по-русски:
+  - Сделал коммит 15b53cb [DOCS] Update commit hashes in plan, в нём изменён
+    только docs/PLAN.md.
+  - Файл истории в корне по-прежнему не отслеживается в git, я его не трогал.
+  - Ничего не пушил.
+
+  Твои коммиты после переписывания автора остались без строки Co-Authored-By: 
+  Claude …, а мои два новых (cb4f2bb и 15b53cb) её содержат. Если хочешь, чтобы
+  её не было, перестану её добавлять.
+
+✻ Brewed for 8s · done 21:57
+
+※ recap: Мы настраиваем деплой и CI для «Переводчика животных»: конфиги и хэши в PLAN.md закоммичены, ты подключаешь хостинги. Следующий шаг: запушить в main и дождаться зелёного CI, прежде чем создавать сервис на Render. (turn off recaps in /config)
+
+> Убрал строку Co-Authored-By из всех коммитов, дальше ее не добавляй. Из-за    
+  этого хэши опять поменялись. Убери хэши из PLAN.md совсем и вместо них пиши   
+  названия коммитов, чтобы такое больше не ломалось                             
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(node -e "
+      const fs=require('fs'); let p=fs.readFileSync('docs/PLAN.md','utf8');
+      const r=(a,b)=>{ if(!p.includes(a)) throw new Error('miss: '+a);
+      p=p.replace(a,b…)  ⎿  84:| `RuleAdjustment` | `ruleId → knowledge` (PK), `speciesId`, `multi
+     plier` (по умолчанию 1), `feedbackCount`, `updatedAt` | Текущее состоя
+     ние, чтобы не пересчитывать журнал. |
+     … +46 lines (ctrl+o to expand)
+  ⎿  Updated docs\PLAN.md +4 -3
+      2 
+      3  Рабочий план тестового задания «Переводчик животных». Обновляетс
+         я при смене решений.
+      4  Каждый этап закрывается коммитом: этап без коммита не считается
+         готовым.
+      5 +Коммиты здесь называются по заголовку, без хэшей: хэши меняются 
+        +при переписывании истории.                                      
+      6 
+      7  Новая сессия начинает отсюда: раздел «Состояние» → «Открытые воп
+         росы» → следующий этап.
+      8  Обоснования крупных решений — в [docs/adr](adr/README.md).
+     ...
+      11 
+      12  | Этап | Статус |
+      13  |---|---|
+      13 -| 0. Каркас | Готов: `084d7c7`. Плюс пересборка lock-файла бэке
+         -нда через npm 11 и ADR 0001–0005: `173ff75`, `37b95e8`. Схема и
+         - ADR 0006–0007: `3972d3b` |                                    
+      14 +| 0. Каркас | Готов: «Set up monorepo skeleton». Плюс пересборк
+         +а lock-файла бэкенда через npm 11 и ADR 0001–0005: «Rebuild bac
+         +kend lockfile and record architecture decisions», «Clarify requ
+         +ired Node.js version». Схема и ADR 0006–0007: «Update plan with
+         + agreed schema and add ADRs 0006-0007» |                       
+      15  | 0а. Деплой и CI | Конфиги готовы, ждут подключения аккаунтов
+          пользователем (инструкция — [DEPLOY.md](DEPLOY.md)) |
+      15 -| 1. Модель данных и границы контекстов | **Следующий, начат.**
+         - Сделано (`90b8cd7`): код разложен по контекстам, пустые модули
+         - с `index.ts`, правило oxlint на импорты включено на бэке и фро
+         -нте и проверено. Осталось всё остальное из описания этапа: моде
+         -ли, миграция, seed, `params`, архитектурный тест |             
+      16 +| 1. Модель данных и границы контекстов | **Следующий, начат.**
+         + Сделано («Split code into bounded contexts and enforce import 
+         +boundaries»): код разложен по контекстам, пустые модули с `inde
+         +x.ts`, правило oxlint на импорты включено на бэке и фронте и пр
+         +оверено. Осталось всё остальное из описания этапа: модели, мигр
+         +ация, seed, `params`, архитектурный тест |                     
+      17  | 2–8 | Не начаты |
+      18 
+      19  Что уже есть в коде:
+     ...
+      103  - Prisma-схема по разделу «Схема данных», первая миграция.
+      104  - Модули `knowledge`, `interpretation`, `adaptation` с публичн
+           ыми `index.ts`, сервисы `*Queries` / `*Commands` (пока минимал
+           ьные).
+      105  - `backend/src/shared/params.ts` и `GET /api/params`.
+      105 -- ~~Правило oxlint `no-restricted-imports` на импорты между ко
+          -нтекстами~~ — сделано (`90b8cd7`).                            
+      106 +- ~~Правило oxlint `no-restricted-imports` на импорты между ко
+          +нтекстами~~ — сделано («Split code into bounded contexts and e
+          +nforce import boundaries»).                                   
+      107  - Архитектурный тест на обращения к чужим таблицам (пишется вм
+           есте с моделями), по [ADR 0005](adr/0005-modular-monolith.md):
+      108    карта «модель → контекст», вызов делегата чужой модели с люб
+           ым получателем, запрет сырого SQL в контекстах.
+      109  - Zod-схема seed-файлов и идемпотентный seed (upsert по натура
+           льным ключам).
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Убрал хэши из docs/PLAN.md, теперь там стоят заголовки коммитов. Изменились
+  три места: строки этапов 0 и 1 в таблице «Состояние» и пункт про oxlint в
+  описании этапа 1. Хэшей в плане больше нет.
+
+  Ещё добавил в начало плана правило: «Коммиты здесь называются по заголовку,
+  без хэшей: хэши меняются при переписывании истории». Так следующая сессия не
+  вернёт хэши. Это же правило и запрет на Co-Authored-By записал в память.
+  Строку Co-Authored-By в коммиты больше не добавляю.
+
+  Предлагаю сообщение коммита [DOCS] Reference commits by title in plan, без
+  строки атрибуции.
+
+  Сделать коммит правки docs/PLAN.md с этим сообщением?
+
+✻ Brewed for 18s · done 22:01
+
+> Да                                                                            
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Закоммитил: [DOCS] Reference commits by title in plan, без строки атрибуции.
+  Файл истории в корне остался нетронутым, ничего не пушил.
+
+  Дальше по плану подключение хостингов по docs/DEPLOY.md. Если на первом пуше
+  упадёт CI или деплой, пришли лог.
+
+✻ Worked for 4s · done 22:02
+
+> Основная ветка будет master, а не main. Переименуй ветку и поправь все        
+  упоминания main в ci.yml, DEPLOY.md и где еще найдешь. В DEPLOY.md отметь,    
+  что на Render и Netlify надо выбрать ветку master                             
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Ветка ещё не запушена, поэтому переименовываю только локальную; упоминания
+  нашлись в ci.yml и DEPLOY.md, а <main> в App.vue оставляю как HTML-тег. 
+  · summary
+
+● Bash(git branch -m main master && sed -i -e 's/на main: бэкенд/на master:
+      бэкенд/' -e 's/branches: \[main\]/branches: [master]/'
+      .github/workflows/ci.yml && node -e…)
+  ⎿  * master
+     diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+     index 79bfe3d..edd6605 100644
+     … +68 lines (ctrl+o to expand)
+  ⎿  Updated .github\workflows\ci.yml +2 -2
+       1 -# Проверки на каждый Pull Request и на main: бэкенд, фронт и Do
+         -cker-образ для Render.                                         
+       1 +# Проверки на каждый Pull Request и на master: бэкенд, фронт и 
+         +Docker-образ для Render.                                       
+       2  # Node 24: в нём npm 11, на npm 10 установка бэкенда ломается (
+          README, «Известные ограничения»).
+       3  name: CI
+       4 
+       5  on:
+       6    pull_request:
+       7    push:
+       8 -    branches: [main]                                           
+       8 +    branches: [master]                                         
+       9 
+      10  concurrency:
+      11    group: ci-${{ github.ref }}
+  ⎿  Updated docs\DEPLOY.md +9 -4
+      1  # Деплой
+      2 
+      3  Бэкенд — Render (Docker), база — Neon (Free), фронт — Netlify, C
+         I и keep-alive — GitHub Actions.
+      4 +Основная ветка — `master`: её выбираем для деплоя на Render и Ne
+        +tlify.                                                          
+      5  Строки подключения и ключи в репозиторий не попадают: они заводя
+         тся только в интерфейсах сервисов.
+      6 
+      7  Что уже лежит в репозитории:
+     ...
+      10  |---|---|
+      11  | `backend/Dockerfile` | Образ API на Node 24 (npm 11). При ста
+          рте: `prisma migrate deploy` → seed → API |
+      12  | `netlify.toml` | Сборка фронта из `frontend/`, Node 24, адрес
+           API (`VITE_API_URL`) |
+      12 -| `.github/workflows/ci.yml` | На PR и push в `main`: бэкенд (л
+         -инт, типы, тесты, миграции, сборка, seed), фронт (линт, сборка)
+         -, сборка и запуск Docker-образа |                              
+      13 +| `.github/workflows/ci.yml` | На PR и push в `master`: бэкенд 
+         +(линт, типы, тесты, миграции, сборка, seed), фронт (линт, сборк
+         +а), сборка и запуск Docker-образа |                            
+      14  | `.github/workflows/keep-alive.yml` | Каждые 10 минут пингует
+          `/api/ping`, чтобы Render не засыпал |
+      15 
+      16  Два эндпоинта проверки:
+     ...
+      33  ### 2. Render (API)
+      34  1. New → Web Service → подключить GitHub-репозиторий.
+      35  2. Настройки:
+      36 +   - Branch: `master`;                                         
+      37     - Root Directory: `backend`;
+      38     - Language: Docker. Dockerfile и контекст сборки — из `backe
+          nd/` (Render подставляет их от Root Directory, проверь,
+      39       что путь указывает на `backend/Dockerfile`);
+     ...
+      58  ### 3. Netlify (фронт)
+      59  1. В `netlify.toml` раскомментировать `VITE_API_URL` и подстави
+          ть `https://<сервис>.onrender.com` (без `/api`).
+      60     Это не секрет: адрес API всё равно виден в браузере. Закомми
+          тить.
+      59 -2. Add new project → Import an existing project → GitHub → репо
+         -зиторий. Project name: `<сайт>`.                               
+      61 +2. Add new project → Import an existing project → GitHub → репо
+         +зиторий. Project name: `<сайт>`,                               
+      62 +   Branch to deploy: `master`.                                 
+      63     Base directory, команду сборки и папку публикации Netlify во
+          зьмёт из `netlify.toml`, в интерфейсе их не трогать.
+      64  3. Deploy. Если `VITE_API_URL` не задан, сборка на Netlify пада
+          ет с понятной ошибкой (проверка в `vite.config.ts`).
+      65  4. Проверка: на `https://<сайт>.netlify.app` сообщение «API и б
+          аза данных доступны».
+     ...
+      68  это нормально.
+      69 
+      70  ### 4. GitHub (keep-alive)
+      68 -1. Settings → Secrets and variables → Actions → Variables → New
+         - repository variable:                                          
+      71 +1. Расписание GitHub запускает только на ветке по умолчанию: пр
+         +оверь, что в Settings → General → Default branch               
+      72 +   стоит `master` (при первом пуше в пустой репозиторий так и б
+         +удет).                                                         
+      73 +2. Settings → Secrets and variables → Actions → Variables → New
+         + repository variable:                                          
+      74     `API_PING_URL` = `https://<сервис>.onrender.com/api/ping`.
+      70 -2. Actions → Keep alive → Run workflow: запуск должен пройти зе
+         -лёным. Пока переменной нет, задача пропускается.               
+     … +4 lines (ctrl+o to expand)
+
+● Переименовал локальную ветку main в master и поправил все упоминания ветки. Их
+  нашлось только два файла:
+
+  - .github/workflows/ci.yml: CI запускается на push в master, комментарий
+    вверху файла тоже исправлен.
+  - docs/DEPLOY.md:
+    - в таблице файлов исправил main на master;
+    - в начале документа добавил строку, что основная ветка — master;
+    - в шагах Render и Netlify добавил выбор ветки master;
+    - в шаг GitHub добавил проверку, что ветка по умолчанию — master. Без этого
+      keep-alive не запустится: GitHub выполняет задачи по расписанию только на
+      ветке по умолчанию. Если первый пуш идёт в пустой репозиторий, так и
+      будет.
+
+  <main> в App.vue — это HTML-тег, его не трогал. В PLAN.md, README и CLAUDE.md
+  упоминаний ветки нет. На GitHub ещё нет ни одной ветки, поэтому
+  переименовывать что-то на удалённом репозитории не нужно: первый пуш будет git
+  push -u origin master.
+
+  Предлагаю сообщение коммита [CHORE] Use master as the main branch, без строки
+  атрибуции.
+
+  Сделать коммит правок ci.yml и DEPLOY.md с этим сообщением?
+
+✻ Cogitated for 21s · done 22:05
+
+> да                                                                            
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Закоммитил на ветке master: «[CHORE] Use master as the main branch», без
+  строки атрибуции. Файл истории в корне не трогал, ничего не пушил.
+
+  Первый пуш: git push -u origin master. Он запустит CI. Если что-то упадёт,
+  пришли лог.
+
+✻ Worked for 3s · done 22:05
+
+※ recap: Настраиваем деплой «Переводчика животных»: конфиги Render, Neon, Netlify и CI закоммичены, основная ветка теперь master. Следующий шаг за тобой: `git push -u origin master`, дождаться зелёного CI и подключить хостинги по `docs/DEPLOY.md`.
+
+> В логе Render npm предупреждает, что у @scarf/scarf есть postinstall, не      
+  покрытый allowScripts. Добавь его туда явно как запрещенный, чтобы не было    
+  предупреждения                                                                
+
+● Проверю на чистой копии с npm 11, какой формат ключа убирает предупреждение.
+  Начну с варианта без версии: он не сломается, когда scarf обновится.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Предупреждение пропало, ключ без версии работает. Переношу его в репозиторий.
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend && node -e "
+      const fs=require('fs');let
+      p=JSON.parse(fs.readFileSync('package.json','utf8'));p.allowScripts…)
+  ⎿  diff --git a/backend/package.json b/backend/package.json
+     index 1f0ced5..ddbcf57 100644
+     --- a/backend/package.json
+     … +13 lines (ctrl+o to expand)
+  ⎿  Updated backend\package.json +2 -1
+      57    },
+      58    "allowScripts": {
+      59      "prisma@7.10.1": true,
+      60 -    "@prisma/engines@7.10.1": true                             
+      60 +    "@prisma/engines@7.10.1": true,                            
+      61 +    "@scarf/scarf": false                                      
+      62    },
+      63    "scarfSettings": {
+      64      "enabled": false
+
+● Bash(cd ~/Desktop/AnimalTranslator && sed -i 's|^- Телеметрия
+      `@scarf/scarf` (зависимость `swagger-ui-dist`) отключена через
+      `scarfSettings` в `backen…)
+  ⎿  diff --git a/README.md b/README.md
+     index c5042f3..9d02f73 100644
+     --- a/README.md
+     … +15 lines (ctrl+o to expand)
+  ⎿  Updated README.md +2 -1
+      32    Это ошибка самого npm: npm 11 строит то же дерево без ошибок.
+           Установка по готовому lock (`npm ci`)
+      33    работает на обеих версиях.
+      34  - **Docker-режим** базы не проверялся на машине разработки (Doc
+          ker не установлен), проверен режим PGlite.
+      35 -- Телеметрия `@scarf/scarf` (зависимость `swagger-ui-dist`) отк
+         -лючена через `scarfSettings` в `backend/package.json`.         
+      35 +- Телеметрия `@scarf/scarf` (зависимость `swagger-ui-dist`) отк
+         +лючена через `scarfSettings` в `backend/package.json`,         
+      36 +  а её postinstall-скрипт явно запрещён в `allowScripts` (npm 1
+         +1 иначе предупреждает при установке).                          
+      37  - **Предупреждения EBADENGINE на Node 22 младше 22.22.3**: `@ne
+          stjs/schematics` и `@angular-devkit/*`
+      38    (генераторы кода Nest CLI, только для разработки) требуют Nod
+          e `^22.22.3 || ^24.15.0 || >=26`.
+      39    Установка, сборка и тесты на Node 22.14 проходят, это только
+          предупреждение.
+
+● Добавил "@scarf/scarf": false в allowScripts в backend/package.json. Ключ без
+  версии, поэтому запрет сохранится и после обновления scarf.
+
+  Проверил так: на чистой копии package.json, package-lock.json и prisma/
+  запустил npm ci на npm 11.21.3. Предупреждения install-scripts больше нет,
+  установка прошла. Без этой строки на той же версии npm предупреждение было,
+  его видно ещё на проверке образа в первом коммите. Lock-файл не изменился.
+
+  Ещё дописал в README, в пункт про телеметрию scarf, что её postinstall явно
+  запрещён в allowScripts.
+
+  Предлагаю сообщение коммита [CHORE] Deny scarf install script explicitly.
+
+  Сделать коммит правок backend/package.json и README.md с этим сообщением?
+
+✻ Worked for 1m 0s · done 22:27
+
+※ recap: Настраиваем деплой и CI для «Переводчика животных». Сейчас убираем предупреждение npm про scarf: запрет уже добавлен в `allowScripts` и проверен на npm 11. Осталось твоё «да» на коммит «[CHORE] Deny scarf install script explicitly».
+
+> Render поднялся, адрес https://animal-translator-api.onrender.com. Пробовал   
+  ping, health и docs, все отвечает, db ok. Netlify читаемо упал из-за          
+  VITE_API_URL. Сайт на netlify: https://animalsignalstranslator.netlify.app.   
+                                                                                
+  Впиши адрес Render в netlify.toml и закоммить.                                
+                                                                                
+  И еще момент - в render сначала не подхватилась Root Directory и он искал     
+  Dockerfile в корне. Правильные настройки: Root Directory backend, Dockerfile  
+  Path ./Dockerfile, Docker Build Context Directory точка. Опиши это в          
+  DEPLOY.md точнее.                                                             
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(node -e "
+      const fs=require('fs');…)
+  ⎿  diff --git a/docs/DEPLOY.md b/docs/DEPLOY.md
+     index 022cb43..dfd5497 100644
+     --- a/docs/DEPLOY.md
+     … +42 lines (ctrl+o to expand)
+  ⎿  Updated docs\DEPLOY.md +11 -4
+      34  1. New → Web Service → подключить GitHub-репозиторий.
+      35  2. Настройки:
+      36     - Branch: `master`;
+      37 +   - Language: Docker;                                         
+      38     - Root Directory: `backend`;
+      38 -   - Language: Docker. Dockerfile и контекст сборки — из `backe
+         -nd/` (Render подставляет их от Root Directory, проверь,        
+      39 -     что путь указывает на `backend/Dockerfile`);              
+      39 +   - Dockerfile Path: `./Dockerfile`;                          
+      40 +   - Docker Build Context Directory: `.`.                      
+      41 +                                                               
+      42 +   Оба пути считаются от Root Directory. После сохранения откро
+         +й Settings → Build & Deploy и проверь, что                     
+      43 +   Root Directory действительно `backend`: при создании сервиса
+         + Render может его не подхватить и искать                       
+      44 +   Dockerfile в корне репозитория (сборка падает с ошибкой про 
+         +отсутствующий Dockerfile).                                     
+      45 +                                                               
+      46 +   Остальное:                                                  
+      47     - Region: Frankfurt; Instance Type: Free;
+      48     - Advanced → Health Check Path: `/api/ping` (не `/api/health
+          `, см. выше);
+      49     - Auto-Deploy: «After CI Checks Pass», чтобы не выкатывать т
+          о, что не прошло CI;
+     ...
+      63     Swagger — `/api/docs`.
+      64 
+      65  ### 3. Netlify (фронт)
+      59 -1. В `netlify.toml` раскомментировать `VITE_API_URL` и подстави
+         -ть `https://<сервис>.onrender.com` (без `/api`).               
+      60 -   Это не секрет: адрес API всё равно виден в браузере. Закомми
+         -тить.                                                          
+      66 +1. В `netlify.toml` в `VITE_API_URL` — адрес сервиса Render без
+         + `/api` (сейчас `https://animal-translator-api.onrender.com`). 
+      67 +   Это не секрет: адрес API всё равно виден в браузере. Если ад
+         +рес сменится, поправить и закоммитить.                         
+      68  2. Add new project → Import an existing project → GitHub → репо
+          зиторий. Project name: `<сайт>`,
+      69     Branch to deploy: `master`.
+      70     Base directory, команду сборки и папку публикации Netlify во
+          зьмёт из `netlify.toml`, в интерфейсе их не трогать.
+  ⎿  Updated netlify.toml +1 -2
+      11    # в Node 24 идёт npm 11 (на npm 10 установка ломается, см. RE
+          ADME)
+      12    NODE_VERSION = "24"
+      13    # Адрес API на Render, без /api в конце. Не секрет: он и так 
+          виден в браузере.
+      14 -  # Раскомментировать и подставить адрес сервиса после его созд
+         -ания на Render.                                                
+      15 -  # VITE_API_URL = "https://<сервис>.onrender.com"             
+      14 +  VITE_API_URL = "https://animal-translator-api.onrender.com"  
+
+● Я уберу предположение о точной ошибке, так как вы сообщили только, что Render
+  искал Dockerfile в корне. Затем сделаю коммит лишь из netlify.toml и
+  DEPLOY.md, без правок про scarf. · summary
+
+● Bash(sed -i 's/   Dockerfile в корне репозитория (сборка падает с ошибкой про
+      отсутствующий Dockerfile)./   Dockerfile в корне репозитория./'
+      docs/DEPLOY.md && grep…)
+  ⎿  44:   Dockerfile в корне репозитория.
+     a082fc6 [CHORE] Set API URL for Netlify and clarify Render settings
+      M README.md
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated docs\DEPLOY.md +1 -1
+      41 
+      42     Оба пути считаются от Root Directory. После сохранения откро
+          й Settings → Build & Deploy и проверь, что
+      43     Root Directory действительно `backend`: при создании сервиса
+           Render может его не подхватить и искать
+      44 -   Dockerfile в корне репозитория (сборка падает с ошибкой про 
+         -отсутствующий Dockerfile).                                     
+      44 +   Dockerfile в корне репозитория.                             
+      45 
+      46     Остальное:
+      47     - Region: Frankfurt; Instance Type: Free;
+
+● Адрес Render вписал в netlify.toml и закоммитил вместе с правкой DEPLOY.md:
+  «[CHORE] Set API URL for Netlify and clarify Render settings». Ничего не
+  пушил.
+
+  Что изменилось
+  - В netlify.toml теперь стоит VITE_API_URL = 
+    "https://animal-translator-api.onrender.com".
+  - В DEPLOY.md в шаге Render перечислены точные настройки: Language Docker,
+    Root Directory backend, Dockerfile Path ./Dockerfile, Docker Build Context
+    Directory .. Отдельно написано, что оба пути считаются от Root Directory.
+    Добавил совет после создания сервиса открыть Settings → Build & Deploy и
+    проверить, что Root Directory сохранился: Render может его не подхватить и
+    искать Dockerfile в корне.
+  - В шаге Netlify вместо «раскомментировать» указан текущий адрес API.
+
+  Проверь на Render до пуша. В CORS_ORIGIN должно быть ровно
+  https://animalsignalstranslator.netlify.app, без / в конце. Иначе браузер
+  заблокирует запросы фронта, и на сайте будет «Сервер недоступен». После пуша
+  Netlify должен собраться, а на сайте должно появиться «API и база данных
+  доступны».
+
+  Правка про scarf всё ещё не закоммичена. Это "@scarf/scarf": false в
+  allowScripts в backend/package.json и строка в README. Ты на неё не ответил,
+  поэтому в этот коммит я её не включил. Предлагаю сообщение [CHORE] Deny scarf 
+  install script explicitly.
+
+  Закоммитить правки backend/package.json и README.md про scarf с этим
+  сообщением?
+
+✻ Worked for 23s · done 22:36
+> CORS на Render проверил - новый адрес netlify пропускает, старый нет. я       
+  опечатался в имени сайта и CORS был на старое имя, сейчас уже исправил.       
+  Про scarf - да, коммить                                                       
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Закоммитил «[CHORE] Deny scarf install script explicitly». Незакоммиченных
+  правок не осталось, кроме файла истории, который я не трогаю. Ничего не пушил.
+
+  Хорошо, что опечатку в CORS ты поймал до пуша фронта. Осталось:
+  - запушить master, чтобы Netlify собрался с новым VITE_API_URL;
+  - проверить, что на сайте появилось «API и база данных доступны»;
+  - завести переменную API_PING_URL для keep-alive и один раз запустить его
+    вручную.
+
+  Когда всё будет зелёным, отмечу этап «0а» в PLAN.md готовым и перейдём к этапу
+  1.
+
+✻ Baked for 5s · done 22:37
+
+※ recap: Настраиваем деплой переводчика животных: конфиги закоммичены, Render работает, CORS исправлен. Следующий шаг — запушить master, проверить сайт на Netlify и завести API_PING_URL для keep-alive.
+
+> Сделай минимальную прапвку в keep-alive.yml и закоммить                       
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Не понял, какую именно правку ты имеешь в виду, поэтому ничего не менял и не
+  коммитил. Сейчас в keep-alive.yml нет ничего явно сломанного. Вижу два
+  варианта.
+
+  1. Адрес по умолчанию, как в day-budget. Адрес Render теперь известен, и его
+  можно вписать прямо в workflow, а переменную оставить для переопределения:
+  jobs:
+    ping:
+      runs-on: ubuntu-latest
+      timeout-minutes: 3
+      steps:
+        - name: Ping API
+          run: curl --fail --silent --show-error --max-time 90 --retry 2 "${{ 
+  vars.API_PING_URL || 'https://animal-translator-api.onrender.com/api/ping' }}"
+  Строку if: vars.API_PING_URL != '' тогда надо убрать. Keep-alive заработает
+  сразу после пуша, заводить API_PING_URL будет не обязательно. Комментарий в
+  начале файла и шаг 4 в DEPLOY.md поправлю под это.
+
+  2. Что-то другое. Например, keep-alive упал или пропустился на GitHub. Тогда
+  пришли, что видно в Actions: текст ошибки или статус «skipped».
+
+  Если имелся в виду первый вариант, ответь «да», и я внесу правку и закоммичу
+  её с сообщением [CHORE] Ping deployed API by default in keep-alive.
+
+✻ Worked for 10s · done 22:52
+
+> Добавь какой-нибудь уточняющий комментарий. Гит не завел keep alive           
+
+● Значит, правка нужна, чтобы GitHub заново подхватил расписание: он
+  регистрирует cron, когда файл workflow меняется в ветке по умолчанию. Добавлю
+  комментарий именно об этом, он пригодится и в будущем.
+
+● Update(.github\workflows\keep-alive.yml)
+  ⎿  Added 2 lines
+       7  #
+       8  # Ограничения GitHub: расписание может запускаться с опозданием
+           на несколько минут,
+       9  # а после 60 дней без коммитов в репозитории GitHub его отключа
+          ет (включается кнопкой во вкладке Actions).
+      10 +# Расписание GitHub подхватывает только из ветки по умолчанию (
+         +master). Если запусков по cron нет,                            
+      11 +# хотя ручной запуск работает, помогает любой коммит в этот фай
+         +л: GitHub заново регистрирует расписание.                      
+      12  name: Keep alive
+      13 
+      14  on:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Сделал коммит «[CHORE] Clarify keep-alive schedule registration». В начало
+  keep-alive.yml добавил комментарий: GitHub подхватывает расписание только из
+  ветки по умолчанию (master). Если запусков по cron нет, а ручной запуск
+  работает, помогает коммит в этот файл, после него GitHub заново регистрирует
+  расписание. Ничего не пушил.
+
+  После пуша:
+  - Запусков по расписанию нет совсем. Проверь, что в Settings → General ветка
+    по умолчанию — master.
+  - Запуски есть, но со статусом skipped. Значит, не заведена переменная
+    API_PING_URL: Settings → Secrets and variables → Actions → Variables, не
+    Secrets.
+
+  Первый запуск по cron может прийти с опозданием, иногда больше чем на 10
+  минут.
+
+✻ Sautéed for 11s · done 22:52
+
+> Запушил, всё зелёное. Отметь этап 0а готовым                                  
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(node -e "
+      const fs=require('fs'); let p=fs.readFileSync('docs/PLAN.md','utf8');
+      const r=(a,b)=>{ if(!p.includes(a)) throw new Error('miss: '+a);
+      p=p.replace(a,b…)
+  ⎿   docs/PLAN.md | 6 +++---
+      1 file changed, 3 insertions(+), 3 deletions(-)
+  ⎿  Updated docs\PLAN.md +3 -3
+       7  Новая сессия начинает отсюда: раздел «Состояние» → «Открытые во
+          просы» → следующий этап.
+       8  Обоснования крупных решений — в [docs/adr](adr/README.md).
+       9 
+      10 -## Состояние (2026-12-15, конец сессии 1)                      
+      10 +## Состояние (2026-12-15, сессия 2)                            
+      11 
+      12  | Этап | Статус |
+      13  |---|---|
+      14  | 0. Каркас | Готов: «Set up monorepo skeleton». Плюс пересборк
+          а lock-файла бэкенда через npm 11 и ADR 0001–0005: «Rebuild bac
+          kend lockfile and record architecture decisions», «Clarify requ
+          ired Node.js version». Схема и ADR 0006–0007: «Update plan with
+           agreed schema and add ADRs 0006-0007» |
+      15 -| 0а. Деплой и CI | Конфиги готовы, ждут подключения аккаунтов 
+         -пользователем (инструкция — [DEPLOY.md](DEPLOY.md)) |          
+      15 +| 0а. Деплой и CI | Готов: «Add deploy configs and CI», доводка
+         + — «Use master as the main branch», «Set API URL for Netlify an
+         +d clarify Render settings», «Deny scarf install script explicit
+         +ly», «Clarify keep-alive schedule registration». CI, Render, Ne
+         +tlify и keep-alive зелёные. Фронт: https://animalsignalstransla
+         +tor.netlify.app, API: https://animal-translator-api.onrender.co
+         +m ([DEPLOY.md](DEPLOY.md)) |                                   
+      16  | 1. Модель данных и границы контекстов | **Следующий, начат.**
+           Сделано («Split code into bounded contexts and enforce import
+          boundaries»): код разложен по контекстам, пустые модули с `inde
+          x.ts`, правило oxlint на импорты включено на бэке и фронте и пр
+          оверено. Осталось всё остальное из описания этапа: модели, мигр
+          ация, seed, `params`, архитектурный тест |
+      17  | 2–8 | Не начаты |
+      18 
+     ...
+      92  ### 0. Каркас — готов
+      93  Git, `CLAUDE.md`, `backend/AGENTS.md`, бэкенд (NestJS 12, Prism
+          a 7, Zod, Vitest, Swagger), фронт (Vue 3, Vite, PrimeVue 4, Pin
+          ia), `docker-compose.yml`, `pglite-server`.
+      94 
+      95 -### 0а. Деплой и CI                                            
+      95 +### 0а. Деплой и CI — готов                                    
+      96  Как в day-budget-backend, с поправками на монорепо. `backend/Do
+          ckerfile` (Node 24), `netlify.toml`, `.github/workflows/ci.yml`
+           (бэкенд, фронт, Docker-образ), `keep-alive.yml` (`/api/ping`),
+           заглушка seed в `start:prod`, `VITE_API_URL` и экран «сервер п
+          росыпается» на фронте, отказ стартовать без `CORS_ORIGIN` в про
+          де.
+      97 
+      98  **Готово, когда:** CI зелёный на GitHub; API на Render отвечает
+           на `/api/ping` и `/api/health`; фронт на Netlify показывает «A
+          PI и база данных доступны»; keep-alive проходит; коммит.
+
+● Отметил этап 0а готовым в docs/PLAN.md:
+  - в таблице «Состояние» у этапа теперь стоит «Готов». Указаны коммиты этапа по
+    заголовкам и ссылки на фронт и API;
+  - в заголовке описания этапа добавил «— готов»;
+  - заголовок раздела «Состояние» сменил с «конец сессии 1» на «сессия 2».
+
+  Что CI, Render, Netlify и keep-alive зелёные, отмечено с твоих слов, сам я их
+  не проверял. Следующим в плане по-прежнему стоит этап 1.
+
+  Предлагаю сообщение коммита [DOCS] Mark deploy stage as done.
+
+  Закоммитить правку docs/PLAN.md с этим сообщением?
+
+✻ Baked for 14s · done 22:54
+
+> да, коммить                                                                   
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Закоммитил: «[DOCS] Mark deploy stage as done». Этап 0а закрыт. Не запушено,
+  файл истории в корне не трогал.
+
+  Следующий этап 1: модели Prisma, первая миграция, shared/params.ts и GET 
+  /api/params, архитектурный тест, Zod-схема seed-файлов и идемпотентный seed.
+  Запуск seed уже подключён: в проде он идёт при каждом старте, в CI дважды. На
+  этапе 1 останется только заменить содержимое backend/src/seed/seed.ts.
+
+✻ Churned for 7s · done 22:54

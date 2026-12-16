@@ -1,0 +1,2696 @@
+ ▐▛███▛█   Claude Code v2.1.348
+▝▜██████▀  Opus 5.5 · Claude Team
+ ▝▝   ▝▝   ~\Desktop\AnimalTranslator
+
+  ⎿  Referenced file frontend\src\features\interpretation\InterpretationView.vue
+  ⎿  Referenced file frontend\src\features\interpretation\FeedbackForm.vue
+  ⎿  Referenced file 
+     frontend\src\features\interpretation\ConfidenceBreakdown.vue
+  ⎿  Referenced file 
+     ..\..\AppData\Local\Temp\claude\s\669939843450\scratchpad\ref\trial.mjs
+  ⎿  Referenced file 
+     ..\..\AppData\Local\Temp\claude\s\669939843450\scratchpad\fix5.mjs
+  ⎿  Referenced file ..\..\.claude\projects\C--Users-user-Desktop-AnimalTrans
+     lator\fe162bf2-bbf1-484a-9420-d595884f9f89\tool-results\b6eo5yhjd.txt
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Трактовки содержат три вероятностных формулировки, а не одну; сейчас
+  переписываю все три по цитатам их источников. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator; grep -n '"label".*[Оо]близ'
+      backend/prisma/seed-data/species/dog.json; cat >
+      "$TEMP/claude/s/669939843450/scratchp…)
+  ⎿  120:      "label": "Облизывает нос или губы",
+     <style scoped>
+     summary {
+     … +62 lines (ctrl+o to expand)
+  ⎿  Updated backend\prisma\seed-data\species\cat.json +2 -2
+      202    "rules": [
+      203      {
+      204        "code": "purr-contentment",
+      205 -      "interpretation": "Кошке, скорее всего, хорошо: она дово
+          -льна и спокойна.",                                            
+      205 +      "interpretation": "Мурлыканье часто означает, что кошке 
+          +хорошо: она довольна и спокойна.",                            
+      206        "baseWeight": 0.6,
+      207        "conditions": [
+      208          {
+     ...
+      289      },
+      290      {
+      291        "code": "tail-up-friendly",
+      292 -      "interpretation": "Кошка подходит с дружелюбным настроем
+          - и, вероятно, хочет контакта.",                               
+      292 +      "interpretation": "Кошка подходит с дружелюбным настроем
+          +. Обычно после этого она трётся о человека.",                 
+      293        "baseWeight": 0.7,
+      294        "conditions": [
+      295          {
+  ⎿  Updated backend\prisma\seed-data\species\dog.json +1 -1
+      292      },
+      293      {
+      294        "code": "lick-appeasement",
+      295 -      "interpretation": "Вероятно, собака не настроена агресси
+          -вно и хочет избежать конфликта. Точная роль этого сигнала не у
+          -становлена.",                                                 
+      295 +      "interpretation": "Облизывание может быть знаком миролюб
+          +ия: собака не настроена агрессивно и хочет избежать конфликта.
+          + Точная роль этого сигнала не установлена.",                  
+      296        "baseWeight": 0.5,
+      297        "conditions": [
+      298          {
+  ⎿  Updated backend\src\adaptation\adaptation.controller.ts +1 -1
+       9  const RULE_ID = '5b0c9f0e-6f0f-4d0e-9a53-0d8f5f3a1c11';
+      10  const RULE = {
+      11    code: 'purr-contentment',
+      12 -  interpretation: 'Кошке, скорее всего, хорошо: она довольна и 
+         -спокойна.',                                                    
+      12 +  interpretation: 'Мурлыканье часто означает, что кошке хорошо:
+         + она довольна и спокойна.',                                    
+      13  };
+      14  const NO_SPECIES = 'Вида «fox» нет в базе';
+      15  const SPECIES_QUERY = { name: 'speciesId', required: false, exa
+          mple: 'cat', description: 'Без него — все виды' };
+  ⎿  Updated backend\src\adaptation\curator.controller.ts +1 -1
+      38            id: ruleId,
+      39            code: 'purr-contentment',
+      40            speciesId: 'cat',
+      41 -          interpretation: 'Кошке, скорее всего, хорошо: она дов
+         -ольна и спокойна.',                                            
+      41 +          interpretation: 'Мурлыканье часто означает, что кошке
+         + хорошо: она довольна и спокойна.',                            
+      42          },
+      43          source: { code: `cur-${BATCH_ID}`, doi: null, isbn: nul
+          l, ...source },
+      44          quote,
+  ⎿  Updated backend\src\interpretation\interpretation.examples.ts +1 -1
+      102      {
+      103        ruleId: '96e858eb-881a-46af-9b0d-0885e9e3be38',
+      104        ruleCode: 'purr-contentment',
+      105 -      interpretation: 'Кошке, скорее всего, хорошо: она доволь
+          -на и спокойна.',                                              
+      105 +      interpretation: 'Мурлыканье часто означает, что кошке хо
+          +рошо: она довольна и спокойна.',                              
+      106        confidence: 0.28,
+      107        grade: 'low',
+      108        evidenceLevel: 'B',
+  ⎿  … +6 files changed
+     backend\src\shared\params.ts
+     docs\PLAN.md
+     frontend\src\features\adaptation\ParamsPanel.vue
+     +3 more
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Bash(sleep 14; for i in $(seq 60); do curl -sf localhost:3001/api/health
+      >/dev/null && curl -sf localhost:5174 >/dev/null && break; sleep 1; done
+      cd "$TEMP/claude/s/…)
+  ⎿  [1440] problems: none
+     [375] problems: none
+     42
+     … +19 lines (ctrl+o to expand)
+  ⎿  Shell cwd was reset to ~\Desktop\AnimalTranslator
+  ⎿  26 files changed (binary, mode only, too large, or hidden by a rule or
+     hook)
+     docs\screenshots\02-result-1440.png
+     docs\screenshots\02-result-375.png
+     docs\screenshots\03-many-1440.png
+     +23 more
+
+  Read 2 files (ctrl+o to expand)
+
+● Тексты на месте, но число в карточках альтернатив сдвинулось от правого края.
+  Поправлю его, переснимаю и закоммичу. · summary
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Stop Task
+  ⎿  sleep 12; cd ~/Desktop/AnimalTranslator/backend; export
+     DATABASE_URL=postgresql://postgres:postgres@localhost:5434/postgres
+     PORT=3001 CORS_ORIGIN… · stopped
+
+● Stop Task
+  ⎿  cd ~/Desktop/AnimalTranslator/backend; exec node
+     node_modules/@electric-sql/pglite-socket/dist/scripts/server.js
+     --db="$(cygpath -m "$TEMP/claude… · stopped
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Bash(sleep 14; for i in $(seq 60); do curl -sf localhost:3001/api/health
+      >/dev/null && break; sleep 1; done
+      cd "$TEMP/claude/s/669939843450/scratchpad/pw"; node scen…)
+  ⎿  [1440] problems: none
+     [375] problems: none
+     42
+     … +2 lines (ctrl+o to expand)
+  ⎿  24 files changed (binary, mode only, too large, or hidden by a rule or
+     hook)
+     docs\screenshots\02-result-1440.png
+     docs\screenshots\02-result-375.png
+     docs\screenshots\03-many-1440.png
+     +21 more
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Stop Task
+  ⎿  cd ~/Desktop/AnimalTranslator/frontend; export
+     VITE_API_TARGET=http://localhost:3001; exec node
+     node_modules/vite/bin/vite.js preview --port 5174… · stopped
+
+● Stop Task
+  ⎿  sleep 12; cd ~/Desktop/AnimalTranslator/backend; export
+     DATABASE_URL=postgresql://postgres:postgres@localhost:5434/postgres
+     PORT=3001 CORS_ORIGIN… · stopped
+
+● Stop Task
+  ⎿  cd ~/Desktop/AnimalTranslator/backend; exec node
+     node_modules/@electric-sql/pglite-socket/dist/scripts/server.js
+     --db="$(cygpath -m "$TEMP/claude… · stopped
+
+● Обе правки сделаны и закоммичены: «Describe data support instead of likelihood
+  in labels and rule texts».
+
+  1. Подписи у числа
+
+  Теперь «хорошая опора на данные», «средняя опора на данные» и «слабая опора на
+  данные». Они стоят в шапке, в карточках альтернатив и в списке параметров.
+  Само число в расчёте по-прежнему называется «уверенность».
+
+  2. Тексты трактовок
+
+  Оценки вероятности были в трёх правилах:
+
+  ┌───────────────────────────────┬─────────────────────────────────────────┐
+  │             Было              │                  Стало                  │
+  ├───────────────────────────────┼─────────────────────────────────────────┤
+  │ Кошке, скорее всего, хорошо:  │ Мурлыканье часто означает, что кошке    │
+  │ она довольна и спокойна.      │ хорошо: она довольна и спокойна.        │
+  ├───────────────────────────────┼─────────────────────────────────────────┤
+  │ Кошка подходит с дружелюбным  │ Кошка подходит с дружелюбным настроем.  │
+  │ настроем и, вероятно, хочет   │ Обычно после этого она трётся о         │
+  │ контакта.                     │ человека.                               │
+  ├───────────────────────────────┼─────────────────────────────────────────┤
+  │ Вероятно, собака не настроена │ Облизывание может быть знаком           │
+  │  агрессивно и хочет избежать  │ миролюбия: собака не настроена          │
+  │ конфликта. …                  │ агрессивно и хочет избежать конфликта.  │
+  │                               │ …                                       │
+  └───────────────────────────────┴─────────────────────────────────────────┘
+
+  - У кошки с поднятым хвостом «хочет контакта» заменил на то, что прямо сказано
+    в источнике: обычно за таким подходом следует трение.
+  - Правило «без вероятностных слов» записал в план.
+
+  Проверка: тесты бэкенда проходят (91 и 47), сценарий «Как проверить» пройден
+  на 1440 и 375px, скриншоты обновлены.
+
+  Чтобы увидеть новые тексты у себя, выполните в backend/ npm run build, затем
+  npm run db:seed, и перезапустите API. Старые сохранённые ответы останутся с
+  прежними формулировками: это снимки.
+
+  Нужно ваше решение: слово «часто» про мурлыканье взято из вашего примера, но
+  источники не говорят, как часто это бывает. Точнее по цитатам было бы
+  «Мурлыканье может означать, что кошке хорошо». Заменить или оставить «часто»?
+
+✻ Sautéed for 4m 40s · done 20:19
+
+> Да, замени на может означать. С часто я ошибся, ты прав. Остальное апрув      
+
+● Меняю текст, затем ещё раз прогоняю тесты и сценарий, чтобы скриншоты совпали
+  с новой формулировкой.
+
+● Bash(cd ~/Desktop/AnimalTranslator; grep -rl "Мурлыканье часто
+      означает" backend/src backend/prisma/seed-data backend/test frontend/src
+      docs README.md…)
+  ⎿  backend/src/adaptation/adaptation.controller.ts:12:  interpretation: '
+     Мурлыканье может означать, что кошке хорошо: она �
+     backend/src/adaptation/curator.controller.ts:41:          interpretati
+     … +18 lines (ctrl+o to expand)
+  ⎿  Updated backend\prisma\seed-data\species\cat.json +1 -1
+      202    "rules": [
+      203      {
+      204        "code": "purr-contentment",
+      205 -      "interpretation": "Мурлыканье часто означает, что кошке 
+          -хорошо: она довольна и спокойна.",                            
+      205 +      "interpretation": "Мурлыканье может означать, что кошке 
+          +хорошо: она довольна и спокойна.",                            
+      206        "baseWeight": 0.6,
+      207        "conditions": [
+      208          {
+  ⎿  Updated backend\src\adaptation\adaptation.controller.ts +1 -1
+       9  const RULE_ID = '5b0c9f0e-6f0f-4d0e-9a53-0d8f5f3a1c11';
+      10  const RULE = {
+      11    code: 'purr-contentment',
+      12 -  interpretation: 'Мурлыканье часто означает, что кошке хорошо:
+         - она довольна и спокойна.',                                    
+      12 +  interpretation: 'Мурлыканье может означать, что кошке хорошо:
+         + она довольна и спокойна.',                                    
+      13  };
+      14  const NO_SPECIES = 'Вида «fox» нет в базе';
+      15  const SPECIES_QUERY = { name: 'speciesId', required: false, exa
+          mple: 'cat', description: 'Без него — все виды' };
+  ⎿  Updated backend\src\adaptation\curator.controller.ts +1 -1
+      38            id: ruleId,
+      39            code: 'purr-contentment',
+      40            speciesId: 'cat',
+      41 -          interpretation: 'Мурлыканье часто означает, что кошке
+         - хорошо: она довольна и спокойна.',                            
+      41 +          interpretation: 'Мурлыканье может означать, что кошке
+         + хорошо: она довольна и спокойна.',                            
+      42          },
+      43          source: { code: `cur-${BATCH_ID}`, doi: null, isbn: nul
+          l, ...source },
+      44          quote,
+  ⎿  Updated backend\src\interpretation\interpretation.examples.ts +1 -1
+      102      {
+      103        ruleId: '96e858eb-881a-46af-9b0d-0885e9e3be38',
+      104        ruleCode: 'purr-contentment',
+      105 -      interpretation: 'Мурлыканье часто означает, что кошке хо
+          -рошо: она довольна и спокойна.',                              
+      105 +      interpretation: 'Мурлыканье может означать, что кошке хо
+          +рошо: она довольна и спокойна.',                              
+      106        confidence: 0.28,
+      107        grade: 'low',
+      108        evidenceLevel: 'B',
+  ⎿  … +26 files changed
+     docs\screenshots\02-result-1440.png
+     docs\screenshots\02-result-375.png
+     docs\screenshots\03-many-1440.png
+     +23 more
+
+● Заменил: «Мурлыканье может означать, что кошке хорошо: она довольна и
+  спокойна». Изменение внесено в seed и примеры Swagger, скриншоты пересняты.
+
+  Тесты бэкенда проходят (91 и 47), сценарий «Как проверить» пройден на 1440 и
+  375px. Коммит: «Drop unsupported frequency claim from purring rule». Ничего не
+  запушено.
+
+  Чтобы увидеть текст у себя, выполните в backend/ npm run build и npm run 
+  db:seed, затем перезапустите API.
+
+  Этап 6 на этом закрыт. Следующий по плану – этап 7: пройти чек-лист задания и
+  для каждого пункта отметить, где он виден, на экране или в тесте. Начинать?
+
+✻ Cooked for 2m 1s · done 20:23
+
+> В ТЗ есть требование - "Покажите трактовку, альтернативы, уверенность и       
+  источники так, чтобы их было легко сравнить". Новый дизайн ок, но это         
+  требование ухудшил:                                                           
+  - основная и альтернативы показаны по-разному, у альтернатив причины и        
+  источники спрятаны, чтобы сравнить, надо раскрывать и листать                 
+  - уровень источников альтернатив не виден                                     
+  - при равной уверенности (0.48 и 0.48) одна трактовка - огромный заголовок,   
+  другая - мелкая карточка. Дизайн показывает разницу, которой в данных нет.    
+                                                                                
+  Предлагаю что - большой блок оставь, но сразу под ним таблица сравнения всех  
+  трактовок, включая основную, одна строка - одна трактовка, одинаковые         
+  колонки: трактовка, уверенность с полоской в одном масштабе, уровень          
+  источника и потолок, сколько признаков совпало, учтен ли контекст, отзывы.    
+  Основная строка выделена, подробности раскрываются по клику. На 375px строки  
+  превращаются в одинаковые карточки друг под другом.                           
+                                                                                
+  При ничьей в большом блоке явно напиши, что есть трактовка с такой же         
+  уверенностью, и назови ее, а не только в мелкой подписи внизу                 
+● Согласен с каждым пунктом: спрятав альтернативы, я выиграл длину и потерял
+  сравнение. Делаю так:
+
+  - Под шапкой сразу таблица всех трактовок, основная – первой, выделенной
+    строкой. Отдельный блок «Почему 0.48» убираю: подробности каждой строки,
+    включая основную, раскрываются одинаково.
+  - При ничьей в шапке крупно названа равная трактовка и сказано, почему порядок
+    такой.
+  - На 375px строки становятся одинаковыми карточками.
+
+  Раскрытые строки запомню в истории браузера, чтобы возврат из журнала не терял
+  место.
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend; cat >
+      "$TEMP/claude/s/669939843450/scratchpad/cmp.mjs" <<'E'
+      import fs from 'node:fs';…)
+  ⎿  > animal-translator-frontend@0.0.0 lint
+     > oxlint src/
+     … +11 lines (ctrl+o to expand)
+  ⎿  Updated frontend\src\features\interpretation\CandidateDetails.vue +4
+     -9
+       7  import FeedbackForm from './FeedbackForm.vue';
+       8  import type { Candidate, FeedbackResult } from './types';
+       9 
+      10 -const { heading = 'h3', ...props } = defineProps<{             
+      10 +const props = defineProps<{                                    
+      11    candidate: Candidate;
+      12    contextCount: number;
+      13    interpretationId: string;
+     ...
+      17    repeatError: string;
+      18    /** Отзыв, который уже оставили на эту трактовку */
+      19    feedback?: FeedbackResult;
+      20 -  /** Уровень заголовков внутри: у альтернативы h3 занят её наз
+         -ванием */                                                      
+      21 -  heading?: 'h3' | 'h4';                                       
+      20  }>();
+      21  defineEmits<{ repeat: [] }>();
+      22 
+     ...
+      43      <div class="columns">
+      44        <div class="column">
+      45          <section>
+      48 -          <component :is="heading" class="heading">Признаки</co
+         -mponent>                                                       
+      46 +          <h4>Признаки</h4>                                    
+      47            <ul class="features">
+      48              <li v-for="f in candidate.matched" :key="f.code">
+      49                <i class="pi pi-check" aria-hidden="true" /><span
+          >{{ f.label }}</span>
+     ...
+      62            :context-count="contextCount"
+      63            :species-id="speciesId"
+      64            :params="params"
+      67 -          :heading="heading"                                   
+      65          />
+      66        </div>
+      67        <div class="column">
+      68          <section>
+      72 -          <component :is="heading" class="heading">Источники</c
+         -omponent>                                                      
+      69 +          <h4>Источники</h4>                                   
+      70            <p v-if="firstSetsCeiling" class="small muted note">
+      71              Потолок {{ formatNumber(candidate.breakdown.ceiling
+          ) }} определил первый источник: его уровень самый высокий.
+      72            </p>
+     ...
+       97            :rule-id="candidate.ruleId"
+       98            :interpretation="candidate.interpretation"
+       99            :given="feedback"
+     … +13 lines (ctrl+o to expand)
+  ⎿  Deleted frontend\src\features\interpretation\CandidateRow.vue -114
+        1 -<script setup lang="ts">                                      
+        2 -import { formatConfidence } from '../../shared/format';       
+        3 -import type { Params } from '../adaptation';                  
+        4 -import CandidateDetails from './CandidateDetails.vue';        
+        5 -import ConfidenceScale from './ConfidenceScale.vue';          
+        6 -import { GRADES } from './grades';                            
+        7 -import type { Candidate, FeedbackResult } from './types';     
+        8 -                                                              
+        9 -/** Альтернатива в списке: строка для сравнения, подробности п
+          -о нажатию. */                                                 
+       10 -defineProps<{                                                 
+       11 -  candidate: Candidate;                                       
+       12 -  contextCount: number;                                       
+       13 -  interpretationId: string;                                   
+       14 -  speciesId: string;                                          
+       15 -  params: Params;                                             
+       16 -  repeating: boolean;                                         
+       17 -  repeatError: string;                                        
+       18 -  feedback?: FeedbackResult;                                  
+       19 -}>();                                                         
+       20 -defineEmits<{ repeat: [] }>();                                
+       21 -</script>                                                     
+       22 -                                                              
+       23 -<template>                                                    
+       24 -  <details class="panel">                                     
+       25 -    <summary>                                                 
+       26 -      <h3 class="name">{{ candidate.interpretation }}</h3>    
+       27 -      <strong class="num when-closed">{{ formatConfidence(cand
+          -idate.confidence) }}</strong>                                 
+       28 -      <span class="track when-closed"><span class="fill" :styl
+          -e="{ width: `${candidate.confidence * 100}%` }" /></span>     
+       29 -      <span class="small when-closed">{{ GRADES[candidate.grad
+          -e] }}</span>                                                  
+       30 -      <span class="small more when-closed">Почему так</span>  
+       31 -      <span class="small more when-open">Свернуть</span>      
+       32 -    </summary>                                                
+       33 -    <div class="body">                                        
+       34 -      <ConfidenceScale :candidate="candidate" :threshold="para
+          -ms.insufficientDataThreshold" />                              
+       35 -      <CandidateDetails                                       
+       36 -        :candidate="candidate"                                
+       37 -        :context-count="contextCount"                         
+       38 -        :interpretation-id="interpretationId"                 
+       39 -        :species-id="speciesId"                               
+       40 -        :params="params"                                      
+     … +74 lines (ctrl+o to expand)
+  ⎿  Created frontend\src\features\interpretation\ComparisonTable.vue +317
+        1 +<script setup lang="ts">                                      
+        2 +import { ref, useId, watch } from 'vue';                      
+        3 +import { formatConfidence, formatNumber, plural } from '../../
+          +shared/format';                                               
+        4 +import type { Params } from '../adaptation';                  
+        5 +import CandidateDetails from './CandidateDetails.vue';        
+        6 +import { GRADES } from './grades';                            
+        7 +import ScaleBar from './ScaleBar.vue';                        
+        8 +import type { Candidate, FeedbackResult } from './types';     
+        9 +                                                              
+       10 +/** Трактовки строками с одинаковыми колонками: их сравнивают,
+          + не раскрывая подробностей. */                                
+       11 +const props = defineProps<{                                   
+       12 +  candidates: Candidate[];                                    
+       13 +  /** Основная трактовка: её строка выделена */               
+       14 +  mainRuleId?: string;                                        
+       15 +  label: string;                                              
+       16 +  contextCount: number;                                       
+       17 +  interpretationId: string;                                   
+       18 +  speciesId: string;                                          
+       19 +  params: Params;                                             
+       20 +  feedback: FeedbackResult[];                                 
+       21 +  repeating: boolean;                                         
+       22 +  /** Правило, из отзыва на которое запустили повтор, и ошибка
+          + этого повтора */                                             
+       23 +  repeatedFrom: string | null;                                
+       24 +  repeatError: string;                                        
+       25 +}>();                                                         
+       26 +defineEmits<{ repeat: [ruleId: string] }>();                  
+       27 +                                                              
+       28 +const id = useId();                                           
+       29 +                                                              
+       30 +// Раскрытые строки хранятся в записи истории: после возврата 
+          +из журнала страница той же высоты и место не теряется         
+       31 +const STATE_KEY = `open-${props.label}`;                      
+       32 +const open = ref<string[]>(window.history.state?.[STATE_KEY] ?
+          +? []);                                                        
+       33 +watch(open, (ids) => window.history.replaceState({ ...window.h
+          +istory.state, [STATE_KEY]: [...ids] }, ''));                  
+       34 +                                                              
+       35 +function toggle(ruleId: string) {                             
+       36 +  open.value = open.value.includes(ruleId) ? open.value.filter
+          +((r) => r !== ruleId) : [...open.value, ruleId];              
+       37 +}                                                             
+       38 +                                                              
+       39 +function contextText({ unaccountedContext }: Candidate) {     
+       40 +  if (props.contextCount === 0) return 'не указан';           
+     … +277 lines (ctrl+o to expand)
+  ⎿  Updated frontend\src\features\interpretation\ConfidenceBreakdown.vue
+     +2 -4
+      11    contextCount: number;
+      12    speciesId: string;
+      13    params: Params;
+      14 -  heading: 'h3' | 'h4';                                        
+      14  }>();
+      15 
+      16  const breakdown = computed(() => props.candidate.breakdown);
+     ...
+      52 
+      53  <template>
+      54    <section>
+      56 -    <component :is="heading" class="heading">Из чего сложилась 
+         -уверенность</component>                                        
+      55 +    <h4>Из чего сложилась уверенность</h4>                     
+      56      <ul class="num">
+      57        <li>
+      58          <p class="line">
+     ...
+      118  </template>
+      119 
+      120  <style scoped>
+      122 -.heading {                                                    
+      123 -  font-size: 1rem;                                            
+      121 +h4 {                                                          
+      122    margin-bottom: 0.5rem;
+      123  }
+      124 
+  ⎿  Updated frontend\src\features\interpretation\ConfidenceScale.vue +3
+     -47
+      2  import { computed } from 'vue';
+      3  import { formatConfidence, formatNumber } from '../../shared/for
+         mat';
+      4  import { GRADES } from './grades';
+      5 +import ScaleBar from './ScaleBar.vue';                          
+      6  import type { Candidate } from './types';
+      7 
+      8  const props = defineProps<{ candidate: Candidate; threshold: num
+         ber }>();
+     ...
+      18        <span>{{ GRADES[candidate.grade] }}</span>
+      19      </p>
+      20 
+      20 -    <!-- Шкала от 0 до 1 у всех карточек одна: длины полос можн
+         -о сравнивать -->                                               
+      21 -    <div class="scale" aria-hidden="true">                     
+      22 -      <div class="track">                                      
+      23 -        <div class="beyond" :style="{ left: percent(breakdown.c
+         -eiling) }" />                                                  
+      24 -        <div class="fill" :style="{ width: percent(candidate.co
+         -nfidence) }" />                                                
+      25 -      </div>                                                   
+      26 -      <div class="mark" :style="{ left: percent(threshold) }" /
+         ->                                                              
+      27 -      <div class="mark ceiling" :style="{ left: percent(breakdo
+         -wn.ceiling) }" />                                              
+      28 -    </div>                                                     
+      21 +    <ScaleBar class="bar" :value="candidate.confidence" :thresh
+         +old="threshold" :ceiling="breakdown.ceiling" />                
+      22      <!-- Каждая подпись начинается или кончается под своей отме
+          ткой -->
+      23      <div class="legend small muted num">
+      24        <p :style="{ marginLeft: percent(threshold) }">порог {{ f
+          ormatNumber(threshold) }}: ниже ответа не даём</p>
+     ...
+       50    letter-spacing: -0.03em;
+       51  }
+       52 
+       60 -.scale {                                                      
+       61 -  position: relative;                                         
+       53 +.bar {                                                        
+       54    margin-block: 0.625rem 0.375rem;
+       55  }
+       56 
+       65 -.track {                                                      
+       66 -  position: relative;                                         
+       67 -  height: 0.875rem;                                           
+       68 -  overflow: hidden;                                           
+       69 -  border-radius: 999px;                                       
+       70 -  background: var(--track);                                   
+       71 -}                                                             
+       72 -                                                              
+     … +31 lines (ctrl+o to expand)
+  ⎿  … +4 files changed
+     frontend\src\features\interpretation\FeedbackForm.vue
+     frontend\src\features\interpretation\InterpretationView.vue
+     frontend\src\features\interpretation\ResultHero.vue
+     +1 more
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Собралось. Обновляю тест поведения под таблицу и смотрю на результат.
+
+  Read 2 files, ran 1 shell command · 2 failed (ctrl+o to expand)
+
+● Таблица выводится ровно так, как вы описали; строка «Сбой» в тесте – это
+  кнопка на всю ширину, и кликать буду по её координатам. Колонку «Контекст»
+  сейчас укорачиваю, потому что она переносится на три строки. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend; cat >
+      "$TEMP/claude/s/669939843450/scratchpad/cmp2.mjs" <<'E'
+      import fs from 'node:fs';const f='src/featu…)
+  ⎿  > oxlint src/
+
+     ✓ built in 421ms
+     … +37 lines (ctrl+o to expand)
+  ⎿  Shell cwd was reset to ~\Desktop\AnimalTranslator
+  ⎿  Updated frontend\src\features\interpretation\ComparisonTable.vue +11
+     -9
+      36    open.value = open.value.includes(ruleId) ? open.value.filter(
+          (r) => r !== ruleId) : [...open.value, ruleId];
+      37  }
+      38 
+      39 -function contextText({ unaccountedContext }: Candidate) {      
+      39 +const knownContext = (c: Candidate) => props.contextCount - c.u
+         +naccountedContext.length;                                      
+      40 +                                                               
+      41 +function contextText(c: Candidate) {                           
+      42    if (props.contextCount === 0) return 'не указан';
+      41 -  const known = props.contextCount - unaccountedContext.length;
+      42 -  if (known === props.contextCount) return 'учтён';            
+      43 -  return known === 0 ? 'не учтён' : `учтён частично: ${known} и
+         -з ${props.contextCount}`;                                      
+      43 +  if (knownContext(c) === props.contextCount) return 'да';     
+      44 +  return knownContext(c) === 0 ? 'нет' : 'частично';           
+      45  }
+      46 
+      47  const feedbackCount = (c: Candidate) => c.adaptationEvents.filt
+          er((e) => e.type === 'feedback_applied').length;
+     ...
+      55          <th role="columnheader" scope="col">Трактовка</th>
+      56          <th role="columnheader" scope="col">Уверенность</th>
+      57          <th role="columnheader" scope="col">Уровень источника</
+          th>
+      57 -        <th role="columnheader" scope="col">Признаки</th>      
+      58 -        <th role="columnheader" scope="col">Контекст</th>      
+      58 +        <th role="columnheader" scope="col">Совпало признаков</
+         +th>                                                            
+      59 +        <th role="columnheader" scope="col">Контекст учтён?</th
+         +>                                                              
+      60          <th role="columnheader" scope="col">Отзывы</th>
+      61        </tr>
+      62      </thead>
+     ...
+       93              <span class="small muted extra">{{ plural(c.source
+           s.length, ['источник', 'источника', 'источников']) }}</span>
+       94            </td>
+       95            <td role="cell">
+       95 -            <span class="small muted label" aria-hidden="true"
+          ->Признаки</span>                                              
+       96 -            совпало {{ c.matched.length }} из {{ c.matched.len
+          -gth + c.missingSupporting.length }}                           
+       96 +            <span class="small muted label" aria-hidden="true"
+          +>Совпало признаков</span>                                     
+       97 +            {{ c.matched.length }} из {{ c.matched.length + c.
+          +missingSupporting.length }}                                   
+       98            </td>
+       99            <td role="cell">
+       99 -            <span class="small muted label" aria-hidden="true"
+          ->Контекст</span>                                              
+      100 +            <span class="small muted label" aria-hidden="true"
+          +>Контекст учтён?</span>                                       
+      101              {{ contextText(c) }}
+      102 +            <span v-if="contextCount > 0" class="small muted e
+          +xtra">{{ knownContext(c) }} из {{ contextCount }}</span>      
+      103            </td>
+     … +2 lines (ctrl+o to expand)
+
+  Read 2 files (ctrl+o to expand)
+
+● Task "Run a clean test database" still running in background
+
+● Task "Prepare the clean database and run the API" still running in background
+
+● Task "Serve the built frontend" still running in background
+  ⎿  Skills restored (impeccable, project-quality-guard)
+
+● Таблица на 1440px читается, проверки прошли; на телефоне название трактовки в
+  карточке сдвинуто вправо, и я его поправлю, заодно проверю, как движок
+  определяет равенство, чтобы ничья на экране совпадала с ним. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend; python - <<'E'
+      2>/dev/null || node -e "const
+      fs=require('fs'),f='src/features/interpretation/ComparisonTa…)
+  ⎿  294:  .candidate > th,
+     295-  .candidate > td {
+     296-    padding: 0;
+     … +37 lines (ctrl+o to expand)
+  ⎿  Shell cwd was reset to ~\Desktop\AnimalTranslator
+  ⎿  Updated frontend\src\features\interpretation\ComparisonTable.vue +2 -1
+      291      margin-top: 0.75rem;
+      292    }
+      293 
+      294 -  .candidate > * {                                            
+      294 +  .candidate > th,                                            
+      295 +  .candidate > td {                                           
+      296      padding: 0;
+      297    }
+      298 
+
+● Движок сравнивает уверенность до тысячных, а на экране видны сотые, поэтому я
+  буду считать ничьей совпадение показанных значений и честно объясню причину
+  порядка. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend; cat >
+      "$TEMP/claude/s/669939843450/scratchpad/cmp3.mjs" <<'E'
+      import fs from 'node:fs';const f='src/featu…)
+  ⎿  ✓ built in 411ms
+     | БД | PostgreSQL. Без Docker — `pglite-server` (`npm run db:local`),
+     с Docker — `docker compose up -d`. Отличается только `DATABASE_URL`. [
+     … +165 lines (ctrl+o to expand)
+  ⎿  Shell cwd was reset to ~\Desktop\AnimalTranslator
+  ⎿  Updated frontend\src\features\interpretation\InterpretationView.vue
+     +10 -4
+      45    if (loaded) focusHeading();
+      46  });
+      47 
+      48 -/** Трактовки с той же уверенностью, что у основной. Данные не 
+         -дают выбрать между ними, и экран говорит об этом прямо. */     
+      48 +/**                                                            
+      49 + * Трактовки с той же уверенностью, что у основной. Сравниваем 
+         +показанные числа: если на экране 0.48 и 0.48,                  
+      50 + * разницу в тысячных тоже нужно объяснить.                    
+      51 + */                                                            
+      52  const tied = computed(() => {
+      53    const main = result.value?.interpretation;
+      51 -  return result.value?.alternatives.filter((c) => c.confidence 
+         -=== main?.confidence) ?? [];                                   
+      54 +  if (!main) return [];                                        
+      55 +  return result.value!.alternatives.filter((c) => formatConfide
+         +nce(c.confidence) === formatConfidence(main.confidence));      
+      56  });
+      53 -/** При равной уверенности порядок задаёт движок: выше правило 
+         -с большим числом обязательных признаков. */                    
+      57 +/** Почему основная стоит первой. Порядок задаёт движок: уверен
+         +ность, затем число обязательных признаков. */                  
+      58  const tieOrder = computed(() => {
+      59    const requiredCount = (c: Candidate) => c.matched.filter((f)
+          => f.role === 'required').length;
+      56 -  return requiredCount(result.value!.interpretation!) > require
+         -dCount(tied.value[0]!)                                         
+      60 +  const main = result.value!.interpretation!;                  
+      61 +  if (main.confidence > tied.value[0]!.confidence) return 'Разн
+         +ица между ними меньше 0.01.';                                  
+      62 +  return requiredCount(main) > requiredCount(tied.value[0]!)   
+      63      ? 'Первой стоит та, у которой совпало больше обязательных п
+          ризнаков.'
+      64      : 'Обязательных признаков совпало поровну, поэтому порядок
+          между ними условный.';
+      65  });
+
+● Равенство теперь сверяется по показанным числам; сценарий и проверку
+  доступности перевожу на таблицу, затем обновлю план. · summary
+
+  Read 2 files, ran 1 shell command (ctrl+o to expand)
+  ⎿  You've hit your 5-hour limit · resets 9pm (Asia/Yekaterinburg)
+
+∷ Usage limit reached · set to continue automatically at 9pm
+
+● 3 background shell command tasks didn't finish before the previous session
+  ended. Task ids: bqr9li32w, bv0fbxvsb, b9cal7w90.
+
+> продолжай                                                                     
+
+● Все проверки прошли, и отступ на телефоне исправлен. Далее обновлю план и
+  скриншоты, закоммичу и проверю, что мои серверы не запущены. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator;
+      S="$TEMP/claude/s/669939843450/scratchpad/pw"
+      cat > "$S/plan.mjs" <<'E'…)
+  ⎿  ✓ built in 1.28s
+     M  docs/PLAN.md
+     M  docs/screenshots/02-result-1440.png
+     … +54 lines (ctrl+o to expand)
+  ⎿  Updated docs\PLAN.md +2 -1
+      18  | 3. Движок трактовки | Готов: «Add interpretation engine». `ba
+          ckend/src/interpretation/engine` |
+      19  | 4. Адаптация | Готов: «Add feedback, curator sources and rese
+          t» |
+      20  | 5. API | Готов: «Add REST API with Swagger examples» |
+      21 -| 6. Фронтенд | Готов: «Add shared frontend layer and vue-route
+         -r», «Add adaptation and curator screens», «Add signal input and
+         - interpretation screens», правки после разбора экрана результат
+         -а — «Improve result screen after design critique», после технич
+         -еского аудита — «Fix accessibility issues found by audit», новы
+         -й дизайн — «Redesign signal and result screens» и «Redesign ada
+         -ptation and curator screens». Сценарий «Как проверить» пройден 
+         -в браузере на 1440px и 375px, скриншоты состояний — в [screensh
+         -ots](screenshots) |                                            
+      21 +| 6. Фронтенд | Готов: «Add shared frontend layer and vue-route
+         +r», «Add adaptation and curator screens», «Add signal input and
+         + interpretation screens», правки после разбора экрана результат
+         +а — «Improve result screen after design critique», после технич
+         +еского аудита — «Fix accessibility issues found by audit», новы
+         +й дизайн — «Redesign signal and result screens» и «Redesign ada
+         +ptation and curator screens», таблица сравнения — «Compare all 
+         +interpretations in one table». Сценарий «Как проверить» пройден
+         + в браузере на 1440px и 375px, скриншоты состояний — в [screens
+         +hots](screenshots) |                                           
+      22  | 7. Проверка целиком | **Следующий** |
+      23  | 8 | Не начат |
+      24 
+     ...
+      60  | БД | PostgreSQL. Без Docker — `pglite-server` (`npm run db:lo
+          cal`), с Docker — `docker compose up -d`. Отличается только `DA
+          TABASE_URL`. [ADR 0002](adr/0002-pglite-local-postgres.md) |
+      61  | UI-библиотека | PrimeVue 4.x (MIT), не 5. [ADR 0003](adr/0003
+          -primevue-4.md) |
+      62  | Маршруты фронта | `vue-router` (согласовано 2026-12-16): у ре
+          зультата есть своя ссылка, из карточки трактовки можно перейти
+          к событию в журнале. |
+      63 +| Сравнение трактовок | Под шапкой результата — одна таблица: в
+         +се трактовки, включая основную, с одинаковыми колонками; расчёт
+         + и источники раскрываются в строке. На узком экране строки стан
+         +овятся одинаковыми карточками. Если показанная уверенность совп
+         +ала, шапка называет равную трактовку и объясняет порядок. |    
+      64  | Архитектура | Облегчённый модульный монолит: `knowledge`, `in
+          terpretation`, `adaptation`. [ADR 0005](adr/0005-modular-monoli
+          th.md) |
+      65  | Язык | Интерфейс, комментарии в коде, README — на русском. Ид
+          ентификаторы — на английском. |
+      66  | Коммиты | `[TAG] Imperative phrase in English`, теги `FEAT`,
+          `FIX`, `CHORE`, `DOCS`. |
+  ⎿  … +26 files changed
+     docs\screenshots\02-result-1440.png
+     docs\screenshots\02-result-375.png
+     docs\screenshots\02-result-open-1440.png
+     +23 more
+  ⎿  (timeout 1m 40s)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Готово: сразу под большим блоком теперь таблица сравнения всех трактовок.
+  Коммит – «Compare all interpretations in one table», не запушен.
+
+  Таблица
+  - Одна строка – одна трактовка. Основная стоит первой и выделена цветом.
+  - Колонки те, что вы назвали: трактовка, уверенность с полоской, уровень
+    источника с потолком, совпавшие признаки, учтён ли контекст, отзывы.
+  - Все полоски идут от 0 до 1, на каждой отмечены порог и потолок.
+  - Расчёт, источники с цитатами и форма отзыва раскрываются по клику на строку.
+    Можно открыть несколько строк сразу. После возврата из журнала они остаются
+    открытыми.
+  - Отдельный блок «Почему 0.48» я убрал: у основной трактовки подробности
+    теперь раскрываются так же, как у остальных. Из-за этого её источники на
+    экране видны не сразу, а после одного клика.
+  - На 375px строки становятся карточками с одинаковым расположением полей.
+
+  Ничья
+  - В большом блоке вместо «основная трактовка» написано «одна из 2 равных
+    трактовок». Ниже крупно: «С такой же уверенностью, 0.48: Мурлыканье может
+    означать, что кошке хорошо…».
+  - Там же сказано, что данные не дают выбрать, и почему эта трактовка стоит
+    первой.
+  - Ничьей считается совпадение чисел на экране. Если они различаются только в
+    тысячных (0.484 и 0.481), блок тоже появится и напишет, что разница меньше
+    0.01.
+
+  Проверка: сценарий «Как проверить» пройден на 1440 и 375px. Автоматическая
+  проверка доступности экрана результата нарушений не нашла, в том числе при
+  тексте 200%. Бэкенд не менялся, его тесты не перезапускал. На настоящем
+  телефоне и с экранным диктором не проверял.
+
+  План и скриншоты обновлены. Таблицу видно на docs/screenshots/03-many-1440.png
+  и 03-many-375.png, раскрытую строку – на 02-result-open-1440.png.
+
+  Если таблица вас устраивает, начинать этап 7 – проверку по чек-листу задания?
+
+✻ Sautéed for 37s · done 21:11
+
+※ recap: Делаем прототип «Переводчик животных» по тестовому заданию. Фронтенд закончен, таблица сравнения трактовок и явная ничья добавлены и закоммичены. Дальше нужно ваше решение: устраивает ли таблица и начинать ли этап 7, проверку по чек-листу задания. (turn off recaps in /config)
+
+> Одно замечание - блоки "сигнал" "контекст" "текст" уехали в самый низ под     
+  таблицу. Как будто читать логичнее сверху вниз. Может подними над самым       
+  большим блоком?                                                               
+
+● Согласен: сначала что ввели, потом ответ. Есть риск на телефоне: три блока
+  друг под другом вытолкнут ответ за первый экран. Смотрю, как они устроены.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend; cat
+      src/shared/focusHeading.ts; S="$(cygpath -m
+      "$TEMP")/claude/s/669939843450/scratchpad"
+      cat > "$S/up.m…)
+  ⎿  import { nextTick } from 'vue';
+
+     /** Экран сменил содержимое: ставим фокус в его начало, иначе он остаё
+     … +8 lines (ctrl+o to expand)
+  ⎿  Updated frontend\src\features\interpretation\InterpretationView.vue +2
+     -2
+      121      </template>
+      122 
+      123      <template v-else>
+      124 +      <EnteredSignal :result="result" />                      
+      125 +                                                              
+      126        <NoInterpretation v-if="!result.interpretation" :result=
+           "result" @edit="editSignal">
+      127          <ChangeNote v-if="previousId" :result="result" :previo
+           us="data!.previous" />
+      128          <!-- Повтор поможет, только если что-то совпало: отзыв
+            или источник куратора могут поднять число -->
+     ...
+      173          />
+      174        </section>
+      175 
+      174 -      <EnteredSignal :result="result" />                      
+      175 -                                                              
+      176        <section v-if="result.belowThreshold.length > 0" class="
+           stack">
+      177          <h2>Совпало, но слишком слабо</h2>
+      178          <p class="prose muted">
+  ⎿  Updated frontend\src\features\interpretation\EnteredSignal.vue +26
+       89      grid-column: 1 / -1;
+       90    }
+       91  }
+       92 +                                                              
+       93 +/* На телефоне плашки стоят над ответом, поэтому сжаты: назван
+          +ие слева, значения справа */                                  
+       94 +@media (max-width: 36rem) {                                   
+       95 +  .entered {                                                  
+       96 +    gap: 0.375rem;                                            
+       97 +  }                                                           
+       98 +                                                              
+       99 +  .tile {                                                     
+      100 +    display: grid;                                            
+      101 +    grid-template-columns: 5rem minmax(0, 1fr);               
+      102 +    column-gap: 0.5rem;                                       
+      103 +    padding: 0.5rem 1rem;                                     
+      104 +    border-radius: 1rem;                                      
+      105 +    font-size: 0.875rem;                                      
+      106 +  }                                                           
+      107 +                                                              
+      108 +  h2 {                                                        
+      109 +    margin: 0;                                                
+      110 +    font-size: inherit;                                       
+      111 +    line-height: inherit;                                     
+      112 +  }                                                           
+      113 +                                                              
+      114 +  .tile > :not(h2) {                                          
+      115 +    grid-column: 2;                                           
+      116 +  }                                                           
+      117 +}                                                             
+      118  </style>
+  Read 3 files, ran 4 shell commands (ctrl+o to expand)
+
+● На телефоне ответ и число помещаются на первом экране, даже в самом длинном
+  случае с ничьей и конфликтом, где число уходит ниже. Теперь запущу полные
+  проверки и закоммичу. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+> Слушай, стоп. Давай все таки под основной блок положим                        
+
+● Понял, ставлю их сразу под основной блок перед таблицей, а прогон сначала
+  останавливаю, чтобы он не закоммитил старый вариант. · summary
+
+● Stop Task
+  ⎿  cd "$TEMP/claude/s/669939843450/scratchpad/pw"; node cmp.mjs | grep -E
+     "FAIL|bad"; node axe2.mjs | grep -E "\[|over"; node over3.mjs | tail
+     -4; node scenario2.m… · stopped
+
+● Bash(cd ~/Desktop/AnimalTranslator; git log --oneline -1; git
+      status --short | grep -v txt; S="$(cygpath -m
+      "$TEMP")/claude/s/669939843450/scratchpad"…)
+  ⎿  bd81cc9 [FEAT] Compare all interpretations in one table
+      M frontend/src/features/interpretation/EnteredSignal.vue
+      M frontend/src/features/interpretation/InterpretationView.vue
+     … +66 lines (ctrl+o to expand)
+  ⎿  Shell cwd was reset to ~\Desktop\AnimalTranslator
+  ⎿  Updated frontend\src\features\interpretation\InterpretationView.vue +2
+     -2
+      121      </template>
+      122 
+      123      <template v-else>
+      124 -      <EnteredSignal :result="result" />                      
+      125 -                                                              
+      124        <NoInterpretation v-if="!result.interpretation" :result=
+           "result" @edit="editSignal">
+      125          <ChangeNote v-if="previousId" :result="result" :previo
+           us="data!.previous" />
+      126          <!-- Повтор поможет, только если что-то совпало: отзыв
+            или источник куратора могут поднять число -->
+     ...
+      154          @retry="repeat()"
+      155        />
+      156 
+      157 +      <EnteredSignal :result="result" />                      
+      158 +                                                              
+      159        <section v-if="result.interpretation" class="stack">
+      160          <h2>Сравнение трактовок</h2>
+      161          <p v-if="result.alternatives.length === 0" class="mute
+           d">
+  ⎿  Updated frontend\src\features\interpretation\EnteredSignal.vue +1 -1
+      90    }
+      91  }
+      92 
+      93 -/* На телефоне плашки стоят над ответом, поэтому сжаты: названи
+         -е слева, значения справа */                                    
+      93 +/* На телефоне плашки сжаты, чтобы таблица сравнения была ближе
+         + к ответу: название слева, значения справа */                  
+      94  @media (max-width: 36rem) {
+      95    .entered {
+      96      gap: 0.375rem;
+  ⎿  (timeout 1m 50s)
+
+  Read 2 files (ctrl+o to expand)
+
+● Порядок верный — ответ, ввод, сравнение. Сейчас прогоняю остальные проверки, а
+  потом закоммичу этот вариант. · summary
+
+● Bash(cd "$TEMP/claude/s/669939843450/scratchpad/pw"; node axe2.mjs | grep -E
+      "\[|over"; node over3.mjs | tail -4; node scenario2.mjs > sc.txt 2>&1;
+      grep -v ' ok:' sc…)
+  ⎿  answered 1440  [] over 0
+     changed 1440  [] over 0
+     lost 1440  [] over 0
+     … +18 lines (ctrl+o to expand)
+  ⎿  Updated docs\PLAN.md +1 -1
+      60  | БД | PostgreSQL. Без Docker — `pglite-server` (`npm run db:lo
+          cal`), с Docker — `docker compose up -d`. Отличается только `DA
+          TABASE_URL`. [ADR 0002](adr/0002-pglite-local-postgres.md) |
+      61  | UI-библиотека | PrimeVue 4.x (MIT), не 5. [ADR 0003](adr/0003
+          -primevue-4.md) |
+      62  | Маршруты фронта | `vue-router` (согласовано 2026-12-16): у ре
+          зультата есть своя ссылка, из карточки трактовки можно перейти
+          к событию в журнале. |
+      63 -| Сравнение трактовок | Под шапкой результата — одна таблица: в
+         -се трактовки, включая основную, с одинаковыми колонками; расчёт
+         - и источники раскрываются в строке. На узком экране строки стан
+         -овятся одинаковыми карточками. Если показанная уверенность совп
+         -ала, шапка называет равную трактовку и объясняет порядок. |    
+      63 +| Сравнение трактовок | Порядок на экране: ответ, что ввели, ср
+         +авнение. Сравнение — одна таблица: все трактовки, включая основ
+         +ную, с одинаковыми колонками; расчёт и источники раскрываются в
+         + строке. На узком экране строки становятся одинаковыми карточка
+         +ми. Если показанная уверенность совпала, шапка называет равную 
+         +трактовку и объясняет порядок. |                               
+      64  | Архитектура | Облегчённый модульный монолит: `knowledge`, `in
+          terpretation`, `adaptation`. [ADR 0005](adr/0005-modular-monoli
+          th.md) |
+      65  | Язык | Интерфейс, комментарии в коде, README — на русском. Ид
+          ентификаторы — на английском. |
+      66  | Коммиты | `[TAG] Imperative phrase in English`, теги `FEAT`,
+          `FIX`, `CHORE`, `DOCS`. |
+  ⎿  … +26 files changed
+     docs\screenshots\02-result-1440.png
+     docs\screenshots\02-result-375.png
+     docs\screenshots\02-result-open-1440.png
+     +23 more
+  ⎿  (timeout 10m)
+
+● Сценарий прошёл, но проверка крупного текста показала дефект из-за моих сжатых
+  плашек: на 375px при 200% страница шире экрана на 58px. Он уже в коммите,
+  сейчас исправлю. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend; S="$(cygpath -m
+      "$TEMP")/claude/s/669939843450/scratchpad"
+      node -e "…)
+  ⎿  ✓ built in 459ms
+     answered 1440  [] over 0
+     changed 1440  [] over 0
+     … +15 lines (ctrl+o to expand)
+  ⎿  Shell cwd was reset to ~\Desktop\AnimalTranslator
+  ⎿  Updated frontend\src\features\interpretation\EnteredSignal.vue +1 -1
+      67  .tile {
+      68    padding: 1rem 1.25rem;
+      69    border-radius: 1.25rem;
+      70 +  overflow-wrap: anywhere;                                     
+      71  }
+      72 
+      73  h2 {
+     ...
+      77 
+      78  .text {
+      79    background: var(--rose);
+      79 -  overflow-wrap: anywhere;                                     
+      80  }
+      81 
+      82  .conflict {
+  ⎿  (timeout 5m)
+
+  Read 1 file (ctrl+o to expand)
+
+● Формально блок не выходит за рамки, но столбик из трёхбуквенных плашек читать
+  неудобно. Сжатые плашки были нужны только пока блок стоял над ответом; теперь
+  он под ним, поэтому возвращаю прежние, которые при проверке читались крупным
+  текстом. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator; git checkout bd81cc9 --
+      frontend/src/features/interpretation/EnteredSignal.vue; cd frontend; npm
+      run lint | tail -…)
+  ⎿  ✓ built in 497ms
+     answered 1440  [] over 0
+     changed 1440  [] over 0
+     … +18 lines (ctrl+o to expand)
+  ⎿  Updated frontend\src\features\interpretation\EnteredSignal.vue +1 -27
+  ⎿  … +28 files changed
+     docs\screenshots\02-result-1440.png
+     docs\screenshots\02-result-375.png
+     docs\screenshots\02-result-open-1440.png
+     +25 more
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+  ⎿  (timeout 10m)
+
+  Read 2 files, ran 1 shell command (ctrl+o to expand)
+
+● Stop Task
+  ⎿  cd ~/Desktop/AnimalTranslator/frontend; export
+     VITE_API_TARGET=http://localhost:3001; exec node
+     node_modules/vite/bin/vite.js preview --port 5174… · stopped
+
+● Stop Task
+  ⎿  sleep 12; cd ~/Desktop/AnimalTranslator/backend; export
+     DATABASE_URL=postgresql://postgres:postgres@localhost:5434/postgres
+     PORT=3001 CORS_ORIGIN… · stopped
+
+● Stop Task
+  ⎿  cd ~/Desktop/AnimalTranslator/backend; exec node
+     node_modules/@electric-sql/pglite-socket/dist/scripts/server.js
+     --db="$(cygpath -m "$TEMP/claude… · stopped
+
+● Готово: «Сигнал», «Контекст» и «Текст» стоят сразу под основным блоком, перед
+  таблицей. Порядок на экране теперь такой: ответ, что ввели, сравнение. Если
+  трактовки нет, блоки тоже идут сразу под ответом.
+
+  Вид самих плашек не изменился. Вариант «над основным блоком» в коммиты не
+  попал.
+
+  Коммитов два, оба не запушены:
+  - «Show entered signal right below the answer» – перенос блоков. В него попала
+    и моя сжатая версия плашек для телефона, которая ломалась при крупном
+    тексте.
+  - «Restore readable entered signal tiles at large text size» – возвращает
+    прежние плашки.
+
+  Проверка: сценарий «Как проверить» пройден на 1440 и 375px, при тексте 200%
+  ничего не вылезает за экран, нарушений доступности на экране результата не
+  найдено. План и скриншоты обновлены.
+
+  Начинать этап 7 – проверку по чек-листу задания?
+
+✻ Crunched for 5m 39s · done 21:23
+
+※ recap: Делаем прототип «Переводчик животных» для тестового задания: фронтенд (этап 6) готов, блоки ввода стоят сразу под ответом, всё закоммичено, но не запушено. Дальше нужно ваше «да», чтобы начать этап 7, проверку по чек-листу задания. (turn off recaps in /config)
+
+> Посмотрел архитектуру фронта, там беспорядок. Нужен рефакторинг структуры,    
+  поведение и внешний вид не меняем                                             
+                                                                                
+  Что не так:                                                                   
+  - в features/interpretation 19 файлов в одной куче: страницы, компоненты,     
+  api, типы, стор, справочники. Не понять, где что                              
+  - куратор - отдельный экран, а лежит внутри adaptation                        
+  - FormField - общий компонент, а лежит в adaptation; focusHeading и           
+  rememberFocus разбросаны по shared                                            
+  - роутер импортирует страницы из внутренностей фич в обход index.ts           
+  - в main.ts 40 строк темы PrimeVue, style.css в корне                         
+                                                                                
+  Сделай так:                                                                   
+  - src/app: main.ts, App.vue, router/, providers/ (тема PrimeVue), styles/;    
+  - src/pages/<экран>/: страницы, они только собирают экран из фич;             
+  - src/features/{knowledge,interpretation,adaptation,curator}/ с               
+  сегментами-папками: ui/ (только .vue), api/ (запросы), model/ (типы и стор),  
+  lib/ (чистые функции и справочники). Каждый вид файлов в своей папке, даже    
+  если файл один. Пустых папок не создавай. Наружу только index.ts;             
+  - src/shared/: api/, ui/ (LoadError, FormField), lib/ (format, focus),        
+  assets/fonts;                                                                 
+  - правила линтера под новую структуру: фичи импортируют друг друга только     
+  через index.ts, pages импортируют фичи, фичи не импортируют pages и app.      
+                                                                                
+  Куратора на фронте выделить в отдельную фичу. На бэкенде он остается частью   
+  adaptation, но на фронте фичи делятся по экранам. Запиши это и новую          
+  структуру в адр                                                               
+                                                                                
+  CuratorSourceForm и ComparisonTable разбей, если там есть явно                
+  самостоятельные куски. Только не дроби ради дробления.                        
+                                                                                
+  Проверка. Сборка, линтер, сценарий "Как проверить" в браузере на двух         
+  ширинах, скриншоты должны совпасть с текущими. Один коммит "[CHORE]           
+  Restructure frontend by pages and features"                                   
+
+● Начинаю с полной картины: все файлы, импорты, конфиги и места в документации,
+  где упомянуты пути.
+
+  Ran 8 shell commands (ctrl+o to expand)
+
+● Выбрал развязку цикла зависимостей (curator → adaptation → knowledge, данные
+  сброса передаёт страница) и буду сравнивать скриншоты «до» и «после»
+  попиксельно на чистых базах с одинаковым временем. Сначала снимаю эталон с
+  текущей сборки. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Эталон снят, 38 кадров. Переношу файлы через git mv и пересчитываю импорты
+  скриптом по карте путей. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend; S="$(cygpath -m
+      "$TEMP")/claude/s/669939843450/scratchpad"
+      cat > "$S/move.mjs" <<'E'…)
+  ⎿  import { nextTick } from 'vue';
+
+     /** Экран сменил содержимое: ставим фокус в его начало, иначе он остаё
+     … +227 lines (ctrl+o to expand)
+  ⎿  Updated frontend\src\features\adaptation\index.ts +2 -2
+      1  // Публичный API области adaptation (журнал, сброс, параметры, к
+         уратор). Другие области импортируют только этот файл.
+      2 -export { default as EventLinks } from './EventLinks.vue';       
+      3 -export type { EventRef, Params } from './types';                
+      2 +export { default as EventLinks } from './ui/EventLinks.vue';    
+      3 +export type { EventRef, Params } from './model/types';          
+  ⎿  Updated frontend\src\features\knowledge\index.ts +6 -6
+      1  // Публичный API области knowledge (виды, признаки, источники). 
+         Другие области импортируют только этот файл.
+      2 -export { fetchCatalog, fetchSpecies } from './api';             
+      3 -export { EVIDENCE_LEVELS, originalLang } from './evidence';     
+      4 -export { default as SourceCard } from './SourceCard.vue';       
+      5 -export { default as SpeciesChips } from './SpeciesChips.vue';   
+      6 -export { default as SpeciesIcon } from './SpeciesIcon.vue';     
+      7 -export type * from './types';                                   
+      2 +export { fetchCatalog, fetchSpecies } from './api/species';     
+      3 +export { EVIDENCE_LEVELS, originalLang } from './lib/evidence'; 
+      4 +export { default as SourceCard } from './ui/SourceCard.vue';    
+      5 +export { default as SpeciesChips } from './ui/SpeciesChips.vue';
+      6 +export { default as SpeciesIcon } from './ui/SpeciesIcon.vue';  
+      7 +export type * from './model/types';                             
+  ⎿  Created frontend\src\app\App.vue +127
+        1 +<script setup lang="ts">                                      
+        2 +import ConfirmDialog from 'primevue/confirmdialog';           
+        3 +import Message from 'primevue/message';                       
+        4 +import { pendingRequests, slowRequests } from '../shared/api/h
+          +ttp';                                                         
+        5 +</script>                                                     
+        6 +                                                              
+        7 +<template>                                                    
+        8 +  <header class="header">                                     
+        9 +    <div class="inner">                                       
+       10 +      <RouterLink to="/" class="brand">Переводчик животных</Ro
+          +uterLink>                                                     
+       11 +      <nav class="nav" aria-label="Разделы">                  
+       12 +        <!-- Результат — часть раздела «Трактовка», хотя адрес
+          + у него другой -->                                            
+       13 +        <RouterLink                                           
+       14 +          to="/"                                              
+       15 +          :class="{ current: $route.name === 'interpretation' 
+          +}"                                                            
+       16 +          :aria-current="$route.name === 'signal' ? 'page' : $
+          +route.name === 'interpretation' ? 'true' : undefined"         
+       17 +        >                                                     
+       18 +          Трактовка                                           
+       19 +        </RouterLink>                                         
+       20 +        <RouterLink to="/adaptation">Адаптация</RouterLink>   
+       21 +        <RouterLink to="/curator">Куратор</RouterLink>        
+       22 +      </nav>                                                  
+       23 +    </div>                                                    
+       24 +  </header>                                                   
+       25 +                                                              
+       26 +  <main class="main">                                         
+       27 +    <p class="visually-hidden" role="status">{{ pendingRequest
+          +s > 0 ? 'Загрузка…' : '' }}</p>                               
+       28 +    <div aria-live="polite">                                  
+       29 +      <Message v-if="slowRequests > 0" class="slow" severity="
+          +info" icon="pi pi-spin pi-spinner">                           
+       30 +        Сервер просыпается: бесплатный хостинг засыпает без за
+          +просов, запуск занимает до минуты. Ответ                      
+       31 +        появится сам, обновлять страницу не нужно.            
+       32 +      </Message>                                              
+       33 +    </div>                                                    
+       34 +    <RouterView />                                            
+       35 +  </main>                                                     
+       36 +                                                              
+       37 +  <!-- pt связывает окно с его текстом: скринридер прочитает, 
+          +что именно произойдёт -->                                     
+       38 +  <ConfirmDialog                                              
+       39 +    style="width: 28rem; max-width: calc(100vw - 2rem)"       
+       40 +    :pt="{ root: { 'aria-describedby': 'confirm-message' }, me
+          +ssage: { id: 'confirm-message' } }"                           
+     … +87 lines (ctrl+o to expand)
+  ⎿  Created frontend\src\app\main.ts +56
+       1 +import { createPinia } from 'pinia';                           
+       2 +import { definePreset, palette } from '@primeuix/themes';      
+       3 +import Aura from '@primeuix/themes/aura';                      
+       4 +import PrimeVue from 'primevue/config';                        
+       5 +import ConfirmationService from 'primevue/confirmationservice';
+       6 +import { createApp } from 'vue';                               
+       7 +import App from './App.vue';                                   
+       8 +import { router } from './router';                             
+       9 +import 'primeicons/primeicons.css';                            
+      10 +import './styles/main.css';                                    
+      11 +                                                               
+      12 +// Тот же цвет, что --ink в style.css                          
+      13 +const preset = definePreset(Aura, {                            
+      14 +  // Красный и зелёный из Aura слишком светлые: тексту сообщени
+         +й и кнопок не хватает контраста                                
+      15 +  primitive: { red: palette('#c0322b'), green: palette('#23804a
+         +') },                                                          
+      16 +  semantic: {                                                  
+      17 +    primary: palette('#22272b'),                               
+      18 +    formField: { borderRadius: '0.75rem' },                    
+      19 +    colorScheme: {                                             
+      20 +      light: {                                                 
+      21 +        primary: { color: '{primary.500}', hoverColor: '{primar
+         +y.600}', activeColor: '{primary.700}' },                       
+      22 +        // В Aura рамки полей почти сливаются с фоном (1.5:1), 
+         +а нужно не меньше 3:1                                          
+      23 +        formField: {                                           
+      24 +          borderColor: '#85828f',                              
+      25 +          hoverBorderColor: '{primary.color}',                 
+      26 +          invalidBorderColor: '{red.500}',                     
+      27 +          iconColor: '{surface.500}',                          
+      28 +        },                                                     
+      29 +      },                                                       
+      30 +    },                                                         
+      31 +  },                                                           
+      32 +  components: {                                                
+      33 +    button: {                                                  
+      34 +      root: { borderRadius: '999px', paddingX: '1.125rem', sm: 
+         +{ paddingX: '0.875rem' } },                                    
+      35 +      // Иначе кнопки отзыва выглядят неактивными              
+      36 +      colorScheme: {                                           
+      37 +        light: { outlined: { secondary: { borderColor: '#85828f
+         +', color: '{surface.700}' }, primary: { borderColor: '{primary.
+         +500}' }, danger: { borderColor: '{red.500}' } } },             
+      38 +      },                                                       
+      39 +    },                                                         
+      40 +  },                                                           
+     … +16 lines (ctrl+o to expand)
+  ⎿  Created frontend\src\app\router\index.ts +64
+       1 +import { nextTick, watch } from 'vue';                         
+       2 +import { createRouter, createWebHistory } from 'vue-router';   
+       3 +import { pendingRequests } from '../../shared/api/http';       
+       4 +import { focusHeading } from '../../shared/lib/focus';         
+       5 +                                                               
+       6 +/** Пока данные не загрузились, страница короткая и прокручиват
+         +ь её некуда. */                                                
+       7 +async function contentLoaded() {                               
+       8 +  await new Promise<void>((resolve) => {                       
+       9 +    if (pendingRequests.value === 0) return resolve();         
+      10 +    const stop = watch(pendingRequests, (count) => {           
+      11 +      if (count > 0) return;                                   
+      12 +      stop();                                                  
+      13 +      resolve();                                               
+      14 +    });                                                        
+      15 +  });                                                          
+      16 +  await nextTick();                                            
+      17 +}                                                              
+      18 +                                                               
+      19 +export const router = createRouter({                           
+      20 +  history: createWebHistory(),                                 
+      21 +  routes: [                                                    
+      22 +    {                                                          
+      23 +      path: '/',                                               
+      24 +      name: 'signal',                                          
+      25 +      component: () => import('../../pages/signal/SignalPage.vu
+         +e'),                                                           
+      26 +      meta: { title: 'Ввод сигнала' },                         
+      27 +    },                                                         
+      28 +    {                                                          
+      29 +      path: '/interpretations/:id',                            
+      30 +      name: 'interpretation',                                  
+      31 +      component: () => import('../../pages/interpretation/Inter
+         +pretationPage.vue'),                                           
+      32 +      // previous — ответ на тот же ввод до повтора: экран пока
+         +жет, что изменилось                                            
+      33 +      props: ({ params, query }) => ({ id: params.id, previousI
+         +d: query.previous }),                                          
+      34 +      meta: { title: 'Результат' },                            
+      35 +    },                                                         
+      36 +    {                                                          
+      37 +      path: '/adaptation',                                     
+      38 +      name: 'adaptation',                                      
+      39 +      component: () => import('../../pages/adaptation/Adaptatio
+         +nPage.vue'),                                                   
+      40 +      meta: { title: 'Адаптация' },                            
+     … +24 lines (ctrl+o to expand)
+  ⎿  … +90 files changed
+     frontend\src\app\styles\main.css
+     frontend\src\features\adaptation\api\adaptation.ts
+     frontend\src\features\adaptation\model\types.ts
+     +87 more
+
+● Механика перенесена; дальше займусь смысловой частью: кураторами фич,
+  публичными index.ts, темой в providers/ и страницами без логики форм. 
+  · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend; S="$(cygpath -m
+      "$TEMP")/claude/s/669939843450/scratchpad"
+      cat > "$S/split.mjs" <<'E'…)  ⎿  > animal-translator-frontend@0.0.0 build
+     > vue-tsc -b && vite build
+     … +36 lines (ctrl+o to expand)
+  ⎿  Updated frontend\index.html +1 -1
+       8    </head>
+       9    <body>
+      10      <div id="app"></div>
+      11 -    <script type="module" src="/src/main.ts"></script>         
+      11 +    <script type="module" src="/src/app/main.ts"></script>     
+      12    </body>
+      13  </html>
+  ⎿  Updated frontend\src\app\main.ts +2 -49
+       1  import { createPinia } from 'pinia';
+       2 -import { definePreset, palette } from '@primeuix/themes';      
+       3 -import Aura from '@primeuix/themes/aura';                      
+       4 -import PrimeVue from 'primevue/config';                        
+       5 -import ConfirmationService from 'primevue/confirmationservice';
+       2  import { createApp } from 'vue';
+       3  import App from './App.vue';
+       4 +import { primeVue } from './providers/primevue';               
+       5  import { router } from './router';
+       6  import 'primeicons/primeicons.css';
+       7  import './styles/main.css';
+       8 
+      12 -// Тот же цвет, что --ink в style.css                          
+      13 -const preset = definePreset(Aura, {                            
+      14 -  // Красный и зелёный из Aura слишком светлые: тексту сообщени
+         -й и кнопок не хватает контраста                                
+      15 -  primitive: { red: palette('#c0322b'), green: palette('#23804a
+         -') },                                                          
+      16 -  semantic: {                                                  
+      17 -    primary: palette('#22272b'),                               
+      18 -    formField: { borderRadius: '0.75rem' },                    
+      19 -    colorScheme: {                                             
+      20 -      light: {                                                 
+      21 -        primary: { color: '{primary.500}', hoverColor: '{primar
+         -y.600}', activeColor: '{primary.700}' },                       
+      22 -        // В Aura рамки полей почти сливаются с фоном (1.5:1), 
+         -а нужно не меньше 3:1                                          
+      23 -        formField: {                                           
+      24 -          borderColor: '#85828f',                              
+      25 -          hoverBorderColor: '{primary.color}',                 
+      26 -          invalidBorderColor: '{red.500}',                     
+      27 -          iconColor: '{surface.500}',                          
+      28 -        },                                                     
+      29 -      },                                                       
+      30 -    },                                                         
+      31 -  },                                                           
+      32 -  components: {                                                
+      33 -    button: {                                                  
+      34 -      root: { borderRadius: '999px', paddingX: '1.125rem', sm: 
+         -{ paddingX: '0.875rem' } },                                    
+      35 -      // Иначе кнопки отзыва выглядят неактивными              
+      36 -      colorScheme: {                                           
+      37 -        light: { outlined: { secondary: { borderColor: '#85828f
+         -', color: '{surface.700}' }, primary: { borderColor: '{primary.
+         -500}' }, danger: { borderColor: '{red.500}' } } },             
+      38 -      },                                                       
+      39 -    },                                                         
+     … +18 lines (ctrl+o to expand)
+  ⎿  Created frontend\src\app\providers\primevue.ts +51
+       1 +import { definePreset, palette } from '@primeuix/themes';      
+       2 +import Aura from '@primeuix/themes/aura';                      
+       3 +import PrimeVue from 'primevue/config';                        
+       4 +import ConfirmationService from 'primevue/confirmationservice';
+       5 +import type { App } from 'vue';                                
+       6 +                                                               
+       7 +// Тот же цвет, что --ink в styles/main.css                    
+       8 +const preset = definePreset(Aura, {                            
+       9 +  // Красный и зелёный из Aura слишком светлые: тексту сообщени
+         +й и кнопок не хватает контраста                                
+      10 +  primitive: { red: palette('#c0322b'), green: palette('#23804a
+         +') },                                                          
+      11 +  semantic: {                                                  
+      12 +    primary: palette('#22272b'),                               
+      13 +    formField: { borderRadius: '0.75rem' },                    
+      14 +    colorScheme: {                                             
+      15 +      light: {                                                 
+      16 +        primary: { color: '{primary.500}', hoverColor: '{primar
+         +y.600}', activeColor: '{primary.700}' },                       
+      17 +        // В Aura рамки полей почти сливаются с фоном (1.5:1), 
+         +а нужно не меньше 3:1                                          
+      18 +        formField: {                                           
+      19 +          borderColor: '#85828f',                              
+      20 +          hoverBorderColor: '{primary.color}',                 
+      21 +          invalidBorderColor: '{red.500}',                     
+      22 +          iconColor: '{surface.500}',                          
+      23 +        },                                                     
+      24 +      },                                                       
+      25 +    },                                                         
+      26 +  },                                                           
+      27 +  components: {                                                
+      28 +    button: {                                                  
+      29 +      root: { borderRadius: '999px', paddingX: '1.125rem', sm: 
+         +{ paddingX: '0.875rem' } },                                    
+      30 +      // Иначе кнопки отзыва выглядят неактивными              
+      31 +      colorScheme: {                                           
+      32 +        light: { outlined: { secondary: { borderColor: '#85828f
+         +', color: '{surface.700}' }, primary: { borderColor: '{primary.
+         +500}' }, danger: { borderColor: '{red.500}' } } },             
+      33 +      },                                                       
+      34 +    },                                                         
+      35 +  },                                                           
+      36 +});                                                            
+      37 +                                                               
+      38 +/** PrimeVue с нашей темой и русскими подписями. */            
+      39 +export function primeVue(app: App) {                           
+      40 +  app                                                          
+     … +11 lines (ctrl+o to expand)
+  ⎿  Updated frontend\src\app\styles\main.css +3 -3
+      1 -/* Onest, лицензия OFL (shared/fonts/OFL.txt) */                
+      1 +/* Onest, лицензия OFL (shared/assets/fonts/OFL.txt) */         
+      2  @font-face {
+      3    font-family: Onest;
+      4    font-weight: 400 700;
+     ...
+      18  :root {
+      19    --page: #fff;
+      20    --card: #f6f5f9;
+      21 -  /* Главные кнопки и выбранное. Тот же цвет, что primary в тем
+         -е PrimeVue (main.ts) */                                        
+      21 +  /* Главные кнопки и выбранное. Тот же цвет, что primary в тем
+         +е PrimeVue (providers/primevue.ts) */                          
+      22    --ink: #22272b;
+      23    --muted: #4d525b;
+      24    --line: #e0dde8;
+     ...
+      31    --rose: #f8dfdb;
+      32    /* Пустая часть шкал */
+      33    --track: #dcd6e6;
+      34 -  /* Тот же красный, что в теме PrimeVue (main.ts) */          
+      34 +  /* Тот же красный, что в теме PrimeVue (providers/primevue.ts
+         +) */                                                           
+      35    --danger: #c0322b;
+      36    /* Охра — только для того, что изменила адаптация: отзывы и и
+          сточники куратора */
+      37    --adapted: #85500a;
+  ⎿  Updated frontend\src\features\adaptation\api\adaptation.ts +1 -9
+      1  import { getJson, postJson } from '../../../shared/api/http';
+      2 -import type { ChangedRule, CuratorSource, JournalEvent, NewCurat
+        -orSource, Params, ResetResult } from '../model/types';          
+      2 +import type { ChangedRule, JournalEvent, Params, ResetResult } f
+        +rom '../model/types';                                           
+      3 
+      4  /** Больше API за один раз не отдаёт. */
+      5  export const JOURNAL_LIMIT = 500;
+     ...
+      17  /** Без speciesId — полный сброс. */
+      18  export const resetAdaptation = (speciesId: string | null) =>
+      19    postJson<ResetResult>('/adaptation/reset', speciesId ? { scop
+          e: 'species', speciesId } : { scope: 'all' });
+      20 -                                                               
+      21 -export const fetchCuratorSources = () => getJson<CuratorSource[
+         -]>('/curator/sources');                                        
+      22 -                                                               
+      23 -export const addCuratorSource = (body: NewCuratorSource) =>    
+      24 -  postJson<{ batchId: string; eventId: string }>('/curator/sour
+         -ces', body);                                                   
+      25 -                                                               
+      26 -export const revokeCuratorSource = (batchId: string) =>        
+      27 -  postJson<{ eventId: string }>(`/curator/sources/${batchId}/re
+         -voke`);                                                        
+  ⎿  … +21 files changed
+     frontend\src\features\adaptation\index.ts
+     frontend\src\features\adaptation\model\types.ts
+     frontend\src\features\adaptation\ui\ResetPanel.vue
+     +18 more
+
+● Сборка проходит. Смотрю, что получилось в сгенерированных файлах, и
+  параллельно снимаю кадры «после».
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Код в порядке; настраиваю импорты и правила линтера, проверяя каждое правило
+  на намеренном нарушении. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend; S="$(cygpath -m
+      "$TEMP")/claude/s/669939843450/scratchpad"
+      cat > "$S/tidy.mjs" <<'E'…)
+  ⎿  > animal-translator-frontend@0.0.0 lint
+     > oxlint src/
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated frontend\src\features\curator\ui\CuratorSourceForm.vue +2 -1
+       7  import { computed, nextTick, ref, useTemplateRef, watch } from
+          'vue';
+       8  import type { ApiError } from '../../../shared/api/http';
+       9  import { useRequest } from '../../../shared/api/useRequest';
+      10 -import LoadError from '../../../shared/ui/LoadError.vue';      
+      10  import FormField from '../../../shared/ui/FormField.vue';
+      11 +import LoadError from '../../../shared/ui/LoadError.vue';      
+      12  import type { Params } from '../../adaptation';
+      13  import { fetchCatalog, originalLang, SpeciesChips, type Species
+           } from '../../knowledge';
+      14  import { addCuratorSource } from '../api/sources';
+     ...
+      43  );
+      44 
+      45  const rule = computed(() => catalog.value?.rules.find((r) => r.
+          id === ruleId.value));
+      46 +                                                               
+      47  /** Ключ — путь поля, как в ответе API: «source.title». */
+      48  const fieldErrors = ref<Record<string, string>>({});
+      49  const formErrors = ref<string[]>([]);
+  ⎿  Updated frontend\src\features\curator\lib\newSource.ts +1
+      11    evidenceLevel: 'B',
+      12    verification: 'unverified',
+      13  });
+      14 +                                                               
+      15  export const emptyQuote = (): NewCuratorSource['quote'] => ({ q
+          uote: '', locator: '', paraphraseRu: '' });
+      16 
+      17  /** Ошибки обязательных полей. Ключ — путь поля, как в ответе A
+          PI: «source.title». */
+  ⎿  Updated frontend\src\features\interpretation\ui\SignalForm.vue +1 -1
+       8  import LoadError from '../../../shared/ui/LoadError.vue';
+       9  import { fetchCatalog, fetchSpecies } from '../../knowledge';
+      10  import { interpretSignal } from '../api/interpretations';
+      11 -import FeaturePicker from './FeaturePicker.vue';               
+      11  import { useSignalStore } from '../model/signal.store';
+      12 +import FeaturePicker from './FeaturePicker.vue';               
+      13  import SpeciesPicker from './SpeciesPicker.vue';
+      14 
+      15  const router = useRouter();
+  ⎿  Updated frontend\src\features\interpretation\ui\CandidateDetails.vue
+     +1 -1
+       3  import { formatNumber, plural } from '../../../shared/lib/forma
+          t';
+       4  import type { Params } from '../../adaptation';
+       5  import { originalLang, SourceCard } from '../../knowledge';
+       6 +import type { Candidate, FeedbackResult } from '../model/types'
+         +;                                                              
+       7  import ConfidenceBreakdown from './ConfidenceBreakdown.vue';
+       8  import FeedbackForm from './FeedbackForm.vue';
+       8 -import type { Candidate, FeedbackResult } from '../model/types'
+         -;                                                              
+       9 
+      10  const props = defineProps<{
+      11    candidate: Candidate;
+  ⎿  Updated frontend\src\features\interpretation\ui\ConfidenceScale.vue +1
+     -1
+      2  import { computed } from 'vue';
+      3  import { formatConfidence, formatNumber } from '../../../shared/
+         lib/format';
+      4  import { GRADES } from '../lib/grades';
+      5 -import ScaleBar from './ScaleBar.vue';                          
+      5  import type { Candidate } from '../model/types';
+      6 +import ScaleBar from './ScaleBar.vue';                          
+      7 
+      8  const props = defineProps<{ candidate: Candidate; threshold: num
+         ber }>();
+      9 
+  ⎿  … +3 files changed
+     frontend\src\features\interpretation\ui\NoInterpretation.vue
+     frontend\src\features\knowledge\ui\SpeciesChips.vue
+     frontend\.oxlintrc.json
+  ⎿  (timeout 5m)
+
+● Background command "Capture screenshots from the restructured build" completed
+  (exit code 0)
+
+● Все 64 пробы линтера верны, включая динамические импорты из роутера. Дальше
+  сравню кадры попиксельно. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 35 из 38 совпали до пикселя. В 15-waking разница крупная, смотрю, что там.
+
+  Read 2 files, ran 1 shell command (ctrl+o to expand)
+
+● Загрузочная заглушка мерцает и между прогонами старой сборки, а один пиксель в
+  11-adapted перепроверю финальным прогоном. Затем пишу ADR и обновляю
+  документацию. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator; S="$(cygpath -m
+      "$TEMP")/claude/s/669939843450/scratchpad"
+      cat > docs/adr/0010-frontend-structure.md <<'E'…)
+  ⎿  --- a/docs/PLAN.md
+     +++ b/docs/PLAN.md
+     -| 6. Фронтенд | Готов: «Add shared frontend layer and vue-router», «A
+     … +43 lines (ctrl+o to expand)
+  ⎿  Shell cwd was reset to ~\Desktop\AnimalTranslator
+  ⎿  Created docs\adr\0010-frontend-structure.md +45
+       1 +# 0010. Структура фронтенда: страницы и фичи                   
+       2 +                                                               
+       3 +Статус: принято (2026-12-16). Заменяет в [ADR 0005](0005-modula
+         +r-monolith.md) пункт о раскладке фронтенда.                    
+       4 +                                                               
+       5 +## Контекст                                                    
+       6 +Фронтенд был разложен по тем же трём областям, что и бэкенд, а 
+         +внутри области все файлы лежали вместе. К концу                
+       7 +этапа 6 в `interpretation` набралось 19 файлов: страницы, компо
+         +ненты, запросы, типы, стор и справочники вперемешку.           
+       8 +Экран куратора лежал внутри `adaptation`, общее поле формы — то
+         +же. Роутер брал страницы из внутренностей                      
+       9 +областей в обход `index.ts`.                                   
+      10 +                                                               
+      11 +## Решение                                                     
+      12 +```                                                            
+      13 +src/                                                           
+      14 +  app/        main.ts, App.vue, router/, providers/ (тема Prime
+         +Vue), styles/                                                  
+      15 +  pages/      signal/, interpretation/, adaptation/, curator/ —
+         + по папке на экран                                             
+      16 +  features/   knowledge/, interpretation/, adaptation/, curator
+         +/                                                              
+      17 +    <фича>/   index.ts, ui/, api/, model/, lib/                
+      18 +  shared/     api/, ui/, lib/, assets/fonts/                   
+      19 +```                                                            
+      20 +                                                               
+      21 +- **Страница** собирает экран из фич: загружает данные, знает о
+         +б адресе и переходах. Разметка и логика самих блоков —         
+      22 +  в фичах.                                                     
+      23 +- **Внутри фичи** у каждого вида файлов своя папка, даже если ф
+         +айл один: `ui/` — только `.vue`, `api/` — запросы,             
+      24 +  `model/` — типы и стор, `lib/` — чистые функции и справочники
+         +. Пустых папок нет.                                            
+      25 +- **Наружу** фича отдаёт только `index.ts`. `shared` — общее бе
+         +з предметной логики, импортируется по файлам.                  
+      26 +- **Куратор — отдельная фича**, хотя на бэкенде он остаётся час
+         +тью `adaptation`. Там границу задают данные: добавление        
+      27 +  источника — канал адаптации, и событие журнала пишется в той 
+         +же транзакции. На фронте границу задают экраны:                
+      28 +  у куратора свой экран, своя форма и свой список, с журналом и
+         + сбросом их ничего не связывает.                               
+      29 +                                                               
+      30 +Зависимости только в одну сторону:                             
+      31 +- `app → pages → features → shared`;                           
+      32 +- `interpretation → adaptation → knowledge`, `curator → adaptat
+         +ion → knowledge`; `interpretation` и `curator` также           
+      33 +  обращаются к `knowledge` напрямую, а друг о друге не знают.  
+      34 +                                                               
+      35 +Панели сброса нужно знать, сколько источников куратора она отзо
+         +вёт. Чтобы `adaptation` не зависела от `curator`,              
+      36 +эти данные загружает и передаёт страница.                      
+      37 +                                                               
+      38 +Проверяет это oxlint (`no-restricted-imports` в `frontend/.oxli
+         +ntrc.json`), в том числе динамические импорты в роутере.       
+      39 +                                                               
+      40 +## Последствия                                                 
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated docs\adr\0005-modular-monolith.md +1 -1
+      1  # 0005. Облегчённый модульный монолит
+      2 
+      3 -Статус: принято (2026-12-15)                                    
+      3 +Статус: принято (2026-12-15). Раскладку фронтенда заменяет [ADR 
+        +0010](0010-frontend-structure.md).                              
+      4 
+      5  ## Контекст
+      6  В проекте три разные зоны ответственности: знания (что сказано в
+          источниках), трактовка (как применить знания
+  ⎿  Updated docs\adr\README.md +2 -1
+      27  | [0002](0002-pglite-local-postgres.md) | PGlite через pglite-s
+          erver как Postgres без Docker | принято |
+      28  | [0003](0003-primevue-4.md) | PrimeVue 4.x вместо 5 | принято
+          |
+      29  | [0004](0004-confidence-as-data-support.md) | Уверенность — ст
+          епень опоры на данные, а не вероятность | принято, дополнено 00
+          09 |
+      30 -| [0005](0005-modular-monolith.md) | Облегчённый модульный моно
+         -лит: три контекста | принято |                                 
+      30 +| [0005](0005-modular-monolith.md) | Облегчённый модульный моно
+         +лит: три контекста | принято, фронтенд — по 0010 |             
+      31  | [0006](0006-curator-scope.md) | Куратор работает только с сущ
+          ествующими признаками | принято, сужено 0008 |
+      32  | [0007](0007-cross-context-transactions.md) | Транзакции между
+           контекстами через передачу `tx` | принято |
+      33  | [0008](0008-curator-adds-sources-only.md) | Куратор добавляет
+           только источники к существующим правилам | принято, дополнено
+          0009 |
+      34  | [0009](0009-verified-source-bonus.md) | Новый проверенный ист
+          очник усиливает правило | принято |
+      35 +| [0010](0010-frontend-structure.md) | Структура фронтенда: стр
+         +аницы и фичи | принято |                                       
+  ⎿  Updated CLAUDE.md +6 -1
+      34  - `backend/src/shared/` — общее без логики контекстов. Параметр
+          ы адаптации и пороги — только в
+      35    `backend/src/shared/params.ts`, нигде не дублируются; API отд
+          аёт их через `GET /api/params`.
+      36  - Зависимости только в одну сторону: `interpretation → adaptati
+          on → knowledge`, `interpretation → knowledge`.
+      37 -- Фронтенд: `frontend/src/features/{knowledge,interpretation,ad
+         -aptation}`, общее — `frontend/src/shared`.                     
+      37 +- Фронтенд ([ADR 0010](docs/adr/0010-frontend-structure.md)): `
+         +frontend/src/{app,pages,features,shared}`, импорты только вниз 
+      38 +  (`app → pages → features → shared`), это проверяет oxlint.   
+      39 +  - `pages/<экран>/` собирает экран из фич; фичи — `knowledge`,
+         + `interpretation`, `adaptation`, `curator`                     
+      40 +    (`curator → adaptation → knowledge`, `interpretation` и `cu
+         +rator` друг о друге не знают).                                 
+      41 +  - Внутри фичи: `ui/` (только `.vue`), `api/` (запросы), `mode
+         +l/` (типы, стор), `lib/` (чистые функции, справочники).        
+      42 +    Каждый вид файлов — в своей папке, даже если файл один; пус
+         +тых папок не создавать. Наружу — только `index.ts`.            
+      43 
+      44  ## Команды
+      45  - Установка: `npm run setup` в корне (`npm ci` в бэкенде и фрон
+          те).
+  ⎿  Updated docs\PLAN.md +5 -5
+      18  | 3. Движок трактовки | Готов: «Add interpretation engine». `ba
+          ckend/src/interpretation/engine` |
+      19  | 4. Адаптация | Готов: «Add feedback, curator sources and rese
+          t» |
+      20  | 5. API | Готов: «Add REST API with Swagger examples» |
+      21 -| 6. Фронтенд | Готов: «Add shared frontend layer and vue-route
+         -r», «Add adaptation and curator screens», «Add signal input and
+         - interpretation screens», правки после разбора экрана результат
+         -а — «Improve result screen after design critique», после технич
+         -еского аудита — «Fix accessibility issues found by audit», новы
+         -й дизайн — «Redesign signal and result screens» и «Redesign ada
+         -ptation and curator screens», таблица сравнения — «Compare all 
+         -interpretations in one table». Сценарий «Как проверить» пройден
+         - в браузере на 1440px и 375px, скриншоты состояний — в [screens
+         -hots](screenshots) |                                           
+      21 +| 6. Фронтенд | Готов: «Add shared frontend layer and vue-route
+         +r», «Add adaptation and curator screens», «Add signal input and
+         + interpretation screens», правки после разбора экрана результат
+         +а — «Improve result screen after design critique», после технич
+         +еского аудита — «Fix accessibility issues found by audit», новы
+         +й дизайн — «Redesign signal and result screens» и «Redesign ada
+         +ptation and curator screens», таблица сравнения — «Compare all 
+         +interpretations in one table», новая структура папок — «Restruc
+         +ture frontend by pages and features». Сценарий «Как проверить» 
+         +пройден в браузере на 1440px и 375px, скриншоты состояний — в [
+         +screenshots](screenshots) |                                    
+      22  | 7. Проверка целиком | **Следующий** |
+      23  | 8 | Не начат |
+      24 
+     ...
+      29    (схемы из Zod строятся автоматически), единый формат ошибок `
+          src/shared/errors`,
+      30    архитектурный тест `test/architecture.spec.ts`, e2e-тесты на
+          PGlite в памяти: `test/adaptation.e2e-spec.ts`
+      31    (отзывы, куратор, сброс со сбоем), `test/api.e2e-spec.ts` (сц
+          енарий «Как проверить» через HTTP);
+      32 -- фронт: маршруты в `src/router.ts` — `/` (ввод), `/interpretat
+         -ions/:id` (результат), `/adaptation` (фильтр и событие         
+      33 -  из ссылки — в `?species=&event=`), `/curator`. Черновик сигна
+         -ла — в Pinia (`signal.store.ts`), остальные данные             
+      32 +- фронт: структура `app / pages / features / shared` ([ADR 0010
+         +](adr/0010-frontend-structure.md)); маршруты в `src/app/router`
+         + — `/` (ввод), `/interpretations/:id` (результат), `/adaptation
+         +` (фильтр и событие                                            
+      33 +  из ссылки — в `?species=&event=`), `/curator`. Черновик сигна
+         +ла — в Pinia (`features/interpretation/model/signal.store.ts`),
+         + остальные данные                                              
+      34    экраны загружают сами через `src/shared/api/useRequest.ts`. А
+          втотестов у фронта нет;
+      35  - `no-restricted-imports` в `.oxlintrc.json` бэка и фронта: из
+          чужого контекста только `index`, направление зависимостей.
+      36 -  На фронте импорт папки пишется без `/index` (`'../knowledge'`
+         -), поэтому в шаблонах есть варианты и с `/**`, и без.          
+      36 +  На фронте импорт папки пишется без `/index` (`'../../knowledg
+         +e'`), поэтому в запретах целой фичи есть варианты и с `/**`, и 
+         +без.                                                           
+      37  - seed (`backend/src/seed`): проверка файлов и идемпотентная за
+          пись. Настоящие данные — `backend/prisma/seed-data`
+      38    (`sources.json`, `species/<вид>.json`), заполнены кошка, соба
+          ка и курица. Вымышленные данные для тестов —
+      39    `backend/test/fixtures/seed-data`.
+     ...
+      221  **Готово, когда:** все эндпоинты в Swagger с примерами, e2e-те
+           сты на PGlite проходят сценарий «Как проверить» из задания, ко
+           ммит.
+      222 
+      223  ### 6. Фронтенд
+      224 -`frontend/src/features/{knowledge,interpretation,adaptation}`,
+          - общее — `frontend/src/shared`. Путь «вид → сигнал → результат
+          -», сравнение трактовок, панель объяснения, отзыв, экран адапта
+          -ции с журналом, сбросом и текущими параметрами (из `GET /api/p
+          -arams`), экран куратора (форма источника к правилу, список «до
+          -бавлено куратором», откат записи). Шрифт Onest лежит в репозит
+          -ории (`frontend/src/shared/fonts`, лицензия OFL). Охра в интер
+          -фейсе означает только то, что изменила адаптация. Состояния за
+          -грузки, ошибки, нет данных.                                   
+      224 +Структура — по [ADR 0010](adr/0010-frontend-structure.md). Пут
+          +ь «вид → сигнал → результат», сравнение трактовок, панель объя
+          +снения, отзыв, экран адаптации с журналом, сбросом и текущими 
+          +параметрами (из `GET /api/params`), экран куратора (форма исто
+          +чника к правилу, список «добавлено куратором», откат записи). 
+          +Шрифт Onest лежит в репозитории (`frontend/src/shared/assets/f
+          +onts`, лицензия OFL). Охра в интерфейсе означает только то, чт
+          +о изменила адаптация. Состояния загрузки, ошибки, нет данных. 
+      225 
+      226  **Готово, когда:** сценарий пройден вручную на 375px и 1440px,
+            отказ бэкенда даёт понятную ошибку, по скриншоту на каждое со
+           стояние, коммит.
+      227 
+  ⎿  (timeout 10m)
+
+● 36 из 38 кадров совпали до пикселя, два оставшихся — мерцание заглушки, а
+  единственный пиксель прошлого прогона оказался случайным. Далее я точно
+  подсчитаю размер в ADR, проверю дев-сервер и закоммичу. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Дев-сервер не ответил. Выясняю почему: прод-сборку это не проверяет.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Ваш дев-сервер на 5173 уже занимает порт, поэтому второй Vite не запустится; я
+  не буду обходить блокировку и запрошу модули у вашего сервера, только для
+  чтения. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator; curl -s localhost:5173/ |
+      grep "main.ts"; for u in app/main.ts app/router/index.ts
+      app/styles/main.css pages/signa…)
+  ⎿      <script type="module" src="/src/app/main.ts?t=1797438729925"></scr
+     ipt>
+     app/main.ts 200 text/javascript
+     … +90 lines (ctrl+o to expand)
+  ⎿  Updated docs\adr\0010-frontend-structure.md +1 -1
+      42  - Имена фич на фронте и контекстов на бэке больше не совпадают
+          один к одному: у `curator` своего контекста нет.
+      43  - Пути импорта длиннее (`../../../shared/...`). Псевдоним `@/`
+          не вводили: это ещё одна настройка в двух конфигах.
+      44  - Страница тянет через `index.ts` всю фичу, поэтому сборка дели
+          тся по фичам, а не по экранам: первый экран загружает
+      45 -  и код результата. Для приложения такого размера это несколько
+         - килобайт.                                                     
+      45 +  и код результата. Цена — от 2 до 15 КБ gzip на экран при обще
+         +м размере около 110 КБ.                                        
+
+● Фронтенд разложен по app / pages / features / shared, внешний вид и поведение
+  не изменились. Всё в одном коммите «[CHORE] Restructure frontend by pages and
+  features», он не запушен.
+
+  Структура сделана по вашему списку. Что решил сам:
+  - Куратор и сброс. Панели сброса нужно число источников куратора, и фичи
+    adaptation и curator зависели бы друг от друга. Поэтому эти данные загружает
+    и передаёт страница, а adaptation о curator не знает.
+  - Страницы. Форма ввода сигнала и логика ничьей ушли в interpretation.
+    Загрузка данных, переходы и «Трактовать заново» остались в страницах.
+  - focusHeading и rememberFocus теперь в одном файле shared/lib/focus.ts.
+
+  Что разбил
+  - CuratorSourceForm (349 → 210 строк): вынес поля источника в SourceFields,
+    проверку полей – в lib/newSource.ts. Три поля цитаты оставил в форме.
+  - ComparisonTable (320 → 151 строка): вынес строку таблицы в ComparisonRow.
+
+  Линтер проверяет направление импортов и запрет лезть внутрь чужой фичи, в том
+  числе из роутера. Я прогнал 64 пробных импорта, разрешённых и запрещённых: все
+  сработали верно.
+
+  Проверка
+  - Сборка и линтер проходят, сценарий «Как проверить» пройден на 1440 и 375px.
+  - Снял по 38 скриншотов до и после на чистых базах с одинаковым временем. 36
+    совпали до пикселя. Остальные два – экран «Сервер просыпается», где мерцает
+    заглушка загрузки. Старая сборка на нём тоже отличается сама от себя.
+  - Файлы в docs/screenshots поэтому не менял.
+
+  Чем платим: страница подтягивает фичу целиком, поэтому каждый экран загружает
+  на 2–15 КБ больше (всего около 110 КБ в сжатом виде). На мой взгляд, для
+  такого приложения это приемлемо.
+
+  Новая структура и решение по куратору записаны в ADR 0010. В ADR 0005 стоит
+  ссылка на него, план и CLAUDE.md обновлены.
+
+  Начинать этап 7 – проверку по чек-листу задания?
+
+✻ Sautéed for 9m 45s · done 21:37
+
+※ recap: Делаем прототип «Переводчик животных» для тестового задания; рефакторинг структуры фронтенда закончен, проверен и закоммичен, но не запушен. Дальше нужно ваше решение: начинать ли этап 7, проверку по чек-листу задания. (turn off recaps in /config)
+
+> А давай переделаем структуру. Откажемся от FSD и возьмем                      
+  Структура:                                                                    
+  - src/main.ts, App.vue; src/router/ с index.ts и views/ (страницы:            
+  SignalView, InterpretationView, AdaptationView, CuratorView). Страницы только 
+  собирают экран из контекстов;                                                 
+  - src/contexts/<имя>Context/ для knowledge, interpretation, adaptation,       
+  curator. Внутри:                                                              
+    - application/: services/ (запросы к API), stores/, composables/, utils/ -  
+  только те папки, что нужны;                                                   
+    - domain/: types.ts, constants.ts (справочники вроде подписей уровней);     
+    - components/<Имя>/index.vue - каждый компонент в своей папке. Если у       
+  компонента есть свои типы или функции, они рядом в domain/ внутри его папки;  
+    - public/index.ts - единственный вход снаружи;                              
+  - общее: src/ui/<Имя>/index.vue (LoadError, FormField), src/infra/api (http,  
+  useRequest), src/infra/primevue (тема), src/utils (format, focus),            
+  src/styles, src/assets.                                                       
+                                                                                
+  Правила линтера: контексты импортируют друг друга только через                
+  public/index.ts, направление прежнее (curator -> adaptation -> knowledge,     
+  interpretation -> adaptation и knowledge, interpretation и curator друг о     
+  друге не знают). Контексты не импортируют router/views. Общее не импортирует  
+  контексты.                                                                    
+                                                                                
+  ADR 0010 перепиши под эту структуру, CLAUDE.md тоже. Названия контекстов те   
+  же, что на бэкенде.                                                           
+
+● Делаю. До переноса решаю, что уедет в domain/ отдельных компонентов, поэтому
+  смотрю на справочники и чистые функции внутри них.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Четыре вещи выношу в domain/: тексты и значки событий журнала, порядок при
+  ничьей, заготовку нового источника и список служебных слов. Загрузку и повтор
+  трактовки переношу в composables/, чтобы страница результата только собирала
+  экран. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend; S="$(cygpath -m
+      "$TEMP")/claude/s/669939843450/scratchpad"
+      cat > "$S/ctx.mjs" <<'E'…)
+  ⎿  src/App.vue
+     src/assets/fonts/OFL.txt
+     src/assets/fonts/onest-cyrillic.woff2
+     … +222 lines (ctrl+o to expand)
+  ⎿  Updated frontend\index.html +1 -1
+       8    </head>
+       9    <body>
+      10      <div id="app"></div>
+      11 -    <script type="module" src="/src/app/main.ts"></script>     
+      11 +    <script type="module" src="/src/main.ts"></script>         
+      12    </body>
+      13  </html>
+  ⎿  Created frontend\src\App.vue +127
+        1 +<script setup lang="ts">                                      
+        2 +import ConfirmDialog from 'primevue/confirmdialog';           
+        3 +import Message from 'primevue/message';                       
+        4 +import { pendingRequests, slowRequests } from './infra/api/htt
+          +p';                                                           
+        5 +</script>                                                     
+        6 +                                                              
+        7 +<template>                                                    
+        8 +  <header class="header">                                     
+        9 +    <div class="inner">                                       
+       10 +      <RouterLink to="/" class="brand">Переводчик животных</Ro
+          +uterLink>                                                     
+       11 +      <nav class="nav" aria-label="Разделы">                  
+       12 +        <!-- Результат — часть раздела «Трактовка», хотя адрес
+          + у него другой -->                                            
+       13 +        <RouterLink                                           
+       14 +          to="/"                                              
+       15 +          :class="{ current: $route.name === 'interpretation' 
+          +}"                                                            
+       16 +          :aria-current="$route.name === 'signal' ? 'page' : $
+          +route.name === 'interpretation' ? 'true' : undefined"         
+       17 +        >                                                     
+       18 +          Трактовка                                           
+       19 +        </RouterLink>                                         
+       20 +        <RouterLink to="/adaptation">Адаптация</RouterLink>   
+       21 +        <RouterLink to="/curator">Куратор</RouterLink>        
+       22 +      </nav>                                                  
+       23 +    </div>                                                    
+       24 +  </header>                                                   
+       25 +                                                              
+       26 +  <main class="main">                                         
+       27 +    <p class="visually-hidden" role="status">{{ pendingRequest
+          +s > 0 ? 'Загрузка…' : '' }}</p>                               
+       28 +    <div aria-live="polite">                                  
+       29 +      <Message v-if="slowRequests > 0" class="slow" severity="
+          +info" icon="pi pi-spin pi-spinner">                           
+       30 +        Сервер просыпается: бесплатный хостинг засыпает без за
+          +просов, запуск занимает до минуты. Ответ                      
+       31 +        появится сам, обновлять страницу не нужно.            
+       32 +      </Message>                                              
+       33 +    </div>                                                    
+       34 +    <RouterView />                                            
+       35 +  </main>                                                     
+       36 +                                                              
+       37 +  <!-- pt связывает окно с его текстом: скринридер прочитает, 
+          +что именно произойдёт -->                                     
+       38 +  <ConfirmDialog                                              
+       39 +    style="width: 28rem; max-width: calc(100vw - 2rem)"       
+       40 +    :pt="{ root: { 'aria-describedby': 'confirm-message' }, me
+          +ssage: { id: 'confirm-message' } }"                           
+     … +87 lines (ctrl+o to expand)
+  ⎿  Created frontend\src\assets\fonts\OFL.txt +93
+       1 +Copyright 2021 The Onest Project Authors (https://github.com/go
+         +oglefonts/onest)                                               
+       2 +                                                               
+       3 +This Font Software is licensed under the SIL Open Font License,
+         + Version 1.1.                                                  
+       4 +This license is copied below, and is also available with a FAQ 
+         +at:                                                            
+       5 +https://scripts.sil.org/OFL                                    
+       6 +                                                               
+       7 +                                                               
+       8 +-----------------------------------------------------------    
+       9 +SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007           
+      10 +-----------------------------------------------------------    
+      11 +                                                               
+      12 +PREAMBLE                                                       
+      13 +The goals of the Open Font License (OFL) are to stimulate world
+         +wide                                                           
+      14 +development of collaborative font projects, to support the font
+         + creation                                                      
+      15 +efforts of academic and linguistic communities, and to provide 
+         +a free and                                                     
+      16 +open framework in which fonts may be shared and improved in par
+         +tnership                                                       
+      17 +with others.                                                   
+      18 +                                                               
+      19 +The OFL allows the licensed fonts to be used, studied, modified
+         + and                                                           
+      20 +redistributed freely as long as they are not sold by themselves
+         +. The                                                          
+      21 +fonts, including any derivative works, can be bundled, embedded
+         +,                                                              
+      22 +redistributed and/or sold with any software provided that any r
+         +eserved                                                        
+      23 +names are not used by derivative works. The fonts and derivativ
+         +es,                                                            
+      24 +however, cannot be released under any other type of license. Th
+         +e                                                              
+      25 +requirement for fonts to remain under this license does not app
+         +ly                                                             
+      26 +to any document created using the fonts or their derivatives.  
+      27 +                                                               
+      28 +DEFINITIONS                                                    
+      29 +"Font Software" refers to the set of files released by the Copy
+         +right                                                          
+      30 +Holder(s) under this license and clearly marked as such. This m
+         +ay                                                             
+      31 +include source files, build scripts and documentation.         
+      32 +                                                               
+      33 +"Reserved Font Name" refers to any names specified as such afte
+         +r the                                                          
+      34 +copyright statement(s).                                        
+      35 +                                                               
+      36 +"Original Version" refers to the collection of Font Software co
+         +mponents as                                                    
+      37 +distributed by the Copyright Holder(s).                        
+      38 +                                                               
+      39 +"Modified Version" refers to any derivative made by adding to, 
+         +deleting,                                                      
+      40 +or substituting -- in part or in whole -- any of the components
+         + of the                                                        
+     … +53 lines (ctrl+o to expand)
+  ⎿  Created frontend\src\contexts\adaptationContext\application\services\a
+     daptation.ts +17
+       1 +import { getJson, postJson } from '../../../../infra/api/http';
+       2 +import { JOURNAL_LIMIT } from '../../domain/constants';        
+       3 +import type { ChangedRule, JournalEvent, Params, ResetResult } 
+         +from '../../domain/types';                                     
+       4 +                                                               
+       5 +export const fetchParams = () => getJson<Params>('/params');   
+       6 +                                                               
+       7 +export const fetchChangedRules = () => getJson<ChangedRule[]>('
+         +/adaptation/multipliers');                                     
+       8 +                                                               
+       9 +export function fetchEvents(speciesId: string | null) {        
+      10 +  const query = new URLSearchParams({ limit: String(JOURNAL_LIM
+         +IT) });                                                        
+      11 +  if (speciesId) query.set('speciesId', speciesId);            
+      12 +  return getJson<JournalEvent[]>(`/adaptation/events?${query}`)
+         +;                                                              
+      13 +}                                                              
+      14 +                                                               
+      15 +/** Без speciesId — полный сброс. */                           
+      16 +export const resetAdaptation = (speciesId: string | null) =>   
+      17 +  postJson<ResetResult>('/adaptation/reset', speciesId ? { scop
+         +e: 'species', speciesId } : { scope: 'all' });                 
+  ⎿  Created frontend\src\contexts\adaptationContext\components\ChangedRule
+     s\index.vue +95
+       1 +<script setup lang="ts">                                       
+       2 +import { formatNumber, plural } from '../../../../utils/format'
+         +;                                                              
+       3 +import type { ChangedRule, Params } from '../../domain/types'; 
+       4 +                                                               
+       5 +const props = defineProps<{ rules: ChangedRule[]; speciesNames:
+         + Record<string, string>; limits: Params['multiplier'] }>();    
+       6 +                                                               
+       7 +/** Место множителя на шкале от нижней границы до верхней, в пр
+         +оцентах. */                                                    
+       8 +const position = (value: number) => ((value - props.limits.min)
+         + / (props.limits.max - props.limits.min)) * 100;               
+       9 +                                                               
+      10 +/** Полоса идёт от 1 — исходного значения — вправо или влево. *
+         +/                                                              
+      11 +function barStyle(multiplier: number) {                        
+      12 +  const [from, to] = [position(1), position(multiplier)].sort((
+         +a, b) => a - b) as [number, number];                           
+      13 +  return { left: `${from}%`, width: `${to - from}%` };         
+      14 +}                                                              
+      15 +</script>                                                      
+      16 +                                                               
+      17 +<template>                                                     
+      18 +  <section class="panel stack changed" :class="{ some: rules.le
+         +ngth > 0 }">                                                   
+      19 +    <h2>Что изменили отзывы</h2>                               
+      20 +    <p v-if="rules.length === 0" class="muted">                
+      21 +      Отзывов пока нет, все множители равны 1. Оцените трактовк
+         +у на экране результата, и правило появится здесь.              
+      22 +    </p>                                                       
+      23 +    <ul v-else>                                                
+      24 +      <li v-for="item in rules" :key="item.ruleId">            
+      25 +        <div>                                                  
+      26 +          <p>{{ item.rule?.interpretation }}</p>               
+      27 +          <p class="small muted">                              
+      28 +            {{ speciesNames[item.speciesId] }},                
+      29 +            {{ plural(item.feedbackCount, ['отзыв', 'отзыва', '
+         +отзывов']) }}                                                  
+      30 +          </p>                                                 
+      31 +        </div>                                                 
+      32 +        <strong class="num">×{{ formatNumber(item.multiplier) }
+         +}</strong>                                                     
+      33 +        <div class="scale" aria-hidden="true">                 
+      34 +          <div class="bar" :style="barStyle(item.multiplier)" /
+         +>                                                              
+      35 +          <div class="origin" :style="{ left: `${position(1)}%`
+         + }" />                                                         
+      36 +        </div>                                                 
+      37 +      </li>                                                    
+      38 +    </ul>                                                      
+      39 +    <p class="small muted">                                    
+      40 +      <template v-if="rules.length > 0">Отметка на шкале — исхо
+         +дное значение 1. </template>Множитель не выходит за            
+     … +55 lines (ctrl+o to expand)
+  ⎿  … +127 files changed
+     frontend\src\assets\fonts\onest-cyrillic.woff2
+     frontend\src\assets\fonts\onest-latin.woff2
+     frontend\src\contexts\adaptationContext\components\EventJournal\domain
+     \event.ts
+     +124 more
+
+● Типы сходятся; дальше прогоню линтер с пробами на нарушения новых границ и
+  сравню кадры с эталоном, снятым до перестроек. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend; S="$(cygpath -m
+      "$TEMP")/claude/s/669939843450/scratchpad"
+      cat > "$S/lint2.mjs" <<'E'…)
+  ⎿  > animal-translator-frontend@0.0.0 lint
+     > oxlint src/
+     … +34 lines (ctrl+o to expand)
+  ⎿  Shell cwd was reset to ~\Desktop\AnimalTranslator
+  ⎿  Updated frontend\.oxlintrc.json +55 -78
+      10    "overrides": [
+      11      {
+      12        "files": [
+      13 -        "src/features/knowledge/**"                            
+      13 +        "src/contexts/knowledgeContext/**"                     
+      14        ],
+      15        "rules": {
+      16          "no-restricted-imports": [
+     ...
+      19              "patterns": [
+      20                {
+      21                  "group": [
+      22 -                  "**/pages/**",                               
+      23 -                  "**/app/**"                                  
+      22 +                  "**/router",                                 
+      23 +                  "**/router/**"                               
+      24                  ],
+      25 -                "message": "Фичи не знают о страницах и приложе
+         -нии (ADR 0010)"                                                
+      25 +                "message": "Контексты не знают о роутере и стра
+         +ницах (ADR 0010)"                                              
+      26                },
+      27                {
+      28                  "group": [
+      29 -                  "**/adaptation",                             
+      30 -                  "**/adaptation/**",                          
+      31 -                  "**/curator",                                
+      32 -                  "**/curator/**",                             
+      33 -                  "**/interpretation",                         
+      34 -                  "**/interpretation/**"                       
+      29 +                  "**/adaptationContext/**",                   
+      30 +                  "**/curatorContext/**",                      
+      31 +                  "**/interpretationContext/**"                
+      32                  ],
+      33                  "message": "knowledge ни от кого не зависит (AD
+          R 0010)"
+      34                }
+     ...
+      39      },
+      40      {
+      41        "files": [
+      45 -        "src/features/adaptation/**"                           
+      42 +        "src/contexts/adaptationContext/**"                    
+      43        ],
+      44        "rules": {
+     … +201 lines (ctrl+o to expand)
+  ⎿  Updated frontend\src\contexts\interpretationContext\application\compos
+     ables\useRepeat.ts +1 -2
+       4  import type { Interpretation } from '../../domain/types';
+       5  import { interpretSignal } from '../services/interpretations';
+       6 
+       7 -/** «Трактовать заново»: отправляет тот же ввод и открывает нов
+         -ый ответ рядом с прежним. */                                   
+       7 +/** «Трактовать заново»: тот же ввод ещё раз. Видно, как измени
+         +лась уверенность после отзыва, источника или сброса. */        
+       8  export function useRepeat(result: Ref<Interpretation | undefine
+          d>) {
+       9    const router = useRouter();
+      10    const repeating = ref(false);
+     ...
+      12    /** Где нажали «Трактовать заново»: правило, чей отзыв отправ
+          или, или null — шапка. Ошибку показываем там же. */
+      13    const repeatedFrom = ref<string | null>(null);
+      14 
+      15 -  /** Тот же ввод ещё раз: видно, как изменилась уверенность по
+         -сле отзыва, нового источника или сброса. */                    
+      15    async function repeat(from: string | null = null) {
+      16      if (repeating.value) return;
+      17      const restoreFocus = rememberFocus();
+  ⎿  Updated frontend\src\contexts\interpretationContext\components\Feedbac
+     kForm\index.vue +1 -1
+       3  import InputText from 'primevue/inputtext';
+       4  import Message from 'primevue/message';
+       5  import { computed, nextTick, ref, useId, useTemplateRef } from
+          'vue';
+       6 -import { formatNumber } from '../../../../utils/format';       
+       6  import { rememberFocus } from '../../../../utils/focus';
+       7 +import { formatNumber } from '../../../../utils/format';       
+       8  import type { Params } from '../../../adaptationContext/public'
+          ;
+       9  import { sendFeedback } from '../../application/services/interp
+          retations';
+      10  import type { FeedbackResult, Verdict } from '../../domain/type
+          s';
+  ⎿  Updated frontend\src\router\views\InterpretationView.vue +1 -1
+      17    useRepeat,
+      18    useSignalStore,
+      19  } from '../../contexts/interpretationContext/public';
+      20 -import { focusHeading } from '../../utils/focus';              
+      20  import LoadError from '../../ui/LoadError/index.vue';
+      21 +import { focusHeading } from '../../utils/focus';              
+      22 
+      23  const props = defineProps<{ id: string; previousId?: string }>(
+          );
+      24  const router = useRouter();
+  ⎿  (timeout 10m)
+
+● Два расхождения: проба в корне src/ могла не совпасть из-за записи пути
+  src/./, а 146 пикселей в форме куратора — место новое, и их надо объяснить. 
+  · summary
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● Оба вопроса закрыты: правило работает, а ошибкой была моя проба; расхождение
+  на кнопке «Добавить источник» случайно, и при повторном прогоне кадр совпал.
+  Сейчас переписываю ADR 0010, CLAUDE.md и план. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator; S="$(cygpath -m
+      "$TEMP")/claude/s/669939843450/scratchpad"; mkdir -p "$S/sz"; rm -rf
+      "$S/sz/dist-new" "$S/sz/dist-…)
+  ⎿  dist-old Signal 100.9 KB gz js
+     dist-old Interpretation 108.4 KB gz js
+     dist-old Adaptation 100.5 KB gz js
+     … +30 lines (ctrl+o to expand)
+  ⎿  Updated docs\adr\0010-frontend-structure.md +38 -23
+      1 -# 0010. Структура фронтенда: страницы и фичи                    
+      1 +# 0010. Структура фронтенда: контексты и страницы               
+      2 
+      3  Статус: принято (2026-12-16). Заменяет в [ADR 0005](0005-modular
+         -monolith.md) пункт о раскладке фронтенда.
+      4 
+     ...
+       8  Экран куратора лежал внутри `adaptation`, общее поле формы — то
+          же. Роутер брал страницы из внутренностей
+       9  областей в обход `index.ts`.
+      10 
+      11 +Сначала попробовали раскладку по слоям в духе Feature-Sliced De
+         +sign (`app / pages / features / shared`) и отказались          
+      12 +от неё: у бэкенда и фронтенда получались разные слова для одног
+         +о и того же. Нужна структура, в которой контексты              
+      13 +называются так же, как на бэкенде.                             
+      14 +                                                               
+      15  ## Решение
+      16  ```
+      17  src/
+      14 -  app/        main.ts, App.vue, router/, providers/ (тема Prime
+         -Vue), styles/                                                  
+      15 -  pages/      signal/, interpretation/, adaptation/, curator/ —
+         - по папке на экран                                             
+      16 -  features/   knowledge/, interpretation/, adaptation/, curator
+         -/                                                              
+      17 -    <фича>/   index.ts, ui/, api/, model/, lib/                
+      18 -  shared/     api/, ui/, lib/, assets/fonts/                   
+      18 +  main.ts, App.vue                                             
+      19 +  router/           index.ts, views/ — страницы                
+      20 +  contexts/         knowledgeContext/, interpretationContext/, 
+         +adaptationContext/, curatorContext/                            
+      21 +    <имя>Context/                                              
+      22 +      application/  services/ (запросы к API), stores/, composa
+         +bles/, utils/                                                  
+      23 +      domain/       types.ts, constants.ts (справочники)       
+      24 +      components/   <Имя>/index.vue, рядом domain/ — типы и фун
+         +кции только этого компонента                                   
+      25 +      public/       index.ts — единственный вход снаружи       
+      26 +  ui/               <Имя>/index.vue — общие компоненты (LoadErr
+         +or, FormField)                                                 
+      27 +  infra/            api/ (http, useRequest), primevue/ (тема)  
+      28 +  utils/            format, focus                              
+      29 +  styles/, assets/                                             
+      30  ```
+      31 
+      21 -- **Страница** собирает экран из фич: загружает данные, знает о
+         -б адресе и переходах. Разметка и логика самих блоков —         
+      22 -  в фичах.                                                     
+      23 -- **Внутри фичи** у каждого вида файлов своя папка, даже если ф
+         -айл один: `ui/` — только `.vue`, `api/` — запросы,             
+      24 -  `model/` — типы и стор, `lib/` — чистые функции и справочники
+         -. Пустых папок нет.                                            
+      25 -- **Наружу** фича отдаёт только `index.ts`. `shared` — общее бе
+         -з предметной логики, импортируется по файлам.                  
+      26 -- **Куратор — отдельная фича**, хотя на бэкенде он остаётся час
+         -тью `adaptation`. Там границу задают данные: добавление        
+     … +39 lines (ctrl+o to expand)
+  ⎿  Updated CLAUDE.md +9 -6
+      34  - `backend/src/shared/` — общее без логики контекстов. Параметр
+          ы адаптации и пороги — только в
+      35    `backend/src/shared/params.ts`, нигде не дублируются; API отд
+          аёт их через `GET /api/params`.
+      36  - Зависимости только в одну сторону: `interpretation → adaptati
+          on → knowledge`, `interpretation → knowledge`.
+      37 -- Фронтенд ([ADR 0010](docs/adr/0010-frontend-structure.md)): `
+         -frontend/src/{app,pages,features,shared}`, импорты только вниз 
+      38 -  (`app → pages → features → shared`), это проверяет oxlint.   
+      39 -  - `pages/<экран>/` собирает экран из фич; фичи — `knowledge`,
+         - `interpretation`, `adaptation`, `curator`                     
+      40 -    (`curator → adaptation → knowledge`, `interpretation` и `cu
+         -rator` друг о друге не знают).                                 
+      41 -  - Внутри фичи: `ui/` (только `.vue`), `api/` (запросы), `mode
+         -l/` (типы, стор), `lib/` (чистые функции, справочники).        
+      42 -    Каждый вид файлов — в своей папке, даже если файл один; пус
+         -тых папок не создавать. Наружу — только `index.ts`.            
+      37 +- Фронтенд ([ADR 0010](docs/adr/0010-frontend-structure.md)): `
+         +frontend/src/router/views` — страницы, они только собирают     
+      38 +  экран из контекстов; `frontend/src/contexts/<имя>Context` — `
+         +knowledge`, `interpretation`, `adaptation` (как на бэкенде)    
+      39 +  и `curator` (отдельный только на фронте).                    
+      40 +  - Внутри контекста: `application/` (`services/` — запросы, `s
+         +tores/`, `composables/`, `utils/`), `domain/` (`types.ts`,     
+      41 +    `constants.ts`), `components/<Имя>/index.vue`, `public/inde
+         +x.ts` — единственный вход снаружи. Пустых папок не создавать.  
+      42 +    Типы и функции одного компонента — в `domain/` внутри его п
+         +апки.                                                          
+      43 +  - Зависимости: `curator → adaptation → knowledge`, `interpret
+         +ation → adaptation` и `knowledge`; `interpretation` и `curator`
+      44 +    друг о друге не знают. Контексты не импортируют `router`. Э
+         +то проверяет oxlint.                                           
+      45 +  - Общее — `src/ui/<Имя>/index.vue`, `src/infra` (`api`, `prim
+         +evue`), `src/utils`; контексты оно не импортирует.             
+      46 
+      47  ## Команды
+      48  - Установка: `npm run setup` в корне (`npm ci` в бэкенде и фрон
+          те).
+  ⎿  Updated docs\adr\README.md +1 -1
+      32  | [0007](0007-cross-context-transactions.md) | Транзакции между
+           контекстами через передачу `tx` | принято |
+      33  | [0008](0008-curator-adds-sources-only.md) | Куратор добавляет
+           только источники к существующим правилам | принято, дополнено
+          0009 |
+      34  | [0009](0009-verified-source-bonus.md) | Новый проверенный ист
+          очник усиливает правило | принято |
+      35 -| [0010](0010-frontend-structure.md) | Структура фронтенда: стр
+         -аницы и фичи | принято |                                       
+      35 +| [0010](0010-frontend-structure.md) | Структура фронтенда: кон
+         +тексты и страницы | принято |                                  
+  ⎿  Updated docs\PLAN.md +7 -7
+      18  | 3. Движок трактовки | Готов: «Add interpretation engine». `ba
+          ckend/src/interpretation/engine` |
+      19  | 4. Адаптация | Готов: «Add feedback, curator sources and rese
+          t» |
+      20  | 5. API | Готов: «Add REST API with Swagger examples» |
+      21 -| 6. Фронтенд | Готов: «Add shared frontend layer and vue-route
+         -r», «Add adaptation and curator screens», «Add signal input and
+         - interpretation screens», правки после разбора экрана результат
+         -а — «Improve result screen after design critique», после технич
+         -еского аудита — «Fix accessibility issues found by audit», новы
+         -й дизайн — «Redesign signal and result screens» и «Redesign ada
+         -ptation and curator screens», таблица сравнения — «Compare all 
+         -interpretations in one table», новая структура папок — «Restruc
+         -ture frontend by pages and features». Сценарий «Как проверить» 
+         -пройден в браузере на 1440px и 375px, скриншоты состояний — в [
+         -screenshots](screenshots) |                                    
+      21 +| 6. Фронтенд | Готов: «Add shared frontend layer and vue-route
+         +r», «Add adaptation and curator screens», «Add signal input and
+         + interpretation screens», правки после разбора экрана результат
+         +а — «Improve result screen after design critique», после технич
+         +еского аудита — «Fix accessibility issues found by audit», новы
+         +й дизайн — «Redesign signal and result screens» и «Redesign ada
+         +ptation and curator screens», таблица сравнения — «Compare all 
+         +interpretations in one table», структура папок — «Restructure f
+         +rontend by contexts». Сценарий «Как проверить» пройден в браузе
+         +ре на 1440px и 375px, скриншоты состояний — в [screenshots](scr
+         +eenshots) |                                                    
+      22  | 7. Проверка целиком | **Следующий** |
+      23  | 8 | Не начат |
+      24 
+     ...
+      29    (схемы из Zod строятся автоматически), единый формат ошибок `
+          src/shared/errors`,
+      30    архитектурный тест `test/architecture.spec.ts`, e2e-тесты на
+          PGlite в памяти: `test/adaptation.e2e-spec.ts`
+      31    (отзывы, куратор, сброс со сбоем), `test/api.e2e-spec.ts` (сц
+          енарий «Как проверить» через HTTP);
+      32 -- фронт: структура `app / pages / features / shared` ([ADR 0010
+         -](adr/0010-frontend-structure.md)); маршруты в `src/app/router`
+         - — `/` (ввод), `/interpretations/:id` (результат), `/adaptation
+         -` (фильтр и событие                                            
+      33 -  из ссылки — в `?species=&event=`), `/curator`. Черновик сигна
+         -ла — в Pinia (`features/interpretation/model/signal.store.ts`),
+         - остальные данные                                              
+      34 -  экраны загружают сами через `src/shared/api/useRequest.ts`. А
+         -втотестов у фронта нет;                                        
+      35 -- `no-restricted-imports` в `.oxlintrc.json` бэка и фронта: из 
+         -чужого контекста только `index`, направление зависимостей.     
+      36 -  На фронте импорт папки пишется без `/index` (`'../../knowledg
+         -e'`), поэтому в запретах целой фичи есть варианты и с `/**`, и 
+         -без.                                                           
+      32 +- фронт: структура по контекстам ([ADR 0010](adr/0010-frontend-
+         +structure.md)); маршруты в `src/router`, страницы в `src/router
+         +/views` — `/` (ввод), `/interpretations/:id` (результат), `/ada
+         +ptation` (фильтр и событие                                     
+      33 +  из ссылки — в `?species=&event=`), `/curator`. Черновик сигна
+         +ла — в Pinia (`interpretationContext/application/stores/signal.
+         +ts`), остальные данные                                         
+      34 +  экраны загружают сами через `src/infra/api/useRequest.ts`. Ав
+         +тотестов у фронта нет;                                         
+      35 +- `no-restricted-imports` в `.oxlintrc.json` бэка и фронта: из 
+         +чужого контекста только `index` (на фронте — `public/index.ts`)
+         +, направление зависимостей.                                    
+      36 +  На фронте импорт пишется без `/index` (`'../../../knowledgeCo
+         +ntext/public'`), поэтому в шаблонах разрешены оба варианта.    
+      37  - seed (`backend/src/seed`): проверка файлов и идемпотентная за
+          пись. Настоящие данные — `backend/prisma/seed-data`
+      38    (`sources.json`, `species/<вид>.json`), заполнены кошка, соба
+          ка и курица. Вымышленные данные для тестов —
+      39    `backend/test/fixtures/seed-data`.
+     ...
+      221  **Готово, когда:** все эндпоинты в Swagger с примерами, e2e-те
+           сты на PGlite проходят сценарий «Как проверить» из задания, ко
+           ммит.
+      222 
+      223  ### 6. Фронтенд
+      224 -Структура — по [ADR 0010](adr/0010-frontend-structure.md). Пут
+          -ь «вид → сигнал → результат», сравнение трактовок, панель объя
+          -снения, отзыв, экран адаптации с журналом, сбросом и текущими 
+          -параметрами (из `GET /api/params`), экран куратора (форма исто
+          -чника к правилу, список «добавлено куратором», откат записи). 
+          -Шрифт Onest лежит в репозитории (`frontend/src/shared/assets/f
+          -onts`, лицензия OFL). Охра в интерфейсе означает только то, чт
+          -о изменила адаптация. Состояния загрузки, ошибки, нет данных. 
+      224 +Структура — по [ADR 0010](adr/0010-frontend-structure.md). Пут
+          +ь «вид → сигнал → результат», сравнение трактовок, панель объя
+          +снения, отзыв, экран адаптации с журналом, сбросом и текущими 
+          +параметрами (из `GET /api/params`), экран куратора (форма исто
+          +чника к правилу, список «добавлено куратором», откат записи). 
+          +Шрифт Onest лежит в репозитории (`frontend/src/assets/fonts`, 
+          +лицензия OFL). Охра в интерфейсе означает только то, что измен
+          +ила адаптация. Состояния загрузки, ошибки, нет данных.        
+      225 
+      226  **Готово, когда:** сценарий пройден вручную на 375px и 1440px,
+            отказ бэкенда даёт понятную ошибку, по скриншоту на каждое со
+           стояние, коммит.
+      227 
+
+● Одну формулировку в ADR я поправлю: причину отказа от FSD я додумал сам, а вы
+  её не называли. Оставлю только факт и закоммичу. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator; node -e "
+      const fs=require('fs'),f='docs/adr/0010-frontend-structure.md';let
+      s=fs.readFileSync(f,'utf8');const i=s…)  ⎿  ## Контекст
+     Фронтенд был разложен по тем же трём областям, что и бэкенд, а внутри
+     области все файлы лежали вместе. К концу
+     … +18 lines (ctrl+o to expand)
+  ⎿  Updated docs\adr\0010-frontend-structure.md +2 -3
+       8  Экран куратора лежал внутри `adaptation`, общее поле формы — то
+          же. Роутер брал страницы из внутренностей
+       9  областей в обход `index.ts`.
+      10 
+      11 -Сначала попробовали раскладку по слоям в духе Feature-Sliced De
+         -sign (`app / pages / features / shared`) и отказались          
+      12 -от неё: у бэкенда и фронтенда получались разные слова для одног
+         -о и того же. Нужна структура, в которой контексты              
+      13 -называются так же, как на бэкенде.                             
+      11 +Первым вариантом была раскладка по слоям в духе Feature-Sliced 
+         +Design (`app / pages / features / shared`). Её заменили        
+      12 +на контексты, как на бэкенде.                                  
+      13 
+      14  ## Решение
+      15  ```
+
+● Структура переделана под контексты, внешний вид и поведение прежние. Коммит –
+  «[CHORE] Restructure frontend by contexts», не запушен. Прошлый коммит со
+  страницами и фичами остался в истории перед ним.
+
+  Раскладка сделана по вашей схеме. Где схема оставляла выбор, решил так:
+  - Страница результата. Загрузку трактовки и «Трактовать заново» перенёс в
+    composables/ (useInterpretation, useRepeat).
+  - domain/ внутри компонента есть у четырёх:
+    - EventJournal – названия, значки и описания событий;
+    - TieNote – почему одна из равных трактовок стоит первой;
+    - CuratorSourceForm – пустой источник и проверка полей;
+    - EnteredSignal – список служебных слов.
+  - Короткие списки вроде «Да / Нет» оставил в самих компонентах.
+  - Название curator. На бэкенде такого контекста нет, он там часть adaptation.
+    Совпадают три имени из четырёх, в ADR это объяснено.
+
+  Линтер: правила направлений и единственного входа через public/index.ts
+  проверил на 302 пробных импортах, все сработали верно.
+
+  Проверка
+  - Сборка и линтер проходят, сценарий «Как проверить» пройден на 1440 и 375px.
+  - Сравнил 38 скриншотов с эталоном, снятым до обеих перестроек. В последнем
+    прогоне совпали 37, отличается только мерцающая заглушка на экране «Сервер
+    просыпается».
+  - В первом прогоне немного отличалась ещё кнопка в форме куратора, при повторе
+    той же сборки кадр совпал.
+
+  ADR 0010 переписан, CLAUDE.md и план обновлены. Причину отказа от FSD в ADR не
+  указал, потому что вы её не называли. Если она важна для проверяющего,
+  пришлите фразу, добавлю.
+
+  Начинать этап 7 – проверку по чек-листу задания?
+
+✻ Cooked for 5m 37s · done 22:23
+
+※ recap: Делаем прототип «Переводчик животных» для тестового задания. Фронтенд перестроен по контекстам, проверен и закоммичен, но не запушен. Дальше нужен ваш ответ: начинать ли этап 7, проверку по чек-листу задания.
+
+> Заметил длинные импорты. Давай их сократим - добавим алиас @/ на              
+  src(vite.config + tscofing) и сразу же замени длинные относительные импорты.  
+  Затем сборка, линтер. коммит                                                  
+
+● Правило беру простое: всё, что выходит за пределы своего контекста,
+  импортируется через @/, внутри контекста пути остаются относительными. Так по
+  импорту сразу видно, своё это или чужое.
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend; S="$(cygpath -m
+      "$TEMP")/claude/s/669939843450/scratchpad"
+      cat > "$S/alias.mjs" <<'E'…)
+  ⎿  replaced 65
+     src/contexts/adaptationContext/components/EventJournal/domain/event.ts
+     :2:'../../../domain/types'
+     … +36 lines (ctrl+o to expand)
+  ⎿  Shell cwd was reset to ~\Desktop\AnimalTranslator
+  ⎿  Updated CLAUDE.md +1
+      43    - Зависимости: `curator → adaptation → knowledge`, `interpret
+          ation → adaptation` и `knowledge`; `interpretation` и `curator`
+      44      друг о друге не знают. Контексты не импортируют `router`. Э
+          то проверяет oxlint.
+      45    - Общее — `src/ui/<Имя>/index.vue`, `src/infra` (`api`, `prim
+          evue`), `src/utils`; контексты оно не импортирует.
+      46 +  - Импорт за пределы своего контекста — через `@/`, внутри кон
+         +текста — относительный.                                        
+      47 
+      48  ## Команды
+      49  - Установка: `npm run setup` в корне (`npm ci` в бэкенде и фрон
+          те).
+  ⎿  Updated docs\PLAN.md +1 -1
+      33    из ссылки — в `?species=&event=`), `/curator`. Черновик сигна
+          ла — в Pinia (`interpretationContext/application/stores/signal.
+          ts`), остальные данные
+      34    экраны загружают сами через `src/infra/api/useRequest.ts`. Ав
+          тотестов у фронта нет;
+      35  - `no-restricted-imports` в `.oxlintrc.json` бэка и фронта: из
+          чужого контекста только `index` (на фронте — `public/index.ts`)
+          , направление зависимостей.
+      36 -  На фронте импорт пишется без `/index` (`'../../../knowledgeCo
+         -ntext/public'`), поэтому в шаблонах разрешены оба варианта.    
+      36 +  На фронте импорт пишется без `/index` (`'@/contexts/knowledge
+         +Context/public'`), поэтому в шаблонах разрешены оба варианта.  
+      37  - seed (`backend/src/seed`): проверка файлов и идемпотентная за
+          пись. Настоящие данные — `backend/prisma/seed-data`
+      38    (`sources.json`, `species/<вид>.json`), заполнены кошка, соба
+          ка и курица. Вымышленные данные для тестов —
+      39    `backend/test/fixtures/seed-data`.
+  ⎿  Updated docs\adr\0010-frontend-structure.md +2 -1
+      54  ## Последствия
+      55  - По пути файла видно, чей он и что это. Контекст с тем же имен
+          ем легко найти на другой стороне.
+      56  - Все компоненты лежат в файлах `index.vue`: во вкладках редакт
+          ора их различает только имя папки.
+      57 -- Пути импорта длинные (`../../../../utils/format`). Псевдоним 
+         -`@/` не вводили: это ещё одна настройка в двух конфигах.       
+      57 +- Всё, что вне своего контекста, импортируется через псевдоним 
+         +`@/` (`@/utils/format`), внутри контекста пути                 
+      58 +  относительные: по импорту видно, своё это или чужое. Псевдони
+         +м задан в двух местах: `vite.config.ts` и `tsconfig.app.json`. 
+      59  - Страница тянет через `public/index.ts` весь контекст, поэтому
+           сборка делится по контекстам, а не по экранам: первый
+      60    экран загружает и код результата. Цена — от 2 до 15 КБ gzip н
+          а экран при общем размере около 110 КБ.
+  ⎿  Updated frontend\src\contexts\adaptationContext\application\services\a
+     daptation.ts +1 -1
+      1 -import { getJson, postJson } from '../../../../infra/api/http'; 
+      1 +import { getJson, postJson } from '@/infra/api/http';           
+      2  import { JOURNAL_LIMIT } from '../../domain/constants';
+      3  import type { ChangedRule, JournalEvent, Params, ResetResult } f
+         rom '../../domain/types';
+      4 
+  ⎿  Updated frontend\src\contexts\adaptationContext\components\ChangedRule
+     s\index.vue +1 -1
+      1  <script setup lang="ts">
+      2 -import { formatNumber, plural } from '../../../../utils/format';
+      2 +import { formatNumber, plural } from '@/utils/format';          
+      3  import type { ChangedRule, Params } from '../../domain/types';
+      4 
+      5  const props = defineProps<{ rules: ChangedRule[]; speciesNames:
+         Record<string, string>; limits: Params['multiplier'] }>();
+  ⎿  … +34 files changed
+     frontend\src\contexts\adaptationContext\components\EventJournal\domain
+     \event.ts
+     frontend\src\contexts\adaptationContext\components\EventJournal\index.
+     vue
+     frontend\src\contexts\adaptationContext\components\ResetPanel\index.vu
+     e
+     +31 more
+  ⎿  (timeout 8m 20s)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Готово: псевдоним @/ указывает на src, он задан в vite.config.ts и
+  tsconfig.app.json. Коммит – «[CHORE] Add @ alias for frontend imports», не
+  запушен.
+
+  Правило простое: всё, что за пределами своего контекста, импортируется через
+  @/, например @/utils/format или @/contexts/knowledgeContext/public. Внутри
+  контекста пути остались относительными, так по импорту видно, своё это или
+  чужое. Заменил 65 импортов, правило записал в CLAUDE.md и ADR 0010.
+
+  Самые длинные из оставшихся – ../../../domain/types в трёх файлах domain/
+  внутри компонентов. Это свой же контекст, поэтому их не трогал.
+
+  Проверка
+  - Сборка и линтер проходят.
+  - Границы контекстов действуют и для путей через @/: 574 пробных импорта, все
+    сработали верно.
+  - Сценарий «Как проверить» пройден на 1440 и 375px. Из 38 скриншотов с
+    эталоном совпали 37, отличается только мерцающая заглушка загрузки.
+
+  Начинать этап 7 – проверку по чек-листу задания?
+
+✻ Baked for 1m 45s · done 23:01
+
+※ recap: Делаем прототип «Переводчик животных» для тестового задания: фронтенд разложен по контекстам, импорты сокращены через @/, всё закоммичено, но не запушено. Следующий шаг за вами: подтвердите старт этапа 7, проверки по чек-листу задания.

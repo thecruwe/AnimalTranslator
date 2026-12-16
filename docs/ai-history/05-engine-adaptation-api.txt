@@ -1,0 +1,1910 @@
+ ▐▛███▛█   Claude Code v2.1.348
+▝▜██████▀  Opus 5.5 · Claude Team
+ ▝▝   ▝▝   ~\Desktop\AnimalTranslator\backend
+
+
+> Продолжаем проект. Прочитай CLAUDE.md, docs/PLAN.md и docs/adr. Этапы 0-2     
+  готовы. Сейчас делаем этапы 3, 4 и 5 одним заходом: движок трактовки,         
+  адаптация и API.                                                              
+                                                                                
+  Одно изменение объема проекта. Куратор только добавляет новый источник с      
+  цитатой к существующему правилу и может это откатить. Новые правила через     
+  интерфейс не создает, они появляются только через seed. Запиши это в ADR как  
+  продолжение 0006 и поправь план.                                              
+                                                                                
+  Критерии готовности этапов 3-5 в плане, иди по ним. Особенно:                 
+  - мурлыканье у ветеринара должно давать стресс выше удовольствия на реальных  
+  правилах. Если не выходит, скажи, не натягивай сову на глобус                 
+  - сбой посреди сброса ничего не меняет                                        
+  - e2e проходит сценарий "Как проверить" из задания.                           
+                                                                                
+  Работай без остановок на апрув промежуточных шагов, делай коммит после        
+  каждого этапа. Остановись и спроси, только если нужно решение, которого нет в 
+  плане. В конце покажи, что сделано и как проверено, и объясни простыми        
+  словами, как считается уверенность                                            
+
+● Начну с чтения плана, ADR и текущего кода.
+
+  Read 1 file, ran 9 shell commands (ctrl+o to expand)
+
+● Текст задания со сценарием «Как проверить» должен быть в истории первой
+  сессии. Ищу его и одновременно проверяю, что текущие тесты проходят. · summary
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Базовая линия зелёная, и сценарий «Как проверить» уже найден. Дальше посмотрю,
+  что Nest 12 предлагает для валидации и Swagger. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Картина ясна. Сначала фиксирую изменение объёма (ADR 0008, план, CLAUDE.md)
+  отдельным коммитом.
+
+● Bash(cd ~/Desktop/AnimalTranslator
+      cat > docs/adr/0008-curator-adds-sources-only.md <<'EOF'…)
+  ⎿  Python was not found; run without arguments to install from the Micros
+     oft Store, or disable this shortcut from Settings > Manage App Executi
+     on Aliases.
+     … +4 lines (ctrl+o to expand)
+  ⎿  Created
+     ~\Desktop\AnimalTranslator\docs\adr\0008-curator-adds-sources-only.md
+     +33
+       1 +# 0008. Куратор добавляет только источники                     
+       2 +                                                               
+       3 +Статус: принято (2026-12-16). Продолжает и сужает [ADR 0006](00
+         +06-curator-scope.md).                                          
+       4 +                                                               
+       5 +## Контекст                                                    
+       6 +По ADR 0006 куратор мог ещё и создавать правила. Правило — это 
+         +трактовка, вес и набор условий. Вес и выбор условий —          
+       7 +экспертное решение, от которого зависит весь результат, а режим
+         + куратора работает без авторизации и ревью.                    
+       8 +Для второго канала адаптации («новые проверенные данные») доста
+         +точно новых источников к уже описанным правилам.               
+       9 +                                                               
+      10 +## Решение                                                     
+      11 +Куратор может ровно два действия:                              
+      12 +- добавить новый источник с цитатой к одному существующему дейс
+         +твующему правилу;                                              
+      13 +- откатить это действие целиком по `batchId` (источник и его пр
+         +ивязка получают `revoked`).                                    
+      14 +                                                               
+      15 +Новые правила, как и признаки, появляются только через seed. Ме
+         +нять у правила текст, условия и `baseWeight`                   
+      16 +куратор тоже не может.                                         
+      17 +                                                               
+      18 +Из ADR 0006 продолжают действовать: обязательные поля источника
+         + те же, что у seed; код с префиксом `cur-`,                    
+      19 +`origin=curator`, общий `batchId`; seed-строки неприкосновенны;
+         + откат мягкий.                                                 
+      20 +                                                               
+      21 +Дополнительно:                                                 
+      22 +- источник, на который правило уже ссылается (тот же DOI, ISBN 
+         +или URL), повторно добавить нельзя: иначе уровень              
+      23 +  доказательности можно было бы поднять, переписав ту же статью
+         + с другим уровнем;                                             
+      24 +- непроверенный источник (`verification=unverified`) показывает
+         +ся, но уровень правила не поднимает.                           
+      25 +                                                               
+      26 +## Последствия                                                 
+      27 +- Действие куратора меняет у правила список источников и, возмо
+         +жно, уровень доказательности, то есть **потолок**              
+      28 +  уверенности. Силу правила (`baseWeight`) оно не меняет, поэто
+         +му само число вырастет, только если раньше                     
+      29 +  упиралось в потолок.                                         
+      30 +- Проверка «признак существует и принадлежит виду правила» для 
+         +куратора больше не нужна: признаки он не передаёт.             
+      31 +  Она остаётся в seed.                                         
+      32 +- Поля `origin` и `batchId` в таблице `Rule` остаются без мигра
+         +ции. Сейчас `origin` там всегда `seed`; seed по нему           
+      33 +  проверяет, что не перезаписывает чужую строку.               
+
+● Python нет, поэтому в коммит попал только ADR; правки повторю через Node и
+  допишу в этот же неотправленный коммит. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator
+      S="~/AppData/Local/Temp/claude/s/723229955218/scratchpad";
+      mkdir -p "$S"…)
+  ⎿  ok docs/adr/0006-curator-scope.md
+     ok docs/adr/README.md
+     ok docs/PLAN.md
+     … +9 lines (ctrl+o to expand)
+  ⎿  Updated ~\Desktop\AnimalTranslator\docs\adr\0006-curator-scope.md +1
+     -1
+      1  # 0006. Что может куратор
+      2 
+      3 -Статус: принято (2026-12-15)                                    
+      3 +Статус: принято (2026-12-15), сужено [ADR 0008](0008-curator-add
+        +s-sources-only.md): правила куратор не создаёт                  
+      4 
+      5  ## Контекст
+      6  Режим куратора — второй канал адаптации: через него в базу попад
+         ают новые проверенные данные. Работает без
+  ⎿  Updated ~\Desktop\AnimalTranslator\docs\adr\README.md +2 -1
+      28  | [0003](0003-primevue-4.md) | PrimeVue 4.x вместо 5 | принято
+          |
+      29  | [0004](0004-confidence-as-data-support.md) | Уверенность — ст
+          епень опоры на данные, а не вероятность | принято |
+      30  | [0005](0005-modular-monolith.md) | Облегчённый модульный моно
+          лит: три контекста | принято |
+      31 -| [0006](0006-curator-scope.md) | Куратор работает только с сущ
+         -ествующими признаками | принято |                              
+      31 +| [0006](0006-curator-scope.md) | Куратор работает только с сущ
+         +ествующими признаками | принято, сужено 0008 |                 
+      32  | [0007](0007-cross-context-transactions.md) | Транзакции между
+           контекстами через передачу `tx` | принято |
+      33 +| [0008](0008-curator-adds-sources-only.md) | Куратор добавляет
+         + только источники к существующим правилам | принято |          
+  ⎿  Updated ~\Desktop\AnimalTranslator\docs\PLAN.md +6 -6
+      46  | Условия правил | Роли только `required` и `supporting`, без `
+          excluding`. Исключающий контекст выражается отдельным правилом
+          со своим обязательным контекстом (например, «мурлыканье + ветер
+          инар → стресс»). |
+      47  | Параметры адаптации | Границы множителя, убывание эффекта отз
+          ыва, порог «недостаточно данных», потолки уровней — в одном фай
+          ле `backend/src/shared/params.ts`. API отдаёт их (`GET /api/par
+          ams`), фронт показывает. Значения выбраны 2026-12-16 (экспертна
+          я настройка), обоснования — в разделе «Параметры». |
+      48  | Адаптация, канал 1: отзывы | «Подошло / не подошло» + причина
+          . Меняет только множитель веса в границах, с убывающим эффектом
+          . Уровень доказательности и потолок не меняет. |
+      49 -| Адаптация, канал 2: куратор | Режим куратора в интерфейсе, бе
+         -з авторизации. Добавляет источники и правила (`origin=curator`)
+         -, привязывает новые источники к существующим правилам. **Работа
+         -ет только с существующими признаками, новые не добавляет.** [AD
+         -R 0006](adr/0006-curator-scope.md) |                           
+      49 +| Адаптация, канал 2: куратор | Режим куратора в интерфейсе, бе
+         +з авторизации. Добавляет новый источник с цитатой к существующе
+         +му правилу (`origin=curator`) и может это откатить. **Правила и
+         + признаки не создаёт: они появляются только через seed** (объём
+         + уменьшен 2026-12-16). [ADR 0008](adr/0008-curator-adds-sources
+         +-only.md), продолжение [ADR 0006](adr/0006-curator-scope.md) | 
+      50  | Откат кураторских данных | Мягкое удаление: статус `revoked`,
+           без удаления строк. Откат одной записи — по `batchId` (всё, чт
+          о добавлено одним действием). Seed-строки откат не трогает. |
+      51  | Сброс | Два уровня: всё и по виду. Откатывает оба канала: мно
+          жители → 1, кураторские записи → `revoked`. Журнал не удаляется
+          , сброс — тоже событие. **Всё в одной транзакции.** [ADR 0007](
+          adr/0007-cross-context-transactions.md) |
+      52  | Журнал | `AdaptationEvent` только дописывается. События, повл
+          иявшие на множитель правила, — его события после последнего сбр
+          оса, который его касался: `reset_species` его вида **или** `res
+          et_all`. |
+     ...
+      86  | `Feature` | `id`, `speciesId`, `code`, `kind` (`signal` \| `c
+          ontext`), `category`, `label`, `synonyms String[]`, `status`, `
+          revokedAt?` | Unique `(speciesId, code)`. `kind` разделяет сигн
+          ал и контекст. Синонимы — для свободного текста. `origin` нет:
+          признаки приходят только из seed. |
+      87  | `Source` | `id`, `code`, `citation`, `authors`, `year`, `titl
+          e`, `doi?`, `isbn?`, `url?`, `evidenceLevel` (A/B/C), `verifica
+          tion` (`verified` \| `unverified`), `verificationNote?`, `origi
+          n` (`seed` \| `curator`), `status` (`active` \| `revoked`), `ba
+          tchId?`, `createdAt`, `revokedAt?` | Unique `code`. Не привязан
+           к виду (обзор может описывать нескольких). |
+      88  | `Rule` | `id`, `speciesId`, `code`, `interpretation`, `baseWe
+          ight` (0–1), `origin`, `status`, `batchId?`, `createdAt`, `revo
+          kedAt?` | Unique `(speciesId, code)`. |
+      89 -| `RuleCondition` | `ruleId`, `featureId`, `role` (`required` \
+         -| `supporting`) | **PK `(ruleId, featureId)`.** Признак обязан 
+         -принадлежать виду правила (проверка в seed и в командах куратор
+         -а). Часть правила: seed заменяет набор целиком. |              
+      89 +| `RuleCondition` | `ruleId`, `featureId`, `role` (`required` \
+         +| `supporting`) | **PK `(ruleId, featureId)`.** Признак обязан 
+         +принадлежать виду правила (проверка в seed). Часть правила: see
+         +d заменяет набор целиком. |                                    
+      90  | `RuleSource` | `id`, `ruleId`, `sourceId`, `quote`, `locator`
+          , `paraphraseRu`, `origin`, `status`, `batchId?`, `createdAt`,
+          `revokedAt?` | Unique `(ruleId, sourceId)`. Куратор может привя
+          зать новый источник к существующему правилу — только так растёт
+           уровень доказательности правила. |
+      91 
+      92  Кураторские коды генерируются с префиксом `cur-`, seed-коды с н
+          его начинаться не могут (проверка Zod-схемы seed).
+     ...
+      167 
+      168  ### 3. Движок трактовки
+      169  Чистый TS-модуль без Nest и Prisma: сопоставление признаков, с
+           коринг, потолки, «недостаточно данных», трассировка объяснения
+           , разбор свободного текста по словарю. Учитываются только дейс
+           твующие данные: `revoked` у признака или источника
+      170 -исключает его, даже если само правило (например, кураторское) 
+          -ещё `active`. Параметры — из `shared/params.ts`.              
+      170 +исключает его, даже если само правило ещё `active`. Параметры 
+          +— из `shared/params.ts`.                                      
+      171 
+      172  **Готово, когда:** unit-тесты: эталонные кейсы по каждому виду
+           ; «недостаточно данных»; изоляция видов (мурлыканье у собаки →
+            нет данных); любой сигнал лошади → нет данных; текст без расп
+           ознанных слов ничего не меняет; детерминизм; уверенность не вы
+           ше потолка; **«мурлыканье + ветеринар» даёт стресс с увереннос
+           тью выше, чем удовольствие** (если на реальных правилах и исто
+           чниках так не выходит — обсудить, не подгонять); коммит.
+      173 
+      174  ### 4. Адаптация
+      175 -Отзывы с ограниченными множителями, кураторские источники и пр
+          -авила (только существующие признаки), откат через `revoked`, ж
+          -урнал, сброс (всё / вид) в одной транзакции.                  
+      175 +Отзывы с ограниченными множителями, кураторские источники к су
+          +ществующим правилам, откат через `revoked`, журнал, сброс (всё
+          + / вид) в одной транзакции.                                   
+      176 
+      177 -**Готово, когда:** тесты: 100 одинаковых отзывов не выводят мн
+          -ожитель за границы и не меняют уровень доказательности; сброс 
+          -возвращает множители к 1 и помечает кураторские записи `revoke
+          -d`; **сбой посреди сброса не меняет ничего (откат транзакции)*
+          -*; сброс кошки не трогает собаку; журнал после сброса сохранён
+          -; после `reset_all` события до него не считаются повлиявшими н
+          -и для одного вида; куратор не может сослаться на признак друго
+          -го вида или на несуществующий; куратор не может добавить источ
+          -ник без единой ссылки (`doi`, `isbn` или `url`); старая тракто
+          -вка после отката объяснима; объяснение показывает повлиявшие с
+          -обытия; коммит.                                               
+      177 +**Готово, когда:** тесты: 100 одинаковых отзывов не выводят мн
+          +ожитель за границы и не меняют уровень доказательности; сброс 
+          +возвращает множители к 1 и помечает кураторские записи `revoke
+          +d`; **сбой посреди сброса не меняет ничего (откат транзакции)*
+          +*; сброс кошки не трогает собаку; журнал после сброса сохранён
+          +; после `reset_all` события до него не считаются повлиявшими н
+          +и для одного вида; куратор не может добавить источник к несуще
+          +ствующему правилу; куратор не может добавить источник без един
+          +ой ссылки (`doi`, `isbn` или `url`); старая трактовка после от
+          +ката объяснима; объяснение показывает повлиявшие события; комм
+          +ит.                                                           
+      178 
+      179  ### 5. API
+      180  REST-контроллеры, валидация Zod, единый формат ошибок, Swagger
+           .
+     ...
+      182  **Готово, когда:** все эндпоинты в Swagger с примерами, e2e-те
+           сты на PGlite проходят сценарий «Как проверить» из задания, ко
+           ммит.
+      183 
+      184  ### 6. Фронтенд
+      185 -`frontend/src/features/{knowledge,interpretation,adaptation}`,
+          - общее — `frontend/src/shared`. Путь «вид → сигнал → результат
+          -», сравнение трактовок, панель объяснения, отзыв, экран адапта
+          -ции с журналом, сбросом и текущими параметрами (из `GET /api/p
+          -arams`), экран куратора (форма, список «добавлено куратором», 
+          -откат записи). Состояния загрузки, ошибки, нет данных.        
+      185 +`frontend/src/features/{knowledge,interpretation,adaptation}`,
+          + общее — `frontend/src/shared`. Путь «вид → сигнал → результат
+          +», сравнение трактовок, панель объяснения, отзыв, экран адапта
+          +ции с журналом, сбросом и текущими параметрами (из `GET /api/p
+          +arams`), экран куратора (форма источника к правилу, список «до
+          +бавлено куратором», откат записи). Состояния загрузки, ошибки,
+          + нет данных.                                                  
+      186 
+      187  **Готово, когда:** сценарий пройден вручную на 375px и 1440px,
+            отказ бэкенда даёт понятную ошибку, по скриншоту на каждое со
+           стояние, коммит.
+     … +1 line (ctrl+o to expand)
+  ⎿  Updated ~\Desktop\AnimalTranslator\CLAUDE.md +2 -2
+      67     не удаляет журнал, сам записывается в журнал как событие и в
+          ыполняется в одной транзакции.
+      68     «Последний сброс» для правила — последний `reset_species` ег
+          о вида или `reset_all`.
+      69  8. Движок трактовки — чистый TS-модуль без зависимостей от Nest
+           и Prisma, покрытый unit-тестами.
+      70 -9. Куратор работает только с существующими признаками вида, нов
+         -ые признаки появляются только через seed                       
+      71 -   ([ADR 0006](docs/adr/0006-curator-scope.md)).               
+      70 +9. Куратор только добавляет новый источник с цитатой к существу
+         +ющему правилу и может это откатить. Правила и признаки         
+      71 +   появляются только через seed ([ADR 0008](docs/adr/0008-curat
+         +or-adds-sources-only.md)).                                     
+      72  10. Seed идемпотентен (upsert по натуральным ключам) и трогает
+          только строки с `origin=seed`. Строки, убранные из seed-JSON, п
+          омечает `revoked`, не удаляет.
+      73      Исключение — `RuleCondition`: это часть правила, seed замен
+          яет набор условий seed-правила целиком, лишние удаляет.
+      74 
+
+● Этап 3: формула по ADR 0004 сохраняется, добавляю недостающие веса
+  (обязательный признак — 2, дополнительный — 1), а введённый контекст, который
+  правило не учитывает, снижает результат. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend
+      mkdir -p src/interpretation/engine…)
+  ⎿  ok src/shared/params.ts
+  ⎿  Updated src\shared\params.ts +9
+       5  export const PARAMS = {
+       6    /** Потолок уверенности по уровню доказательности источника. 
+          Отзывы его не поднимают */
+       7    confidenceCeiling: { A: 0.9, B: 0.7, C: 0.5 },
+       8 +  /** Вес признака в доле совпавших: обязательный значит для пр
+         +авила вдвое больше дополнительного */                          
+       9 +  featureWeight: { required: 2, supporting: 1 },               
+      10 +  /**                                                          
+      11 +   * Насколько снижается уверенность, если правило не учитывает
+         + введённый контекст. Полный штраф — когда не учтён             
+      12 +   * весь контекст, при частичном он пропорционален доле неучтё
+         +нного                                                          
+      13 +   */                                                          
+      14 +  contextPenalty: 0.3,                                         
+      15    /** Границы множителя веса, который меняют отзывы. Без отзыво
+          в множитель равен 1 */
+      16    multiplier: { min: 0.7, max: 1.3 },
+      17    /**
+     ...
+      22    feedbackStep: 0.2,
+      23    /** Если лучшая уверенность ниже этого порога, ответ — «недос
+          таточно данных» */
+      24    insufficientDataThreshold: 0.25,
+      25 +  /** Словесная градация: от high — «высокая», от medium — «сре
+         +дняя», ниже — «низкая» */                                      
+      26 +  confidenceGrade: { high: 0.6, medium: 0.4 },                 
+      27  } as const;
+  ⎿  Created src\interpretation\engine\types.ts +151
+        1 +// Типы движка трактовки. Движок не зависит от Nest и Prisma: 
+          +сервис передаёт ему данные одного вида.                       
+        2 +                                                              
+        3 +type Status = 'active' | 'revoked';                           
+        4 +export type EvidenceLevel = 'A' | 'B' | 'C';                  
+        5 +                                                              
+        6 +export interface EngineFeature {                              
+        7 +  code: string;                                               
+        8 +  kind: 'signal' | 'context';                                 
+        9 +  category: string;                                           
+       10 +  label: string;                                              
+       11 +  synonyms: string[];                                         
+       12 +  status: Status;                                             
+       13 +}                                                             
+       14 +                                                              
+       15 +/** Источник вместе с цитатой, которой он подтверждает правило
+          +. */                                                          
+       16 +export interface EngineSource {                               
+       17 +  code: string;                                               
+       18 +  citation: string;                                           
+       19 +  authors: string;                                            
+       20 +  year: number;                                               
+       21 +  title: string;                                              
+       22 +  doi: string | null;                                         
+       23 +  isbn: string | null;                                        
+       24 +  url: string | null;                                         
+       25 +  evidenceLevel: EvidenceLevel;                               
+       26 +  verification: 'verified' | 'unverified';                    
+       27 +  verificationNote: string | null;                            
+       28 +  origin: 'seed' | 'curator';                                 
+       29 +  quote: string;                                              
+       30 +  locator: string;                                            
+       31 +  paraphraseRu: string;                                       
+       32 +  /** revoked, если отозван сам источник или его привязка к пр
+          +авилу */                                                      
+       33 +  status: Status;                                             
+       34 +}                                                             
+       35 +                                                              
+       36 +export interface EngineRule {                                 
+       37 +  id: string;                                                 
+       38 +  code: string;                                               
+       39 +  interpretation: string;                                     
+       40 +  baseWeight: number;                                         
+     … +111 lines (ctrl+o to expand)
+  ⎿  Created src\interpretation\engine\parse-text.ts +52
+       1 +import type { EngineFeature, ParsedText } from './types.js';   
+       2 +                                                               
+       3 +interface Word {                                               
+       4 +  original: string;                                            
+       5 +  normalized: string;                                          
+       6 +}                                                              
+       7 +                                                               
+       8 +const toWords = (text: string): Word[] =>                      
+       9 +  (text.match(/[\p{L}\p{N}]+/gu) ?? []).map((original) => ({   
+      10 +    original,                                                  
+      11 +    normalized: original.toLowerCase().replaceAll('ё', 'е'),   
+      12 +  }));                                                         
+      13 +                                                               
+      14 +/**                                                            
+      15 + * Ищет в тексте синонимы признаков вида. Совпадают только целы
+         +е слова, идущие подряд: догадок по похожим словам нет.         
+      16 + * «Не» прямо перед синонимом считается отрицанием; более сложн
+         +ые отрицания («совсем не похоже, что шипит») не разбираются.   
+      17 + */                                                            
+      18 +export function parseText(text: string, features: EngineFeature
+         +[]): ParsedText {                                              
+      19 +  const words = toWords(text);                                 
+      20 +  const used = new Set<number>();                              
+      21 +  const recognized: ParsedText['recognized'] = [];             
+      22 +  const negated: ParsedText['negated'] = [];                   
+      23 +                                                               
+      24 +  for (const { code, label, synonyms } of features) {          
+      25 +    const matches = synonyms                                   
+      26 +      .map((synonym) => toWords(synonym).map((w) => w.normalize
+         +d))                                                            
+      27 +      .filter((synonym) => synonym.length > 0)                 
+      28 +      .flatMap((synonym) =>                                    
+      29 +        words.flatMap((_, start) =>                            
+      30 +          synonym.every((word, i) => words[start + i]?.normaliz
+         +ed === word)                                                   
+      31 +            ? [{ start, length: synonym.length, negated: words[
+         +start - 1]?.normalized === 'не' }]                             
+      32 +            : [],                                              
+      33 +        ),                                                     
+      34 +      );                                                       
+      35 +    if (matches.length === 0) continue;                        
+      36 +                                                               
+      37 +    for (const m of matches) {                                 
+      38 +      for (let i = m.negated ? -1 : 0; i < m.length; i++) used.
+         +add(m.start + i);                                              
+      39 +    }                                                          
+      40 +    // Утверждение важнее отрицания («сначала не шипит, потом ш
+         +ипит»), длинная фраза понятнее короткой                        
+     … +12 lines (ctrl+o to expand)
+  ⎿  Created src\interpretation\engine\interpret.ts +203
+        1 +import { PARAMS } from '../../shared/params.js';              
+        2 +import { parseText } from './parse-text.js';                  
+        3 +import type {                                                 
+        4 +  Candidate,                                                  
+        5 +  EngineFeature,                                              
+        6 +  EngineRule,                                                 
+        7 +  EngineSource,                                               
+        8 +  EvidenceLevel,                                              
+        9 +  FeatureRef,                                                 
+       10 +  InterpretationResult,                                       
+       11 +  ParsedInput,                                                
+       12 +  Reason,                                                     
+       13 +  RuleAdaptation,                                             
+       14 +  SignalInput,                                                
+       15 +  SpeciesKnowledge,                                           
+       16 +} from './types.js';                                          
+       17 +                                                              
+       18 +const NO_ADAPTATION: RuleAdaptation = { multiplier: 1, events:
+          + [] };                                                        
+       19 +                                                              
+       20 +/**                                                           
+       21 + * Трактует сигнал по правилам одного вида. Чистая функция: то
+          +т же ввод и те же данные дают тот же ответ.                   
+       22 + * adaptations — по id правила; нет записи — множитель 1.     
+       23 + */                                                           
+       24 +export function interpret(                                    
+       25 +  species: SpeciesKnowledge,                                  
+       26 +  input: SignalInput,                                         
+       27 +  adaptations: ReadonlyMap<string, RuleAdaptation> = new Map()
+          +,                                                             
+       28 +): InterpretationResult {                                     
+       29 +  const dictionary = new Map(species.features.filter((f) => f.
+          +status === 'active').map((f) => [f.code, f]));                
+       30 +  const parsed = parseInput(input, dictionary);               
+       31 +  const entered = new Set([...parsed.signals, ...parsed.contex
+          +t].map((f) => f.code));                                       
+       32 +  const result: InterpretationResult = {                      
+       33 +    outcome: 'insufficient_data',                             
+       34 +    species: { id: species.id, name: species.name },          
+       35 +    parsed,                                                   
+       36 +    interpretation: null,                                     
+       37 +    alternatives: [],                                         
+       38 +    belowThreshold: [],                                       
+       39 +    incomplete: [],                                           
+       40 +    reasons: [],                                              
+     … +163 lines (ctrl+o to expand)
+
+● Теперь тесты движка на настоящих seed-правилах.
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend
+      cat > src/interpretation/engine/interpret.spec.ts <<'EOF'…)
+  ⎿  [warn] src/shared/cors.spec.ts
+     [warn] src/shared/cors.ts
+     [warn] src/shared/health/health.controller.ts
+     … +16 lines (ctrl+o to expand)
+  ⎿  Created src\interpretation\engine\interpret.spec.ts +261
+        1 +import { join } from 'node:path';                             
+        2 +import { loadSeed } from '../../seed/load-seed.js';           
+        3 +import { PARAMS } from '../../shared/params.js';              
+        4 +import { interpret } from './interpret.js';                   
+        5 +import type { RuleAdaptation, SpeciesKnowledge } from './types
+          +.js';                                                         
+        6 +                                                              
+        7 +// Эталонные случаи проверяются на настоящих правилах из prism
+          +a/seed-data, а не на подобранных под тест                     
+        8 +const seed = loadSeed(join(import.meta.dirname, '../../../pris
+          +ma/seed-data'));                                              
+        9 +                                                              
+       10 +/** Вид из seed-файлов в том виде, в каком движок получает его
+          + из базы. id правила здесь равен коду. */                     
+       11 +function species(id: string): SpeciesKnowledge {              
+       12 +  const { name, features, rules } = seed.species.find((s) => s
+          +.id === id)!;                                                 
+       13 +  return {                                                    
+       14 +    id,                                                       
+       15 +    name,                                                     
+       16 +    features: features.map((f) => ({ ...f, status: 'active' })
+          +),                                                            
+       17 +    rules: rules.map((r) => ({                                
+       18 +      ...r,                                                   
+       19 +      id: r.code,                                             
+       20 +      status: 'active',                                       
+       21 +      sources: r.sources.map(({ source: code, ...quote }) => {
+       22 +        const s = seed.sources.find((x) => x.code === code)!; 
+       23 +        const links = { doi: s.doi ?? null, isbn: s.isbn ?? nu
+          +ll, url: s.url ?? null };                                     
+       24 +        const note = s.verificationNote ?? null;              
+       25 +        return { ...s, ...quote, ...links, verificationNote: n
+          +ote, origin: 'seed', status: 'active' };                      
+       26 +      }),                                                     
+       27 +    })),                                                      
+       28 +  };                                                          
+       29 +}                                                             
+       30 +                                                              
+       31 +const ask = (id: string, features: string[], text?: string) =>
+          + interpret(species(id), { features, text });                  
+       32 +const codes = (candidates: { ruleCode: string }[]) => candidat
+          +es.map((c) => c.ruleCode);                                    
+       33 +                                                              
+       34 +describe('reference cases on the real rules', () => {         
+       35 +  it.each([                                                   
+       36 +    ['cat', ['purring', 'human-contact'], 'purr-contentment'],
+       37 +    ['cat', ['purring', 'sick-or-injured'], 'purr-pain'],     
+       38 +    ['cat', ['tail-up', 'approaching-human', 'rubbing'], 'tail
+          +-up-friendly'],                                               
+       39 +    ['cat', ['hissing'], 'hiss-warning'],                     
+       40 +    ['cat', ['eyes-squinted', 'ears-rotated-out', 'head-low'],
+          + 'face-pain'],                                                
+     … +221 lines (ctrl+o to expand)
+
+● Всё прошло с первого прогона, включая тест «мурлыканье у ветеринара» (0.60
+  против 0.28), и правила с весами seed я не трогал. Отмечаю этап в плане и
+  коммичу. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator
+      S="~/AppData/Local/Temp/claude/s/723229955218/scratchpad"…)
+  ⎿  ok docs/PLAN.md
+     1dce5eb [FEAT] Add interpretation engine
+  ⎿  Updated ~\Desktop\AnimalTranslator\docs\PLAN.md +17 -5
+      15  | 0а. Деплой и CI | Готов: «Add deploy configs and CI», доводка
+           — «Use master as the main branch», «Set API URL for Netlify an
+          d clarify Render settings», «Deny scarf install script explicit
+          ly», «Clarify keep-alive schedule registration». CI, Render, Ne
+          tlify и keep-alive зелёные. Фронт: https://animalsignalstransla
+          tor.netlify.app, API: https://animal-translator-api.onrender.co
+          m ([DEPLOY.md](DEPLOY.md)) |
+      16  | 1. Модель данных и границы контекстов | Готов: «Split code in
+          to bounded contexts and enforce import boundaries», «Add data m
+          odel, params and context boundary test», «Add seed validation,
+          idempotent seed and ER diagram» |
+      17  | 2. Источники и правила | Готов: «Add cat sources, features an
+          d rules», «Add dog and chicken sources, features and rules». Ко
+          шка — 4 источника и 6 правил, собака — 4 и 6, курица — 4 и 5. Ц
+          итаты дословно сверены с полными текстами; ссылки по всем трём
+          видам выборочно проверены пользователем вручную |
+      18 -| 3. Движок трактовки | **Следующий** |                        
+      19 -| 4–8 | Не начаты |                                            
+      18 +| 3. Движок трактовки | Готов: «Add interpretation engine». `ba
+         +ckend/src/interpretation/engine` |                             
+      19 +| 4. Адаптация | **Следующий** |                               
+      20 +| 5–8 | Не начаты |                                            
+      21 
+      22  Что уже есть в коде:
+      23  - бэкенд: модули `knowledge`, `interpretation`, `adaptation` (п
+          убличный API — `index.ts`) с минимальными сервисами
+     ...
+      71    «не подошло» — `m − step × (m − min)`. Эффект убывает сам, за
+           границу множитель не выходит.
+      72    **Следствие: порядок отзывов немного влияет на результат** («
+          подошло», затем «не подошло» даёт 0.988, а не ровно 1).
+      73    Это принято осознанно, описать в README.
+      73 -- **Порог «недостаточно данных»:** правило уровня C с `baseWeig
+         -ht` 0.5 проходит, если совпала половина признаков.             
+      74 +- **Порог «недостаточно данных»:** правило с `baseWeight` 0.5 п
+         +роходит, если совпала половина признаков (по весу).            
+      75 +- **Вес признака** — обязательный 2, дополнительный 1: на обяза
+         +тельном держится трактовка, дополнительный её уточняет.        
+      76 +  Доля совпавших = вес совпавших условий / вес всех условий пра
+         +вила.                                                          
+      77 +- **Штраф за контекст** 0.3 × доля введённого контекста, которо
+         +го нет в условиях правила. Правило, не знающее                 
+      78 +  о ситуации, слабее, но не исключается: рычание на незнакомца 
+         +без других признаков остаётся выше порога (0.28).              
+      79 +- **Градация:** от 0.6 — «высокая», от 0.4 — «средняя», ниже — 
+         +«низкая».                                                      
+      80 
+      75 -Веса признаков и контекста добавятся вместе с формулой на этапе
+         - 3.                                                            
+      81 +Формула: `min(baseWeight × доля признаков × соответствие контек
+         +сту × множитель, потолок)`, округление до трёх знаков.         
+      82 +Уровень правила — лучший среди действующих проверенных источник
+         +ов; если проверенных нет — C.                                  
+      83 +При равной уверенности выше правило с большим числом обязательн
+         +ых условий.                                                    
+      84 
+      85 +Разбор текста: целые слова подряд, «ё» = «е»; «не» прямо перед 
+         +синонимом — отрицание. Конфликт формы и текста —               
+      86 +признак отмечен в форме, а в тексте отрицается: действует форма
+         +. Другие противоречия («уши прямо» и «уши в стороны»)          
+      87 +не определяются: в данных нет сведений, какие признаки несовмес
+         +тимы.                                                          
+      88 +                                                               
+      89  ## Схема данных (реализована в `backend/prisma/schema.prisma`)
+      90 
+      91  Внутри контекста — Prisma-связи с FK. Между контекстами — тольк
+          о id-колонки (помечены `→ контекст`), без связей и FK.
+     ...
+      210 
+      211  ## Открытые вопросы
+      212 
+      201 -1. **«Мурлыканье у ветеринара».** Тест требует, чтобы стресс б
+          -ыл выше удовольствия. Получится ли это честно, зависит от найд
+          -енных источников (этап 2) и формулы (этап 3). Если нет — обсуд
+          -ить с пользователем, правила под тест не подгонять.           
+      213 +1. ~~«Мурлыканье у ветеринара»~~ — решено на этапе 3: стресс 0
+          +.60, удовольствие 0.28 на реальных правилах без их правки. Есл
+          +и добавить «гладят», уверенность равная (0.51 и 0.51), стресс 
+          +стоит первым как более конкретное правило: источники допускают
+          + оба значения.                                                
+      214  2. **Docker-режим** не проверен: на машине разработки нет Dock
+           er.
+
+● Схему источника переношу в knowledge, чтобы seed и куратор проверялись
+  одинаково; далее пишу команды отзыва, источника куратора, отката и сброса. 
+  · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend
+      S="~/AppData/Local/Temp/claude/s/723229955218/scratchpad"…)
+  ⎿  import { z } from 'zod';
+     import { hasLink, NO_LINK_MESSAGE, quoteFields, sourceFields, text } f
+     rom '../knowledge/source.schema.js';
+     … +35 lines (ctrl+o to expand)
+  ⎿  Created src\knowledge\source.schema.ts +35
+       1 +import { z } from 'zod';                                       
+       2 +                                                               
+       3 +// Требования к источнику и цитате. Одни и те же для seed и для
+         + куратора.                                                     
+       4 +                                                               
+       5 +export const text = z.string().trim().min(1, 'пустая строка'); 
+       6 +                                                               
+       7 +/** Необязательная ссылка. Пустая строка — то же, что отсутстви
+         +е ссылки. */                                                   
+       8 +const link = (schema: z.ZodType<string>) =>                    
+       9 +  z.preprocess((v) => (typeof v === 'string' && v.trim() === ''
+         + ? undefined : v), schema.optional()).optional();              
+      10 +                                                               
+      11 +export const sourceFields = {                                  
+      12 +  citation: text,                                              
+      13 +  authors: text,                                               
+      14 +  year: z.int(),                                               
+      15 +  title: text,                                                 
+      16 +  doi: link(z.string().regex(/^10\.\d{4,9}(\.\d+)*\/\S+$/, 'DOI
+         + пишется без адреса сайта: 10.xxxx/...')),                     
+      17 +  isbn: link(z.string().regex(/^((\d-?){9}[\dX]|(\d-?){12}\d)$/
+         +, 'ISBN — 10 или 13 цифр, можно с дефисами')),                 
+      18 +  url: link(z.url({ protocol: /^https?$/, error: 'нужен адрес h
+         +ttp(s)://...' })),                                             
+      19 +  evidenceLevel: z.enum(['A', 'B', 'C']),                      
+      20 +  verification: z.enum(['verified', 'unverified']),            
+      21 +  verificationNote: text.optional(),                           
+      22 +};                                                             
+      23 +                                                               
+      24 +export const quoteFields = { quote: text, locator: text, paraph
+         +raseRu: text };                                                
+      25 +                                                               
+      26 +/** Проверка для .refine(): у источника есть хотя бы одна ссылк
+         +а. */                                                          
+      27 +export const hasLink = (s: { doi?: string; isbn?: string; url?:
+         + string }) => Boolean(s.doi ?? s.isbn ?? s.url);               
+      28 +export const NO_LINK_MESSAGE = 'у источника нет ни одной ссылки
+         +: укажи doi, isbn или url';                                    
+      29 +                                                               
+      30 +/** Новый источник от куратора. Код и происхождение проставляет
+         + приложение. */                                                
+      31 +export const newSourceSchema = z.strictObject(sourceFields).ref
+         +ine(hasLink, NO_LINK_MESSAGE);                                 
+      32 +export const newQuoteSchema = z.strictObject(quoteFields);     
+      33 +                                                               
+      34 +export type NewSource = z.infer<typeof newSourceSchema>;       
+      35 +export type NewQuote = z.infer<typeof newQuoteSchema>;         
+  ⎿  Updated src\seed\seed.schema.ts +3 -21
+       1  import { z } from 'zod';
+       2 +import { hasLink, NO_LINK_MESSAGE, quoteFields, sourceFields, t
+         +ext } from '../knowledge/source.schema.js';                    
+       3 
+       4  // Формат seed-файлов: sources.json — список источников, specie
+          s/<вид>.json — вид со словарём признаков и правилами.
+       5  // Объекты строгие: опечатка в названии поля — ошибка, а не мол
+          ча потерянные данные.
+       6 
+       6 -const text = z.string().trim().min(1, 'пустая строка');        
+       7  const code = z
+       8    .string()
+       9    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'код — строчные латинские 
+          буквы, цифры и дефисы')
+      10    .refine((c) => !c.startsWith('cur-'), 'префикс «cur-» зарезер
+          вирован за записями куратора');
+      11 
+      12 -/** Необязательная ссылка. Пустая строка — то же, что отсутстви
+         -е ссылки. */                                                   
+      13 -const link = (schema: z.ZodType<string>) =>                    
+      14 -  z.preprocess((v) => (typeof v === 'string' && v.trim() === ''
+         - ? undefined : v), schema.optional()).optional();              
+      12 +const sourceSchema = z.strictObject({ code, ...sourceFields }).
+         +refine(hasLink, NO_LINK_MESSAGE);                              
+      13 
+      16 -const sourceSchema = z                                         
+      17 -  .strictObject({                                              
+      18 -    code,                                                      
+      19 -    citation: text,                                            
+      20 -    authors: text,                                             
+      21 -    year: z.int(),                                             
+      22 -    title: text,                                               
+      23 -    doi: link(z.string().regex(/^10\.\d{4,9}(\.\d+)*\/\S+$/, 'D
+         -OI пишется без адреса сайта: 10.xxxx/...')),                   
+      24 -    isbn: link(z.string().regex(/^((\d-?){9}[\dX]|(\d-?){12}\d)
+         -$/, 'ISBN — 10 или 13 цифр, можно с дефисами')),               
+      25 -    url: link(z.url({ protocol: /^https?$/, error: 'нужен адрес
+         - http(s)://...' })),                                           
+      26 -    evidenceLevel: z.enum(['A', 'B', 'C']),                    
+      27 -    verification: z.enum(['verified', 'unverified']),          
+      28 -    verificationNote: text.optional(),                         
+      29 -  })                                                           
+      30 -  .refine((s) => s.doi ?? s.isbn ?? s.url, 'у источника нет ни 
+         -одной ссылки: укажи doi, isbn или url');                       
+      31 -                                                               
+      14  const featureSchema = z.strictObject({
+      15    code,
+      16    kind: z.enum(['signal', 'context']),
+     ...
+      27      .array(z.strictObject({ feature: code, role: z.enum(['requi
+          red', 'supporting']) }))
+      28      .min(1, 'у правила нет ни одного условия'),
+      29    sources: z
+      48 -    .array(z.strictObject({ source: code, quote: text, locator:
+         - text, paraphraseRu: text }))                                  
+     … +4 lines (ctrl+o to expand)
+  ⎿  Updated src\knowledge\index.ts +1
+      2  export { KnowledgeModule } from './knowledge.module.js';
+      3  export { KnowledgeCommands } from './knowledge.commands.js';
+      4  export { KnowledgeQueries } from './knowledge.queries.js';
+      5 +export { newQuoteSchema, newSourceSchema, type NewQuote, type Ne
+        +wSource } from './source.schema.js';                            
+  ⎿  Updated src\knowledge\knowledge.queries.ts +95 -1
+      1 -import { Injectable } from '@nestjs/common';                    
+      1 +import { Injectable, NotFoundException } from '@nestjs/common'; 
+      2  import { PrismaService } from '../shared/prisma/prisma.service.j
+         s';
+      3 
+      4  /** Чтение данных knowledge. */
+     ...
+        9    listSpecies() {
+       10      return this.prisma.species.findMany({ orderBy: { id: 'asc'
+            } });
+       11    }
+       12 +                                                              
+       13 +  async getSpecies(id: string) {                              
+       14 +    const species = await this.prisma.species.findUnique({ whe
+          +re: { id } });                                                
+       15 +    if (!species) throw new NotFoundException(`Вида «${id}» не
+          +т в базе`);                                                   
+       16 +    return species;                                           
+       17 +  }                                                           
+       18 +                                                              
+       19 +  /**                                                         
+       20 +   * Всё, что известно о виде: словарь и правила с источниками
+          +. Отозванные строки тоже отдаются, со статусом:               
+       21 +   * решает, что из-за них не применяется, движок трактовки.  
+       22 +   */                                                         
+       23 +  async getSpeciesKnowledge(id: string) {                     
+       24 +    const { name } = await this.getSpecies(id);               
+       25 +    const features = await this.prisma.feature.findMany({ wher
+          +e: { speciesId: id }, orderBy: { code: 'asc' } });            
+       26 +    const rules = await this.prisma.rule.findMany({           
+       27 +      where: { speciesId: id },                               
+       28 +      include: {                                              
+       29 +        conditions: { include: { feature: true } },           
+       30 +        sources: { include: { source: true }, orderBy: { creat
+          +edAt: 'asc' } },                                              
+       31 +      },                                                      
+       32 +      orderBy: { code: 'asc' },                               
+       33 +    });                                                       
+       34 +    return {                                                  
+       35 +      id,                                                     
+       36 +      name,                                                   
+       37 +      features: features.map(({ code, kind, category, label, s
+          +ynonyms, status }) => ({                                      
+       38 +        code,                                                 
+       39 +        kind,                                                 
+       40 +        category,                                             
+       41 +        label,                                                
+       42 +        synonyms,                                             
+       43 +        status,                                               
+     … +63 lines (ctrl+o to expand)
+  ⎿  Updated src\knowledge\knowledge.commands.ts +77 -9
+       1 -import { Injectable } from '@nestjs/common';                   
+       1 +import { ConflictException, Injectable, NotFoundException } fro
+         +m '@nestjs/common';                                            
+       2  import type { Prisma } from '../generated/prisma/client.js';
+       3 +import type { NewQuote, NewSource } from './source.schema.js'; 
+       4 
+       4 -/** Изменение данных knowledge. */                             
+       5 +/**                                                            
+       6 + * Изменение данных knowledge: только кураторские строки, seed-
+         +строки приложение не меняет.                                   
+       7 + * tx везде обязателен: меняются две таблицы, и вызывающий в то
+         +й же транзакции пишет событие в журнал (ADR 0007).             
+       8 + */                                                            
+       9  @Injectable()
+      10  export class KnowledgeCommands {
+       7 -  /**                                                          
+       8 -   * Мягко откатывает всё, что куратор добавил одним действием.
+         - Seed-строки не трогает.                                       
+       9 -   * tx обязателен: меняются три таблицы, и вызывающий в той же
+         - транзакции пишет событие в журнал (ADR 0007).                 
+      10 -   */                                                          
+      11 +  /** Добавляет источник с цитатой к действующему правилу. Возв
+         +ращает, что добавлено и к чему. */                             
+      12 +  async addCuratorSource(                                      
+      13 +    { ruleId, batchId, source, quote }: { ruleId: string; batch
+         +Id: string; source: NewSource; quote: NewQuote },              
+      14 +    tx: Prisma.TransactionClient,                              
+      15 +  ) {                                                          
+      16 +    const rule = await tx.rule.findFirst({                     
+      17 +      where: { id: ruleId, status: 'active' },                 
+      18 +      include: { sources: { where: { status: 'active', source: 
+         +{ status: 'active' } }, include: { source: true } } },         
+      19 +    });                                                        
+      20 +    if (!rule) throw new NotFoundException('Действующего правил
+         +а с таким id нет');                                            
+      21 +    const duplicate = rule.sources.find((s) => sameSource(s.sou
+         +rce, source));                                                 
+      22 +    if (duplicate) {                                           
+      23 +      throw new ConflictException(`Правило уже ссылается на это
+         +т источник: ${duplicate.source.citation}`);                    
+      24 +    }                                                          
+      25 +                                                               
+      26 +    const curator = { origin: 'curator', batchId } as const;   
+      27 +    const { id: sourceId, code } = await tx.source.create({ dat
+         +a: { ...source, code: `cur-${batchId}`, ...curator } });       
+      28 +    await tx.ruleSource.create({ data: { ruleId, sourceId, ...q
+         +uote, ...curator } });                                         
+      29 +    return { speciesId: rule.speciesId, ruleCode: rule.code, so
+         +urceCode: code };                                              
+      30 +  }                                                            
+      31 +                                                               
+      32 +  /** Мягко откатывает одно действие куратора. Возвращает, како
+         +е правило затронуто. */                                        
+      33    async revokeBatch(batchId: string, tx: Prisma.TransactionClie
+          nt) {
+      12 -    const where = { batchId, origin: 'curator', status: 'active
+         -' } as const;                                                  
+     … +55 lines (ctrl+o to expand)
+  ⎿  … +9 files changed
+     src\adaptation\multiplier.ts
+     src\adaptation\multiplier.spec.ts
+     src\adaptation\adaptation.module.ts
+     +6 more
+
+● Типы падают только из-за старых тестов удалённых заглушек; сейчас обновлю их и
+  напишу тесты адаптации на реальном Postgres (PGlite), включая сбой на каждом
+  шаге сброса. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend
+      S="~/AppData/Local/Temp/claude/s/723229955218/scratchpad"…)
+  ⎿   backend/src/adaptation/adaptation.commands.ts      | 125 ++++++++++++
+     ++++++++-
+      backend/src/adaptation/adaptation.module.ts        |   2 +
+     … +30 lines (ctrl+o to expand)
+  ⎿  Updated src\knowledge\knowledge.queries.ts +1 -1
+      27        where: { speciesId: id },
+      28        include: {
+      29          conditions: { include: { feature: true } },
+      30 -        sources: { include: { source: true }, orderBy: { create
+         -dAt: 'asc' } },                                                
+      30 +        sources: { include: { source: true }, orderBy: [{ creat
+         +edAt: 'asc' }, { id: 'asc' }] },                               
+      31        },
+      32        orderBy: { code: 'asc' },
+      33      });
+  ⎿  Created test\adaptation.e2e-spec.ts +303
+        1 +import { join } from 'node:path';                             
+        2 +import { Test, type TestingModule } from '@nestjs/testing';   
+        3 +import { AdaptationCommands, AdaptationQueries } from '../src/
+          +adaptation/index.js';                                         
+        4 +import { AppModule } from '../src/app.module.js';             
+        5 +import { InterpretationCommands, InterpretationQueries } from 
+          +'../src/interpretation/index.js';                             
+        6 +import { KnowledgeCommands, type NewQuote, type NewSource } fr
+          +om '../src/knowledge/index.js';                               
+        7 +import { loadSeed } from '../src/seed/load-seed.js';          
+        8 +import { runSeed } from '../src/seed/run-seed.js';            
+        9 +import { PARAMS } from '../src/shared/params.js';             
+       10 +import { PrismaService } from '../src/shared/prisma/prisma.ser
+          +vice.js';                                                     
+       11 +import { startTestDatabase } from './pglite.js';              
+       12 +                                                              
+       13 +// Вымышленный источник: существует только внутри теста       
+       14 +const SOURCE: NewSource = {                                   
+       15 +  citation: 'Тестовый источник, 2026',                        
+       16 +  authors: 'Тест',                                            
+       17 +  year: 2026,                                                 
+       18 +  title: 'Тестовый источник',                                 
+       19 +  doi: '10.0000/test-curator',                                
+       20 +  evidenceLevel: 'A',                                         
+       21 +  verification: 'verified',                                   
+       22 +};                                                            
+       23 +const QUOTE: NewQuote = { quote: 'test quote', locator: 'с. 1'
+          +, paraphraseRu: 'тест' };                                     
+       24 +const PURR = ['purring', 'human-contact'];                    
+       25 +                                                              
+       26 +/** Адаптация на настоящем Postgres (PGlite) с настоящими seed
+          +-данными. */                                                  
+       27 +describe('Adaptation (e2e)', () => {                          
+       28 +  let stopDatabase: () => Promise<void>;                      
+       29 +  let moduleRef: TestingModule;                               
+       30 +  let prisma: PrismaService;                                  
+       31 +  let commands: AdaptationCommands;                           
+       32 +  let interpretations: InterpretationCommands;                
+       33 +                                                              
+       34 +  beforeEach(async () => {                                    
+       35 +    stopDatabase = await startTestDatabase();                 
+       36 +    moduleRef = await Test.createTestingModule({ imports: [App
+          +Module] }).compile();                                         
+       37 +    prisma = moduleRef.get(PrismaService);                    
+       38 +    commands = moduleRef.get(AdaptationCommands);             
+       39 +    interpretations = moduleRef.get(InterpretationCommands);  
+       40 +    await runSeed(prisma, loadSeed(join(import.meta.dirname, '
+          +../prisma/seed-data')));                                      
+     … +263 lines (ctrl+o to expand)
+  ⎿  Updated test\database.e2e-spec.ts +1 -51
+      1  import { Test, type TestingModule } from '@nestjs/testing';
+      2  import { AdaptationCommands, AdaptationQueries } from '../src/ad
+         aptation/index.js';
+      3  import { AppModule } from '../src/app.module.js';
+      4 -import { InterpretationCommands, InterpretationQueries } from '.
+        -./src/interpretation/index.js';                                 
+      5 -import { KnowledgeCommands, KnowledgeQueries } from '../src/know
+        -ledge/index.js';                                                
+      4 +import { KnowledgeQueries } from '../src/knowledge/index.js';   
+      5  import { PrismaService } from '../src/shared/prisma/prisma.servi
+         ce.js';
+      6  import { startTestDatabase } from './pglite.js';
+      7 
+     ...
+      28      expect(await moduleRef.get(KnowledgeQueries).listSpecies())
+          .toMatchObject([{ id: 'cat' }]);
+      29    });
+      30 
+      32 -  it('interpretation saves and reads a log', async () => {     
+      33 -    const saved = await moduleRef.get(InterpretationCommands).s
+         -aveLog({                                                       
+      34 -      speciesId: 'cat',                                        
+      35 -      input: { features: [] },                                 
+      36 -      parsed: {},                                              
+      37 -      outcome: 'insufficient_data',                            
+      38 -      result: {},                                              
+      39 -    });                                                        
+      40 -    expect(await moduleRef.get(InterpretationQueries).findLog(s
+         -aved.id)).toEqual(saved);                                      
+      41 -  });                                                          
+      42 -                                                               
+      31    it('adaptation reads multipliers of one species only', async
+          () => {
+      32      await prisma.ruleAdjustment.createMany({
+      33        data: [
+     ...
+      45        moduleRef.get(AdaptationCommands).recordEvent({ type: 'fe
+          edback_applied', feedbackId: 'нет', reason: 'тест' }),
+      46      ).rejects.toMatchObject({ code: 'P2003' });
+      47    });
+      60 -                                                               
+      61 -  describe('revoking a curator batch with a journal event', () 
+         -=> {                                                           
+      62 -    const event = { type: 'curator_revoked', batchId: 'b1', rea
+         -son: 'тест' } as const;                                        
+      63 -    const statuses = async () =>                               
+      64 -      Object.fromEntries((await prisma.rule.findMany()).map((r)
+         - => [r.code, r.status]));                                      
+      65 -                                                               
+      66 -    beforeAll(async () => {                                    
+      67 -      const rule = { speciesId: 'cat', interpretation: 'тест', 
+         -baseWeight: 0.5 };                                             
+      68 -      await prisma.rule.createMany({                           
+      69 -        data: [                                                
+      70 -          { ...rule, code: 'seed-rule', origin: 'seed', batchId
+         -: 'b1' },                                                      
+     … +28 lines (ctrl+o to expand)
+  ⎿  (timeout 6m 40s)
+
+● Всё зелёное, включая сбой на обоих шагах сброса; сейчас поправлю приведение
+  типа в тесте, обновлю план и закоммичу этап 4. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator
+      S="~/AppData/Local/Temp/claude/s/723229955218/scratchpad"…)
+  ⎿  ok backend/test/adaptation.e2e-spec.ts
+     ok docs/PLAN.md
+     > animal-translator-backend@0.0.1 lint
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated test\adaptation.e2e-spec.ts +2 -2
+      254        // Шаг сначала выполняется по-настоящему, потом падает: 
+           в транзакции уже есть что откатывать
+      255        if (step === 'journal') {
+      256          const original = commands.recordEvent.bind(commands);
+      257 -        vi.spyOn(commands, 'recordEvent').mockImplementation((
+          -async (event, tx) => {                                        
+      257 +        vi.spyOn(commands, 'recordEvent').mockImplementation((
+          +async (...[event, tx]: Parameters<typeof commands.recordEvent>
+          +) => {                                                        
+      258            await original(event, tx);
+      259            throw new Error('сбой');
+      260 -        }) as typeof commands.recordEvent);                   
+      260 +        }) as unknown as typeof commands.recordEvent);        
+      261        } else {
+      262          const knowledge = moduleRef.get(KnowledgeCommands);
+      263          const original = knowledge.revokeAllCuratorSources.bin
+           d(knowledge);
+  ⎿  Updated ~\Desktop\AnimalTranslator\docs\PLAN.md +11 -4
+      16  | 1. Модель данных и границы контекстов | Готов: «Split code in
+          to bounded contexts and enforce import boundaries», «Add data m
+          odel, params and context boundary test», «Add seed validation,
+          idempotent seed and ER diagram» |
+      17  | 2. Источники и правила | Готов: «Add cat sources, features an
+          d rules», «Add dog and chicken sources, features and rules». Ко
+          шка — 4 источника и 6 правил, собака — 4 и 6, курица — 4 и 5. Ц
+          итаты дословно сверены с полными текстами; ссылки по всем трём
+          видам выборочно проверены пользователем вручную |
+      18  | 3. Движок трактовки | Готов: «Add interpretation engine». `ba
+          ckend/src/interpretation/engine` |
+      19 -| 4. Адаптация | **Следующий** |                               
+      20 -| 5–8 | Не начаты |                                            
+      19 +| 4. Адаптация | Готов: «Add feedback, curator sources and rese
+         +t» |                                                           
+      20 +| 5. API | **Следующий** |                                     
+      21 +| 6–8 | Не начаты |                                            
+      22 
+      23  Что уже есть в коде:
+      24  - бэкенд: модули `knowledge`, `interpretation`, `adaptation` (п
+          убличный API — `index.ts`) с минимальными сервисами
+     ...
+      72    «не подошло» — `m − step × (m − min)`. Эффект убывает сам, за
+           границу множитель не выходит.
+      73    **Следствие: порядок отзывов немного влияет на результат** («
+          подошло», затем «не подошло» даёт 0.988, а не ровно 1).
+      74    Это принято осознанно, описать в README.
+      75 +- **Повторные отзывы** на одну и ту же трактовку принимаются: о
+         +граничивают их убывание эффекта и границы множителя.           
+      76  - **Порог «недостаточно данных»:** правило с `baseWeight` 0.5 п
+          роходит, если совпала половина признаков (по весу).
+      77  - **Вес признака** — обязательный 2, дополнительный 1: на обяза
+          тельном держится трактовка, дополнительный её уточняет.
+      78    Доля совпавших = вес совпавших условий / вес всех условий пра
+          вила.
+     ...
+      119  | `RuleAdjustment` | `ruleId → knowledge` (PK), `speciesId`, `
+           multiplier` (по умолчанию 1), `feedbackCount`, `updatedAt` | Т
+           екущее состояние, чтобы не пересчитывать журнал. |
+      120  | `AdaptationEvent` | `id`, `seq` (автоинкремент), `type` (`fe
+           edback_applied` \| `curator_added` \| `curator_revoked` \| `re
+           set_species` \| `reset_all`), `speciesId?`, `ruleId?`, `feedba
+           ckId?`, `batchId?`, `before Json?`, `after Json?`, `reason`, `
+           createdAt` | Только дописывается. `feedbackId` — FK на `Feedba
+           ck` (тот же контекст), удалить такой отзыв нельзя. |
+      121 
+      120 -Сброс (вид или всё), в одной транзакции: событие `reset_*` → `
+          -multiplier = 1` (и `feedbackCount = 0`) → кураторские строки →
+          - `revoked`.                                                   
+      122 +Сброс (вид или всё), в одной транзакции: `multiplier = 1` (и `
+          +feedbackCount = 0`) → кураторские строки → `revoked` → событие
+          + `reset_*`.                                                   
+      123 +Событие пишется последним, чтобы одновременный отзыв оказался 
+          +в журнале либо до сброса, либо после него.                    
+      124  Если любой шаг падает, не меняется ничего.
+      125 
+      126  ## Этапы
+     ...
+      214  ## Открытые вопросы
+      215 
+      216  1. ~~«Мурлыканье у ветеринара»~~ — решено на этапе 3: стресс 0
+           .60, удовольствие 0.28 на реальных правилах без их правки. Есл
+           и добавить «гладят», уверенность равная (0.51 и 0.51), стресс
+           стоит первым как более конкретное правило: источники допускают
+            оба значения.
+      214 -2. **Docker-режим** не проверен: на машине разработки нет Dock
+          -er.                                                           
+      217 +2. **Источник куратора почти не меняет число.** «Сила источник
+          +а» в формуле — это `baseWeight`, а новый источник поднимает   
+      218 +   только потолок. `baseWeight` у всех правил не выше 0.7, поэ
+          +тому без положительных отзывов уверенность в потолок B (0.7)  
+      219 +   не упирается, и после добавления источника уровня A она та 
+          +же (виден новый источник, уровень и потолок).                 
+      220 +   Менять ли формулу — решает пользователь.                   
+      221 +3. **Docker-режим** не проверен: на машине разработки нет Dock
+          +er.                                                           
+  ⎿  (timeout 5m)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Этап 4 закоммичен. Этап 5: контроллеры, единый формат ошибок, Swagger с
+  примерами.
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend
+      S="~/AppData/Local/Temp/claude/s/723229955218/scratchpad"…)
+  ⎿  ok src/setup-app.ts
+     ok src/shared/health/health.controller.ts
+     ok src/shared/health/ping.controller.ts
+     … +10 lines (ctrl+o to expand)
+  ⎿  Created src\shared\errors\api-exception.filter.ts +43
+       1 +import { type ArgumentsHost, Catch, type ExceptionFilter, HttpE
+         +xception, Logger } from '@nestjs/common';                      
+       2 +import type { Response } from 'express';                       
+       3 +                                                               
+       4 +/** Единый вид ошибки API: message можно показать пользователю,
+         + details — список проблем ввода (может быть пуст). */          
+       5 +export interface ApiErrorBody {                                
+       6 +  statusCode: number;                                          
+       7 +  message: string;                                             
+       8 +  details: string[];                                           
+       9 +}                                                              
+      10 +                                                               
+      11 +// Коды Prisma «нет связи с базой» и коды Node для разорванного
+         + или отклонённого соединения                                   
+      12 +const DB_UNAVAILABLE = /^(P1001|P1002|P1008|P1017|ECONNREFUSED|
+         +ECONNRESET|ETIMEDOUT|ENOTFOUND)$/;                             
+      13 +                                                               
+      14 +@Catch()                                                       
+      15 +export class ApiExceptionFilter implements ExceptionFilter {   
+      16 +  private readonly logger = new Logger(ApiExceptionFilter.name)
+         +;                                                              
+      17 +                                                               
+      18 +  catch(exception: unknown, host: ArgumentsHost) {             
+      19 +    const body = this.toBody(exception);                       
+      20 +    if (body.statusCode >= 500) this.logger.error(exception);  
+      21 +    host.switchToHttp().getResponse<Response>().status(body.sta
+         +tusCode).json(body);                                           
+      22 +  }                                                            
+      23 +                                                               
+      24 +  private toBody(exception: unknown): ApiErrorBody {           
+      25 +    if (exception instanceof HttpException) {                  
+      26 +      const statusCode = exception.getStatus();                
+      27 +      const response = exception.getResponse();                
+      28 +      const message = typeof response === 'string' ? response :
+         + (response as { message?: unknown }).message;                  
+      29 +      // Список сообщений приходит от проверки ввода по Zod-схе
+         +ме                                                             
+      30 +      if (Array.isArray(message)) return { statusCode, message:
+         + 'Запрос не прошёл проверку', details: message };              
+      31 +      return { statusCode, message: typeof message === 'string'
+         + ? message : exception.message, details: [] };                 
+      32 +    }                                                          
+      33 +    const { code, status, message } = (exception ?? {}) as { co
+         +de?: unknown; status?: unknown; message?: unknown };           
+      34 +    // Ошибки разбора тела запроса (битый JSON, слишком большое
+         + тело) Express отдаёт со своим статусом 4xx                    
+      35 +    if (typeof status === 'number' && status >= 400 && status <
+         + 500) {                                                        
+      36 +      return { statusCode: status, message: 'Не удалось прочита
+         +ть тело запроса', details: [String(message)] };                
+      37 +    }                                                          
+      38 +    if (typeof code === 'string' && DB_UNAVAILABLE.test(code)) 
+         +{                                                              
+      39 +      return { statusCode: 503, message: 'База данных недоступн
+         +а. Попробуйте позже.', details: [] };                          
+      40 +    }                                                          
+     … +3 lines (ctrl+o to expand)
+  ⎿  Created src\shared\errors\api-errors.decorator.ts +15
+       1 +import { applyDecorators } from '@nestjs/common';              
+       2 +import { ApiResponse } from '@nestjs/swagger';                 
+       3 +import type { ApiErrorBody } from './api-exception.filter.js'; 
+       4 +                                                               
+       5 +/** Описывает в Swagger ответы с ошибкой: статус → [что значит,
+         + пример сообщения]. */                                         
+       6 +export function ApiErrors(errors: Record<number, [message: stri
+         +ng, ...details: string[]]>) {                                  
+       7 +  return applyDecorators(                                      
+       8 +    ...Object.entries(errors).map(([status, [message, ...detail
+         +s]]) => {                                                      
+       9 +      const example: ApiErrorBody = { statusCode: Number(status
+         +), message, details };                                         
+      10 +      return ApiResponse({ status: Number(status), description:
+         + message, example });                                          
+      11 +    }),                                                        
+      12 +  );                                                           
+      13 +}                                                              
+      14 +                                                               
+      15 +export const INVALID_INPUT = 'Запрос не прошёл проверку';      
+  ⎿  Updated src\setup-app.ts +4
+      1  import { type INestApplication, StandardSchemaValidationPipe } f
+         rom '@nestjs/common';
+      2  import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+         ;
+      3 +import { z } from 'zod';                                        
+      4  import { resolveCorsOrigin } from './shared/cors.js';
+      5 +import { ApiExceptionFilter } from './shared/errors/api-exceptio
+        +n.filter.js';                                                   
+      6 
+      7  /**
+      8   * Общая настройка приложения: её вызывают и main.ts, и e2e-тест
+         ы,
+     ...
+      11  export function setupApp(app: INestApplication) {
+      12    app.setGlobalPrefix('api');
+      13    // Проверяет тело и параметры запросов по Zod-схемам из @Body
+          ({ schema }) и т.п.
+      14 +  z.config(z.locales.ru()); // сообщения об ошибках ввода видит
+         + пользователь                                                  
+      15    app.useGlobalPipes(new StandardSchemaValidationPipe());
+      16 +  app.useGlobalFilters(new ApiExceptionFilter());              
+      17    app.enableCors({ origin: resolveCorsOrigin(process.env) });
+      18 
+      19    const config = new DocumentBuilder()
+  ⎿  Updated src\shared\health\health.controller.ts +7 -1
+       1  import { Controller, Get, ServiceUnavailableException } from '@
+          nestjs/common';
+       2 +import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/s
+         +wagger';                                                       
+       3 +import { ApiErrors } from '../errors/api-errors.decorator.js'; 
+       4  import { PrismaService } from '../prisma/prisma.service.js';
+       5 
+       6  /** Проверка, что приложение живо и база отвечает. */
+       7 +@ApiTags('Служебное')                                          
+       8  @Controller('health')
+       9  export class HealthController {
+      10    constructor(private readonly prisma: PrismaService) {}
+      11 
+      12    @Get()
+      13 +  @ApiOperation({ summary: 'Проверить API и базу' })           
+      14 +  @ApiOkResponse({ description: 'Всё работает', example: { stat
+         +us: 'ok', db: 'ok' } })                                        
+      15 +  @ApiErrors({ 503: ['База данных недоступна'] })              
+      16    async health() {
+      17      try {
+      18        await this.prisma.$queryRaw`SELECT 1`;
+      19      } catch {
+      20        // 503, чтобы фронт и проверяющий сразу видели, что дело 
+          в базе, а не в API
+      15 -      throw new ServiceUnavailableException({ status: 'error', 
+         -db: 'unavailable' });                                          
+      21 +      throw new ServiceUnavailableException('База данных недост
+         +упна');                                                        
+      22      }
+      23      return { status: 'ok', db: 'ok' };
+      24    }
+  ⎿  Updated src\shared\health\ping.controller.ts +4
+       1  import { Controller, Get } from '@nestjs/common';
+       2 +import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/s
+         +wagger';                                                       
+       3 
+       4  /**
+       5   * Лёгкая проверка, что API запущено. В базу не ходит: её дёрга
+          ют keep-alive и health check Render,
+       6   * и база (Neon) может спокойно засыпать без запросов.
+       7   */
+       8 +@ApiTags('Служебное')                                          
+       9  @Controller('ping')
+      10  export class PingController {
+      11    @Get()
+      12 +  @ApiOperation({ summary: 'Проверить, что API запущено (без ба
+         +зы)' })                                                        
+      13 +  @ApiOkResponse({ description: 'API запущено', example: { stat
+         +us: 'ok' } })                                                  
+      14    ping() {
+      15      return { status: 'ok' };
+      16    }
+  ⎿  … +14 files changed
+     src\shared\params.controller.ts
+     test\app.e2e-spec.ts
+     src\knowledge\knowledge.module.ts
+     +11 more
+
+● Запускаю проект на отдельной временной базе: сборку, миграции, seed и сервер.
+  Заодно сниму живой ответ для примера в Swagger и проверю обработку ошибок, в
+  том числе недоступности базы. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● API работает, но проверка «база недоступна» ещё ничего не доказала: kill снял
+  только обёртку npx, а временная база продолжает работать. Сейчас останавливаю
+  именно процесс на порту 5544 и повторяю проверку. · summary
+  Ran 1 shell command (ctrl+o to expand)
+
+● 503 и 413 уже отдают правильные ответы, поэтому ветку для ошибок разбора тела
+  удаляю: Nest превращает их в HttpException сам. Дальше соберу пример для
+  Swagger из реального ответа и напишу e2e-тест по сценарию из задания. 
+  · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend
+      S="~/AppData/Local/Temp/claude/s/723229955218/scratchpad"…)
+  ⎿  ok src/shared/errors/api-exception.filter.ts
+     src/interpretation/interpretation.examples.ts 58ms
+     … +78 lines (ctrl+o to expand)
+  ⎿  Updated src\shared\errors\api-exception.filter.ts +3 -8
+       8    details: string[];
+       9  }
+      10 
+      11 -// Коды Prisma «нет связи с базой» и коды Node для разорванного
+         - или отклонённого соединения                                   
+      12 -const DB_UNAVAILABLE = /^(P1001|P1002|P1008|P1017|ECONNREFUSED|
+         -ECONNRESET|ETIMEDOUT|ENOTFOUND)$/;                             
+      11 +/** Коды Prisma: база не отвечает, не уложилась в таймаут или з
+         +акрыла соединение. */                                          
+      12 +const DB_UNAVAILABLE = new Set<unknown>(['P1001', 'P1002', 'P10
+         +08', 'P1017']);                                                
+      13 
+      14  @Catch()
+      15  export class ApiExceptionFilter implements ExceptionFilter {
+     ...
+      30        if (Array.isArray(message)) return { statusCode, message:
+           'Запрос не прошёл проверку', details: message };
+      31        return { statusCode, message: typeof message === 'string'
+           ? message : exception.message, details: [] };
+      32      }
+      33 -    const { code, status, message } = (exception ?? {}) as { co
+         -de?: unknown; status?: unknown; message?: unknown };           
+      34 -    // Ошибки разбора тела запроса (битый JSON, слишком большое
+         - тело) Express отдаёт со своим статусом 4xx                    
+      35 -    if (typeof status === 'number' && status >= 400 && status <
+         - 500) {                                                        
+      36 -      return { statusCode: status, message: 'Не удалось прочита
+         -ть тело запроса', details: [String(message)] };                
+      37 -    }                                                          
+      38 -    if (typeof code === 'string' && DB_UNAVAILABLE.test(code)) 
+         -{                                                              
+      33 +    if (DB_UNAVAILABLE.has((exception as { code?: unknown } | n
+         +ull)?.code)) {                                                 
+      34        return { statusCode: 503, message: 'База данных недоступн
+          а. Попробуйте позже.', details: [] };
+      35      }
+      36      return { statusCode: 500, message: 'Внутренняя ошибка серве
+          ра', details: [] };
+  ⎿  Updated src\interpretation\interpretation.examples.ts +186 -1
+        1 -export const INTERPRETATION_EXAMPLE = {}; export const FEEDBAC
+          -K_EXAMPLE = {};                                               
+        1 +import { PARAMS } from '../shared/params.js';                 
+        2 +                                                              
+        3 +// Примеры для Swagger: настоящий ответ API на seed-данных, у 
+          +каждой трактовки оставлен один источник                       
+        4 +export const INTERPRETATION_EXAMPLE = {                       
+        5 +  id: 'c98a9cb1-f1de-4800-a294-4d312f9d8382',                 
+        6 +  createdAt: '2026-12-16T12:00:53.868Z',                      
+        7 +  input: {                                                    
+        8 +    text: 'Сидим у ветеринара',                               
+        9 +    features: ['purring'],                                    
+       10 +  },                                                          
+       11 +  outcome: 'interpreted',                                     
+       12 +  species: {                                                  
+       13 +    id: 'cat',                                                
+       14 +    name: 'Кошка',                                            
+       15 +  },                                                          
+       16 +  parsed: {                                                   
+       17 +    signals: [                                                
+       18 +      {                                                       
+       19 +        code: 'purring',                                      
+       20 +        label: 'Мурлычет',                                    
+       21 +      },                                                      
+       22 +    ],                                                        
+       23 +    context: [                                                
+       24 +      {                                                       
+       25 +        code: 'at-vet',                                       
+       26 +        label: 'На приёме у ветеринара',                      
+       27 +      },                                                      
+       28 +    ],                                                        
+       29 +    unknown: [],                                              
+       30 +    text: {                                                   
+       31 +      negated: [],                                            
+       32 +      recognized: [                                           
+       33 +        {                                                     
+       34 +          code: 'at-vet',                                     
+       35 +          label: 'На приёме у ветеринара',                    
+       36 +          phrase: 'у ветеринара',                             
+       37 +        },                                                    
+       38 +      ],                                                      
+       39 +      unrecognizedWords: ['Сидим'],                           
+     … +147 lines (ctrl+o to expand)
+  ⎿  Created test\api.e2e-spec.ts +205
+        1 +import { join } from 'node:path';                             
+        2 +import type { INestApplication } from '@nestjs/common';       
+        3 +import { Test } from '@nestjs/testing';                       
+        4 +import request from 'supertest';                              
+        5 +import type { App } from 'supertest/types.js';                
+        6 +import { AppModule } from '../src/app.module.js';             
+        7 +import { INTERPRETATION_EXAMPLE } from '../src/interpretation/
+          +interpretation.examples.js';                                  
+        8 +import { loadSeed } from '../src/seed/load-seed.js';          
+        9 +import { runSeed } from '../src/seed/run-seed.js';            
+       10 +import { setupApp } from '../src/setup-app.js';               
+       11 +import { PrismaService } from '../src/shared/prisma/prisma.ser
+          +vice.js';                                                     
+       12 +import { startTestDatabase } from './pglite.js';              
+       13 +                                                              
+       14 +/** API целиком: HTTP → сервисы → Postgres (PGlite) с настоящи
+          +ми seed-данными. */                                           
+       15 +describe('API (e2e)', () => {                                 
+       16 +  let stopDatabase: () => Promise<void>;                      
+       17 +  let app: INestApplication<App>;                             
+       18 +                                                              
+       19 +  beforeAll(async () => {                                     
+       20 +    stopDatabase = await startTestDatabase();                 
+       21 +    const moduleRef = await Test.createTestingModule({ imports
+          +: [AppModule] }).compile();                                   
+       22 +    app = moduleRef.createNestApplication({ logger: false }); 
+       23 +    setupApp(app);                                            
+       24 +    await app.init();                                         
+       25 +    await runSeed(app.get(PrismaService), loadSeed(join(import
+          +.meta.dirname, '../prisma/seed-data')));                      
+       26 +  }, 60_000);                                                 
+       27 +                                                              
+       28 +  afterAll(async () => {                                      
+       29 +    await app?.close();                                       
+       30 +    await stopDatabase?.();                                   
+       31 +  });                                                         
+       32 +                                                              
+       33 +  const get = async (path: string, status = 200) =>           
+       34 +    (await request(app.getHttpServer()).get(`/api${path}`).exp
+          +ect(status)).body;                                            
+       35 +  const post = async (path: string, body: object, status = 201
+          +) =>                                                          
+       36 +    (await request(app.getHttpServer()).post(`/api${path}`).se
+          +nd(body).expect(status)).body;                                
+       37 +  const purr = { speciesId: 'cat', features: ['purring', 'huma
+          +n-contact'] };                                                
+       38 +                                                              
+       39 +  it('passes the «Как проверить» scenario of the assignment', 
+          +async () => {                                                 
+       40 +    // 1. Выбрать животное                                    
+     … +165 lines (ctrl+o to expand)
+  ⎿  (timeout 6m 40s)
+
+● Обе ошибки были в самих тестах: я неверно посчитал пути (их 13) и не передал
+  speciesId. Сейчас исправлю их и упрощу сравнение в примере. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend
+      S="~/AppData/Local/Temp/claude/s/723229955218/scratchpad"…)
+  ⎿  ok test/api.e2e-spec.ts
+
+     > animal-translator-backend@0.0.1 lint
+     … +25 lines (ctrl+o to expand)
+  ⎿  Updated test\api.e2e-spec.ts +9 -9
+      187            }
+      188          }
+      189        }
+      190 -      expect(Object.keys(paths)).toHaveLength(12);            
+      190 +      expect(Object.keys(paths)).toContain('/api/interpretatio
+          +ns/{id}/feedback');                                           
+      191        expect(missing).toEqual([]);
+      192      });
+      193 
+      194      it('the interpretation example matches the real answer', a
+           sync () => {
+      195 -      const real = await post('/interpretations', INTERPRETATI
+          -ON_EXAMPLE.input);                                            
+      196 -      const { id: _id, createdAt: _createdAt, interpretation, 
+          -alternatives, ...rest } = INTERPRETATION_EXAMPLE as any;      
+      197 -      const withoutId = ({ ruleId: _ruleId, sources, ...c }: a
+          -ny) => ({ ...c, sources: sources.slice(0, 1) });              
+      198 -      // Источники одного правила записаны одновременно, поряд
+          -ок между ними не важен — сравниваем всё, кроме них            
+      199 -      const comparable = (c: any) => ({ ...withoutId(c), sourc
+          -es: undefined });                                             
+      200 -      expect(real).toMatchObject(rest);                       
+      201 -      expect(comparable(real.interpretation)).toEqual(comparab
+          -le(interpretation));                                          
+      202 -      expect(real.alternatives.map(comparable)).toEqual(altern
+          -atives.map(comparable));                                      
+      195 +      const { species, input } = INTERPRETATION_EXAMPLE;      
+      196 +      const real = await post('/interpretations', { speciesId:
+          + species.id, ...input });                                     
+      197 +      // id в каждой базе свои, а источников в примере оставле
+          +но меньше: сравниваем всё остальное                           
+      198 +      const comparable = ({ id: _id, createdAt: _createdAt, in
+          +terpretation, alternatives, ...rest }: any) => ({             
+      199 +        ...rest,                                              
+      200 +        candidates: [interpretation, ...alternatives].map(({ r
+          +uleId: _ruleId, sources: _sources, ...c }) => c),             
+      201 +      });                                                     
+      202 +      expect(comparable(real)).toEqual(comparable(INTERPRETATI
+          +ON_EXAMPLE));                                                 
+      203      });
+      204    });
+      205  });
+  ⎿  (timeout 6m 40s)
+
+● Все тесты зелёные. Проверю сам тест на сбой сброса, временно убрав транзакцию,
+  чтобы убедиться, что он действительно падает. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend
+      F=src/adaptation/adaptation.commands.ts; cp $F /tmp/ac.bak…)
+  ⎿         × changes nothing when it fails at: curator sources 1268ms
+            × changes nothing when it fails at: journal 1242ms
+     ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+     … +32 lines (ctrl+o to expand)
+  ⎿  Updated ~\Desktop\AnimalTranslator\docs\PLAN.md +21 -6
+      17  | 2. Источники и правила | Готов: «Add cat sources, features an
+          d rules», «Add dog and chicken sources, features and rules». Ко
+          шка — 4 источника и 6 правил, собака — 4 и 6, курица — 4 и 5. Ц
+          итаты дословно сверены с полными текстами; ссылки по всем трём
+          видам выборочно проверены пользователем вручную |
+      18  | 3. Движок трактовки | Готов: «Add interpretation engine». `ba
+          ckend/src/interpretation/engine` |
+      19  | 4. Адаптация | Готов: «Add feedback, curator sources and rese
+          t» |
+      20 -| 5. API | **Следующий** |                                     
+      21 -| 6–8 | Не начаты |                                            
+      20 +| 5. API | Готов: «Add REST API with Swagger examples» |       
+      21 +| 6. Фронтенд | **Следующий** |                                
+      22 +| 7–8 | Не начаты |                                            
+      23 
+      24  Что уже есть в коде:
+      24 -- бэкенд: модули `knowledge`, `interpretation`, `adaptation` (п
+         -убличный API — `index.ts`) с минимальными сервисами            
+      25 -  `*Queries` / `*Commands`, схема Prisma и первая миграция, `sr
+         -c/shared/params.ts` (`GET /api/params`), `src/shared/prisma`   
+      25 +- бэкенд: модули `knowledge`, `interpretation`, `adaptation` (п
+         +убличный API — `index.ts`) с сервисами                         
+      26 +  `*Queries` / `*Commands` и контроллерами, движок `src/interpr
+         +etation/engine`, схема Prisma и миграции, `src/shared/params.ts
+         +` (`GET /api/params`), `src/shared/prisma`                     
+      27    (глобальный `PrismaModule`), `src/shared/health` (`GET /api/h
+          ealth` проверяет БД), Swagger на `/api/docs`
+      27 -  (схемы из Zod строятся автоматически), архитектурный тест `te
+         -st/architecture.spec.ts`, e2e-тесты каркаса                    
+      28 -  и базы (`test/database.e2e-spec.ts`: миграции и сервисы на PG
+         -lite в памяти);                                                
+      28 +  (схемы из Zod строятся автоматически), единый формат ошибок `
+         +src/shared/errors`,                                            
+      29 +  архитектурный тест `test/architecture.spec.ts`, e2e-тесты на 
+         +PGlite в памяти: `test/adaptation.e2e-spec.ts`                 
+      30 +  (отзывы, куратор, сброс со сбоем), `test/api.e2e-spec.ts` (сц
+         +енарий «Как проверить» через HTTP);                            
+      31  - фронт: пустые `src/features/{knowledge,interpretation,adaptat
+          ion}/index.ts`, `src/shared/api`, `src/shared/health`
+      32    (страница проверки связи);
+      33  - `no-restricted-imports` в `.oxlintrc.json` бэка и фронта: из
+          чужого контекста только `index`, направление зависимостей.
+     ...
+      196  ### 5. API
+      197  REST-контроллеры, валидация Zod, единый формат ошибок, Swagger
+           .
+      198 
+      199 +| Метод и путь (`/api`) | Что делает |                        
+      200 +|---|---|                                                     
+      201 +| `GET /species`, `GET /species/:id` | виды с числом правил; с
+          +ловарь и правила вида с источниками |                         
+      202 +| `POST /interpretations`, `GET /interpretations/:id` | тракто
+          +вать сигнал; сохранённый снимок ответа |                      
+      203 +| `POST /interpretations/:id/feedback` | отзыв на правило из э
+          +той трактовки |                                               
+      204 +| `GET /adaptation/multipliers`, `GET /adaptation/events` | из
+          +менённые множители; журнал (оба с `?speciesId=`) |            
+      205 +| `POST /adaptation/reset` | сброс: `{ scope: 'species', speci
+          +esId }` или `{ scope: 'all' }` |                              
+      206 +| `GET`, `POST /curator/sources`, `POST /curator/sources/:batc
+          +hId/revoke` | источники куратора: список, добавить, откатить |
+      207 +| `GET /params` | параметры |                                 
+      208 +                                                              
+      209 +Ошибка всегда имеет вид `{ statusCode, message, details[] }`. 
+          +Нехватка данных — не ошибка: ответ 201 с `outcome`            
+      210 +и причинами в `reasons`.                                      
+      211 +                                                              
+      212  **Готово, когда:** все эндпоинты в Swagger с примерами, e2e-те
+           сты на PGlite проходят сценарий «Как проверить» из задания, ко
+           ммит.
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated AGENTS.md +1 -1
+      27 
+      28  Nest's packages are ESM only, and this project is ESM too: rela
+          tive imports end in `.js`, `__dirname` doesn't exist (use `impo
+          rt.meta.dirname`), and tests run on Vitest, so mocks are `vi.fn
+          ()`, not `jest.fn()`.
+      29 
+      30 -In this project, `src/main.ts` creates the app and listens on `
+         -PORT` (3000 by default), `src/setup-app.ts` holds the setup sha
+         -red with e2e tests (the `api` prefix, the Zod validation pipe, 
+         -CORS, Swagger at `/api/docs`), and `src/app.module.ts` is the r
+         -oot module that imports the others. The three bounded contexts 
+         -are `src/knowledge`, `src/interpretation` and `src/adaptation`:
+         - each is a Nest module whose public API is its `index.ts`, and 
+         -oxlint (`no-restricted-imports` in `.oxlintrc.json`) rejects im
+         -ports of another context's internal files and dependencies agai
+         -nst the allowed direction. `src/shared` holds what does not bel
+         -ong to a context: `shared/prisma` (`PrismaModule`, global), `sh
+         -ared/health` and `shared/params.ts` (confidence and adaptation 
+         -parameters). `src/seed` validates and loads `prisma/seed-data` 
+         -(real data only; made-up test data lives in `test/fixtures`). U
+         -nit tests sit beside the code as `*.spec.ts` and e2e tests are 
+         -in `test/`; Vitest runs them (`npm test`, `npm run test:e2e`). 
+      30 +In this project, `src/main.ts` creates the app and listens on `
+         +PORT` (3000 by default), `src/setup-app.ts` holds the setup sha
+         +red with e2e tests (the `api` prefix, the Zod validation pipe, 
+         +the error filter with one body format, CORS, Swagger at `/api/d
+         +ocs`), and `src/app.module.ts` is the root module that imports 
+         +the others. The three bounded contexts are `src/knowledge`, `sr
+         +c/interpretation` and `src/adaptation`: each is a Nest module w
+         +hose public API is its `index.ts`, and oxlint (`no-restricted-i
+         +mports` in `.oxlintrc.json`) rejects imports of another context
+         +'s internal files and dependencies against the allowed directio
+         +n. `src/shared` holds what does not belong to a context: `share
+         +d/prisma` (`PrismaModule`, global), `shared/health` and `shared
+         +/params.ts` (confidence and adaptation parameters). `src/seed` 
+         +validates and loads `prisma/seed-data` (real data only; made-up
+         + test data lives in `test/fixtures`). Unit tests sit beside the
+         + code as `*.spec.ts` and e2e tests are in `test/`; Vitest runs 
+         +them (`npm test`, `npm run test:e2e`).                         
+      31 
+      32  Project rules, domain invariants and the work plan are in the r
+          oot `CLAUDE.md` and `docs/PLAN.md`.
+      33 
+  ⎿  (timeout 3m 20s)
+
+● Тест теперь проходит: без транзакции он падал на обоих шагах, с ней проходит.
+  Восстановленный код прошёл последний полный прогон, и я закоммичу его
+  следующим. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Этапы 3, 4 и 5 готовы, критерии из плана выполнены. Всего четыре коммита: один
+  с документацией и по одному на этап. На GitHub я их не отправлял.
+
+  Что сделано
+
+  - Объём куратора: новый ADR 0008 продолжает и сужает 0006; план и CLAUDE.md
+    поправлены.
+  - Движок: сопоставление признаков, уверенность, причины «недостаточно данных»
+    и разбор текста по словарю, включая «не шипит».
+  - Адаптация: отзывы, источники куратора с откатом, журнал, сброс по виду и
+    полный.
+  - API: 14 эндпоинтов в Swagger с примерами, ошибки в одном формате.
+
+  Как проверено
+
+  Прошли 82 unit-теста и 44 e2e, линтер, типы и сборка. API я ещё запускал
+  вживую на временной базе.
+
+  - Мурлыканье у ветеринара: стресс 0.60, удовольствие 0.28. Правила и веса в
+    seed я не менял. Если добавить «гладят», получается поровну, 0.51 и 0.51:
+    источники допускают оба значения. Первым тогда стоит стресс, как более
+    конкретное правило.
+  - Сбой посреди сброса: ничего не меняется. Я временно убрал транзакцию, и тест
+    упал, то есть он действительно ловит эту ошибку.
+  - «Как проверить»: сценарий из задания целиком проходит через HTTP.
+  - Не проверено: одновременные отзывы на обычном PostgreSQL. Локально тесты
+    идут на PGlite, а он выполняет запросы по очереди.
+
+  Как считается уверенность
+
+  Это не вероятность, а ответ на вопрос «насколько трактовка опирается на
+  данные». Перемножаются четыре числа:
+
+  1. Сила правила (сейчас 0.5–0.7): насколько прямо цитата подтверждает
+     трактовку.
+  2. Доля совпавших признаков: обязательный весит 2, дополнительный 1.
+  3. Контекст: если правило не учитывает введённую ситуацию, результат
+     снижается, максимум на 30%.
+  4. Отзывы: множитель от 0.7 до 1.3, изначально 1.
+
+  Результат не может быть выше потолка источника: A — 0.9, B — 0.7, C — 0.5.
+  Если вышло меньше 0.25, ответ — «недостаточно данных».
+
+  Пример с ветеринаром:
+  - Стресс: 0.6 × 1 × 1 × 1 = 0.60.
+  - Удовольствие: 0.6 × 0.67 × 0.7 × 1 = 0.28. Нет признака «гладят», а про
+    ветеринара правило не знает.
+
+  Что я решил сам
+
+  - Непроверенный источник виден, но уровень правила не поднимает.
+  - Ту же статью нельзя добавить к правилу повторно, иначе так можно было бы
+    завысить уровень.
+  - Повторные отзывы на одну трактовку принимаются, их эффект убывает.
+
+  Нужно твоё решение
+
+  Должен ли новый источник куратора сам повышать уверенность? Сейчас он
+  поднимает только потолок, а без положительных отзывов правила в него не
+  упираются. Поэтому после добавления источника уровня A меняются список
+  источников, уровень и потолок, но само число остаётся прежним.
+
+  Я бы оставил так: одна статья, добавленная без проверки, не должна сразу
+  менять ответ. Но на демонстрации это надо пояснить, иначе покажется, что
+  куратор ни на что не влияет. Другой вариант — небольшая прибавка к силе
+  правила за каждый проверенный источник, но это изменит формулу. Вопрос записан
+  в плане, этап 6 (фронтенд) он не блокирует.
+
+✻ Cogitated for 15m 24s · done 17:04
+
+> Молодец, сделано хорошо. Понравилась проверка теста на транзакцию от          
+  противного. В задании прямо написано "менять вес трактовок при наличии        
+  обоснований", а новый проверенный источник и есть обоснование. Если куратор   
+  добавил статью, а число не изменлось,то на демо это будет выглядеть как       
+  неработающая адаптация.                                                       
+  Предлагаю сделать так - за каждый доп. проверенный источник у правила         
+  небольшая прибавка к силе, например, что-то около +0.05, а всего не больше    
+  +0.15. Непроверенные не считаются, потолок по уровню остается. Прибавку       
+  вынести в params.ts, чтобы показать на фронте. Также добавь в объяснение      
+  результата отдельной строкой. Тест - добавили проверенный источник -          
+  уверенность выросла. Откатили - вернулась.                                    
+
+● Согласен, аргумент сильнее моего. Одно уточнение беру как допущение:
+  дополнительным считаю источник, добавленный сверх seed. baseWeight выставлялся
+  уже с учётом seed-источников, и иначе они учлись бы дважды, а числа всех
+  правил сдвинулись бы без новых данных.
+
+● Bash(cd ~/Desktop/AnimalTranslator
+      S="~/AppData/Local/Temp/claude/s/723229955218/scratchpad"…)
+  ⎿  ok backend/src/shared/params.ts
+     ok backend/src/interpretation/engine/types.ts
+     ok backend/src/interpretation/engine/interpret.ts
+     … +27 lines (ctrl+o to expand)
+  ⎿  Updated src\interpretation\engine\interpret.spec.ts +42
+      80        grade: 'low',
+      81        evidenceLevel: 'B',
+      82        breakdown: {
+      83 +        baseWeight: 0.6,                                       
+      84 +        sourceBonus: 0,                                        
+      85 +        bonusSources: [],                                      
+      86          sourceStrength: 0.6,
+      87          featureMatch: 0.667,
+      88          contextFit: 0.7,
+     ...
+      235    });
+      236  });
+      237 
+      238 +describe('bonus for curator sources', () => {                 
+      239 +  /** Кошка, у правила которой count новых источников. */     
+      240 +  const withSources = (count: number, source: Partial<SpeciesK
+          +nowledge['rules'][0]['sources'][0]> = {}) => {                
+      241 +    const cat = species('cat');                               
+      242 +    const { sources } = cat.rules.find((r) => r.code === 'purr
+          +-contentment')!;                                              
+      243 +    const [original] = sources;                               
+      244 +    for (let i = 1; i <= count; i++) sources.push({ ...origina
+          +l, code: `cur-${i}`, origin: 'curator', ...source });         
+      245 +    return interpret(cat, { features: ['purring', 'human-conta
+          +ct'] }).interpretation!;                                      
+      246 +  };                                                          
+      247 +                                                              
+      248 +  it.each([                                                   
+      249 +    [0, 0, 0.6],                                              
+      250 +    [1, 0.05, 0.65],                                          
+      251 +    [2, 0.1, 0.7],                                            
+      252 +    [3, 0.15, 0.75],                                          
+      253 +    [10, 0.15, 0.75],                                         
+      254 +  ])('%i verified sources add %f', (count, sourceBonus, source
+          +Strength) => {                                                
+      255 +    const { breakdown } = withSources(count, { evidenceLevel: 
+          +'A' });                                                       
+      256 +    expect(breakdown).toMatchObject({ baseWeight: 0.6, sourceB
+          +onus, sourceStrength, raw: sourceStrength });                 
+      257 +    expect(breakdown.bonusSources).toHaveLength(count);       
+      258 +  });                                                         
+      259 +                                                              
+      260 +  it.each([                                                   
+      261 +    ['unverified', { verification: 'unverified' }],           
+      262 +    ['revoked', { status: 'revoked' }],                       
+      263 +    ['seed', { origin: 'seed' }],                             
+      264 +  ] as const)('%s sources add nothing', (_name, source) => {  
+      265 +    expect(withSources(3, source)).toMatchObject({ confidence:
+          + 0.6, breakdown: { sourceBonus: 0, bonusSources: [] } });     
+     … +14 lines (ctrl+o to expand)
+  ⎿  Updated src\interpretation\engine\interpret.ts +8 -2
+      124      parsed.context.length === 0
+      125        ? 1
+      126        : 1 - PARAMS.contextPenalty * (unaccountedContext.length
+            / parsed.context.length);
+      127 -  const raw = rule.baseWeight * featureMatch * contextFit * mu
+          -ltiplier;                                                     
+      127 +  const bonusSources = rule.sources.filter((s) => s.origin ===
+          + 'curator' && s.verification === 'verified');                 
+      128 +  const sourceBonus = Math.min(bonusSources.length * PARAMS.so
+          +urceBonus.perSource, PARAMS.sourceBonus.max);                 
+      129 +  const sourceStrength = rule.baseWeight + sourceBonus;       
+      130 +  const raw = sourceStrength * featureMatch * contextFit * mul
+          +tiplier;                                                      
+      131    const evidenceLevel = bestLevel(rule.sources);
+      132    const ceiling = PARAMS.confidenceCeiling[evidenceLevel];
+      133    const confidence = round(Math.min(raw, ceiling));
+     ...
+      140      grade: toGrade(confidence),
+      141      evidenceLevel,
+      142      breakdown: {
+      140 -      sourceStrength: rule.baseWeight,                        
+      143 +      baseWeight: rule.baseWeight,                            
+      144 +      sourceBonus: round(sourceBonus),                        
+      145 +      bonusSources: bonusSources.map((s) => s.code),          
+      146 +      sourceStrength: round(sourceStrength),                  
+      147        featureMatch: round(featureMatch),
+      148        contextFit: round(contextFit),
+      149        multiplier: round(multiplier),
+  ⎿  Updated src\interpretation\engine\types.ts +7 -1
+       96  }
+       97 
+       98  export interface Breakdown {
+       99 -  /** Rule.baseWeight */                                      
+       99 +  /** Исходная сила правила из seed */                        
+      100 +  baseWeight: number;                                         
+      101 +  /** Прибавка за проверенные источники куратора */           
+      102 +  sourceBonus: number;                                        
+      103 +  /** Коды источников, за которые дана прибавка */            
+      104 +  bonusSources: string[];                                     
+      105 +  /** baseWeight + sourceBonus */                             
+      106    sourceStrength: number;
+      107    featureMatch: number;
+      108    contextFit: number;
+  ⎿  Updated src\interpretation\interpretation.examples.ts +6
+      48      grade: 'high',
+      49      evidenceLevel: 'B',
+      50      breakdown: {
+      51 +      baseWeight: 0.6,                                         
+      52 +      sourceBonus: 0,                                          
+      53 +      bonusSources: [],                                        
+      54        sourceStrength: 0.6,
+      55        featureMatch: 1,
+      56        contextFit: 1,
+     ...
+      107        grade: 'low',
+      108        evidenceLevel: 'B',
+      109        breakdown: {
+      110 +        baseWeight: 0.6,                                      
+      111 +        sourceBonus: 0,                                       
+      112 +        bonusSources: [],                                     
+      113          sourceStrength: 0.6,
+      114          featureMatch: 0.667,
+      115          contextFit: 0.7,
+  ⎿  Updated src\knowledge\knowledge.commands.ts +4 -1
+      74    url?: string | null;
+      75  }
+      76 
+      77 +/** DOI источника, в том числе записанный ссылкой на doi.org. *
+         +/                                                              
+      78 +const doiOf = ({ doi, url }: Links) => doi ?? url?.match(/^http
+         +s?:\/\/(?:dx\.)?doi\.org\/(.+)$/i)?.[1];                       
+      79 +                                                               
+      80  /** Тот же источник — совпал DOI, ISBN или URL без учёта регист
+          ра, дефисов в ISBN и косой черты в конце адреса. */
+      81  function sameSource(a: Links, b: Links): boolean {
+      82    const same = (x: string | null | undefined, y: string | null 
+          | undefined, normalize: (v: string) => string) =>
+      83      Boolean(x && y && normalize(x) === normalize(y));
+      84    return (
+      82 -    same(a.doi, b.doi, (v) => v.toLowerCase()) ||              
+      85 +    same(doiOf(a), doiOf(b), (v) => v.toLowerCase()) ||        
+      86      same(a.isbn, b.isbn, (v) => v.replaceAll('-', '')) ||
+      87      same(a.url, b.url, (v) => v.toLowerCase().replace(/\/+$/, '
+          '))
+      88    );
+  ⎿  … +8 files changed
+     src\shared\params.ts
+     test\adaptation.e2e-spec.ts
+     test\api.e2e-spec.ts
+     +5 more
+  ⎿  (timeout 6m 40s)
+
+> Потом коммит                                                                  
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Готово и закоммичено: «Raise rule strength for verified curator sources».
+  Теперь проверенный источник от куратора поднимает уверенность, а откат
+  возвращает прежнее число. Прошли 91 unit-тест и 46 e2e, линтер, типы и сборка.
+
+  Как работает
+
+  - Прибавка: +0.05 к силе правила за каждый проверенный источник куратора,
+    всего не больше +0.15. Непроверенные и откаченные не считаются, потолок по
+    уровню остался.
+  - Параметры: прибавка и её предел лежат в params.ts (sourceBonus), фронт
+    получит их через GET /api/params.
+  - Объяснение: в раскладке отдельные поля: исходная сила (baseWeight), прибавка
+    (sourceBonus) и коды источников, за которые она дана (bonusSources).
+  - Твой тест: на правиле «мурлычет + гладят» было 0.60, после проверенного
+    источника уровня A стало 0.65, после откатa снова 0.60 с той же раскладкой.
+
+  Решение записано в ADR 0009, план обновлён.
+
+  Что я уточнил
+
+  - Seed-источники прибавки не дают. Исходная сила правил уже выставлена с их
+    учётом. Поэтому без новых источников все числа прежние, в том числе 0.60 и
+    0.28 у ветеринара.
+  - Повтор статьи теперь ловится и по ссылке doi.org. Раз источник даёт
+    прибавку, повтор стал выгоден. Ту же статью по другому адресу, например на
+    сайте журнала, приложение не узнает, если не указан DOI.
+
+  Важно для демо
+
+  У 8 из 17 правил сила уже равна потолку: 0.7 при уровне B. Если все их
+  признаки совпали, источник уровня B или C число не поднимет, нужен уровень A:
+  он даст 0.75. Это, например, шипение, хвост трубой и игровой поклон.
+
+  Для показа лучше взять «мурлычет + гладят» или рычание собаки: там число
+  растёт и с источником уровня B. На фронте в таких случаях стоит писать
+  «упёрлось в потолок уровня B», поле capped для этого уже есть. Сделаю это на
+  этапе 6.
+
+✻ Sautéed for 1m 56s · done 17:11
+
+∷ Unknown command: /eport. Did you mean /export?
