@@ -154,6 +154,8 @@ async function repeat(from: string | null = null) {
         @retry="repeat()"
       />
 
+      <EnteredSignal :result="result" />
+
       <section v-if="result.interpretation" class="stack">
         <h2>Сравнение трактовок</h2>
         <p v-if="result.alternatives.length === 0" class="muted">
@@ -170,8 +172,6 @@ async function repeat(from: string | null = null) {
           @repeat="repeat"
         />
       </section>
-
-      <EnteredSignal :result="result" />
 
       <section v-if="result.belowThreshold.length > 0" class="stack">
         <h2>Совпало, но слишком слабо</h2>
