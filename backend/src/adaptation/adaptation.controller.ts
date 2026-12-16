@@ -9,7 +9,7 @@ import { limitSchema, resetSchema, speciesFilterSchema } from './adaptation.sche
 const RULE_ID = '5b0c9f0e-6f0f-4d0e-9a53-0d8f5f3a1c11';
 const RULE = {
   code: 'purr-contentment',
-  interpretation: 'Мурлыканье часто означает, что кошке хорошо: она довольна и спокойна.',
+  interpretation: 'Мурлыканье может означать, что кошке хорошо: она довольна и спокойна.',
 };
 const NO_SPECIES = 'Вида «fox» нет в базе';
 const SPECIES_QUERY = { name: 'speciesId', required: false, example: 'cat', description: 'Без него — все виды' };
