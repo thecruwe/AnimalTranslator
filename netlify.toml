@@ -12,3 +12,9 @@
   NODE_VERSION = "24"
   # Адрес API на Render, без /api в конце. Не секрет: он и так виден в браузере.
   VITE_API_URL = "https://animal-translator-api.onrender.com"
+
+# Маршруты вида /interpretations/<id> обрабатывает vue-router: на прямую ссылку отдаём index.html
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

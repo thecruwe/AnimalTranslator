@@ -1,2 +1,5 @@
 // Публичный API области knowledge (виды, признаки, источники). Другие области импортируют только этот файл.
-export {};
+export { fetchCatalog, fetchSpecies } from './api';
+export { default as SourceCard } from './SourceCard.vue';
+export { default as SpeciesIcon } from './SpeciesIcon.vue';
+export type * from './types';
