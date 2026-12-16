@@ -204,6 +204,8 @@ model Feedback {
   /// Фактический сдвиг множителя с учётом убывания
   appliedDelta     Float
   createdAt        DateTime        @default(now())
+
+  events AdaptationEvent[]
 }
 
 /// Текущий множитель правила, чтобы не пересчитывать журнал. Нет строки — множитель равен 1
@@ -233,4 +235,7 @@ model AdaptationEvent {
   after      Json?
   reason     String
   createdAt  DateTime            @default(now())
+
+  /// Restrict: отзыв, на который ссылается журнал, удалить нельзя
+  feedback Feedback? @relation(fields: [feedbackId], references: [id], onDelete: Restrict)
 }

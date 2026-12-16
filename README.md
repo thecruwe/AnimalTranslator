@@ -14,11 +14,138 @@ npm run setup                               # зависимости бэкен�
 cp backend/.env.example backend/.env
 npm run db:local                            # Postgres без Docker (PGlite), отдельный терминал
 npm --prefix backend run db:migrate
+npm --prefix backend run build && npm --prefix backend run db:seed   # начальные данные
 npm run dev:backend                         # API: http://localhost:3000/api, Swagger: /api/docs
 npm run dev:frontend                        # интерфейс: http://localhost:5173
 ```
 
 С Docker вместо `db:local`: `docker compose up -d` и `DATABASE_URL` из комментария в `backend/.env.example`.
+
+## Модель данных
+
+Сплошная линия — связь с внешним ключом внутри контекста. Пунктир — ссылка на другой контекст:
+просто id без внешнего ключа ([ADR 0005](docs/adr/0005-modular-monolith.md)). Показаны основные поля и связи
+(`speciesId` есть и в таблицах `adaptation`),
+полная схема — в [schema.prisma](backend/prisma/schema.prisma).
+
+```mermaid
+erDiagram
+    Species ||--o{ Feature : "словарь вида"
+    Species ||--o{ Rule : "правила вида"
+    Rule ||--|{ RuleCondition : "условия"
+    Feature ||--o{ RuleCondition : "признак"
+    Rule ||--|{ RuleSource : "на чём основано"
+    Source ||--o{ RuleSource : "цитата"
+    Species ||..o{ InterpretationLog : "speciesId"
+    InterpretationLog ||..o{ Feedback : "interpretationId"
+    Rule ||..o{ Feedback : "ruleId"
+    Rule ||..o| RuleAdjustment : "ruleId"
+    Rule |o..o{ AdaptationEvent : "ruleId"
+    Feedback |o--o{ AdaptationEvent : "событие отзыва"
+
+    Species {
+        string id PK "cat, dog, chicken, horse"
+        string name
+        string latinName
+    }
+    Feature {
+        string id PK
+        string speciesId FK, UK "уникально вместе с code"
+        string code UK
+        enum kind "signal, context"
+        string label
+        string[] synonyms
+        enum status "active, revoked"
+    }
+    Source {
+        string id PK
+        string code UK
+        string citation
+        string doi "нужна хотя бы одна из трёх ссылок"
+        string isbn
+        string url
+        enum evidenceLevel "A, B, C"
+        enum verification "verified, unverified"
+        enum origin "seed, curator"
+        enum status "active, revoked"
+        string batchId "одно действие куратора"
+    }
+    Rule {
+        string id PK
+        string speciesId FK, UK "уникально вместе с code"
+        string code UK
+        string interpretation
+        float baseWeight "от 0 до 1"
+        enum origin "seed, curator"
+        enum status "active, revoked"
+        string batchId
+    }
+    RuleCondition {
+        string ruleId PK, FK
+        string featureId PK, FK
+        enum role "required, supporting"
+    }
+    RuleSource {
+        string id PK
+        string ruleId FK, UK "уникально вместе с sourceId"
+        string sourceId FK, UK
+        string quote "дословная цитата"
+        string locator "место в тексте"
+        string paraphraseRu
+        enum origin "seed, curator"
+        enum status "active, revoked"
+        string batchId
+    }
+    InterpretationLog {
+        string id PK
+        string speciesId
+        json input
+        json parsed
+        enum outcome
+        json result "снимок ответа"
+    }
+    Feedback {
+        string id PK
+        string interpretationId
+        string ruleId
+        string speciesId
+        enum verdict "fits, doesnt_fit"
+        float appliedDelta "сдвиг множителя"
+    }
+    RuleAdjustment {
+        string ruleId PK
+        string speciesId
+        float multiplier "по умолчанию 1"
+        int feedbackCount
+    }
+    AdaptationEvent {
+        string id PK
+        int seq UK "порядок событий"
+        enum type
+        string speciesId
+        string ruleId
+        string feedbackId FK
+        string batchId
+        json before
+        json after
+        string reason
+    }
+```
+
+| Контекст | Таблицы |
+|---|---|
+| `knowledge` | `Species`, `Feature`, `Source`, `Rule`, `RuleCondition`, `RuleSource` |
+| `interpretation` | `InterpretationLog` |
+| `adaptation` | `Feedback`, `RuleAdjustment`, `AdaptationEvent` |
+
+## Начальные данные (seed)
+
+Лежат в `backend/prisma/seed-data`: `sources.json` — источники, `species/<вид>.json` — вид, его признаки и правила.
+Сейчас там только виды, источники и правила появятся на следующем этапе. Вымышленные данные для тестов хранятся
+отдельно, в `backend/test/fixtures/seed-data`, и в базу приложения не попадают.
+
+Seed можно запускать сколько угодно раз. Признак, источник или правило, убранные из файлов, остаются в базе
+со статусом `revoked`. Если в файлах ошибка, seed перечисляет найденные проблемы и ничего не записывает.
 
 ## Известные ограничения
 

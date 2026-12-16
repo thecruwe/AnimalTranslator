@@ -1,44 +1,19 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { createServer, type AddressInfo } from 'node:net';
-import { join } from 'node:path';
-import { PGlite } from '@electric-sql/pglite';
-import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { AdaptationCommands, AdaptationQueries } from '../src/adaptation/index.js';
 import { AppModule } from '../src/app.module.js';
 import { InterpretationCommands, InterpretationQueries } from '../src/interpretation/index.js';
 import { KnowledgeCommands, KnowledgeQueries } from '../src/knowledge/index.js';
 import { PrismaService } from '../src/shared/prisma/prisma.service.js';
-
-async function freePort(): Promise<number> {
-  const server = createServer();
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const { port } = server.address() as AddressInfo;
-  await new Promise((resolve) => server.close(resolve));
-  return port;
-}
+import { startTestDatabase } from './pglite.js';
 
 /** Миграции и сервисы контекстов на настоящем Postgres: PGlite в памяти, база каждый раз пустая. */
 describe('Database (e2e)', () => {
-  let db: PGlite;
-  let server: PGLiteSocketServer;
+  let stopDatabase: () => Promise<void>;
   let moduleRef: TestingModule;
   let prisma: PrismaService;
 
   beforeAll(async () => {
-    db = await PGlite.create();
-    const migrations = join(import.meta.dirname, '../prisma/migrations');
-    for (const entry of readdirSync(migrations, { withFileTypes: true })
-      .filter((e) => e.isDirectory())
-      .map((e) => e.name)
-      .sort()) {
-      await db.exec(readFileSync(join(migrations, entry, 'migration.sql'), 'utf8'));
-    }
-    const port = await freePort();
-    server = new PGLiteSocketServer({ db, port, maxConnections: 10 });
-    await server.start();
-    process.env.DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${port}/postgres`;
-
+    stopDatabase = await startTestDatabase();
     moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     prisma = moduleRef.get(PrismaService);
 
@@ -47,8 +22,7 @@ describe('Database (e2e)', () => {
 
   afterAll(async () => {
     await moduleRef?.close();
-    await server?.stop();
-    await db?.close();
+    await stopDatabase?.();
   });
 
   it('knowledge lists species', async () => {
@@ -76,6 +50,12 @@ describe('Database (e2e)', () => {
     expect(await moduleRef.get(AdaptationQueries).listAdjustments('cat')).toMatchObject([
       { ruleId: 'cat-rule', multiplier: 1.06 },
     ]);
+  });
+
+  it('a journal event cannot point to a missing feedback', async () => {
+    await expect(
+      moduleRef.get(AdaptationCommands).recordEvent({ type: 'feedback_applied', feedbackId: 'нет', reason: 'тест' }),
+    ).rejects.toMatchObject({ code: 'P2003' });
   });
 
   describe('revoking a curator batch with a journal event', () => {

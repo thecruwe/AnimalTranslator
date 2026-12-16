@@ -1,0 +1,37 @@
+{
+  "id": "dog",
+  "name": "Тестовая собака",
+  "latinName": "Testus canis",
+  "features": [
+    {
+      "code": "dog-signal",
+      "kind": "signal",
+      "category": "тест",
+      "label": "Признак dog-signal",
+      "synonyms": [
+        "синоним dog-signal"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "code": "rule-1",
+      "interpretation": "Тестовая трактовка собаки",
+      "baseWeight": 0.5,
+      "conditions": [
+        {
+          "feature": "dog-signal",
+          "role": "required"
+        }
+      ],
+      "sources": [
+        {
+          "source": "test-source-1",
+          "quote": "Test quote",
+          "locator": "с. 1",
+          "paraphraseRu": "Тестовая цитата"
+        }
+      ]
+    }
+  ]
+}

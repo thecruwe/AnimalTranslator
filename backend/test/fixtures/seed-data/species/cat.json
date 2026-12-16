@@ -1,0 +1,75 @@
+{
+  "id": "cat",
+  "name": "Тестовая кошка",
+  "latinName": "Testus cattus",
+  "features": [
+    {
+      "code": "cat-signal",
+      "kind": "signal",
+      "category": "тест",
+      "label": "Признак cat-signal",
+      "synonyms": [
+        "синоним cat-signal"
+      ]
+    },
+    {
+      "code": "cat-context",
+      "kind": "context",
+      "category": "тест",
+      "label": "Признак cat-context",
+      "synonyms": [
+        "синоним cat-context"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "code": "rule-1",
+      "interpretation": "Тестовая трактовка 1",
+      "baseWeight": 0.5,
+      "conditions": [
+        {
+          "feature": "cat-signal",
+          "role": "required"
+        },
+        {
+          "feature": "cat-context",
+          "role": "supporting"
+        }
+      ],
+      "sources": [
+        {
+          "source": "test-source-1",
+          "quote": "Test quote",
+          "locator": "с. 1",
+          "paraphraseRu": "Тестовая цитата"
+        },
+        {
+          "source": "test-source-2",
+          "quote": "Test quote",
+          "locator": "с. 1",
+          "paraphraseRu": "Тестовая цитата"
+        }
+      ]
+    },
+    {
+      "code": "rule-2",
+      "interpretation": "Тестовая трактовка 2",
+      "baseWeight": 0.4,
+      "conditions": [
+        {
+          "feature": "cat-signal",
+          "role": "required"
+        }
+      ],
+      "sources": [
+        {
+          "source": "test-source-1",
+          "quote": "Test quote",
+          "locator": "с. 1",
+          "paraphraseRu": "Тестовая цитата"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+[
+  {
+    "code": "test-source-1",
+    "citation": "Тестовый источник 1, не настоящий",
+    "authors": "Тест Т.",
+    "year": 2000,
+    "title": "Тестовый источник 1",
+    "url": "https://example.com/1",
+    "evidenceLevel": "C",
+    "verification": "unverified",
+    "verificationNote": "Вымышлен для тестов"
+  },
+  {
+    "code": "test-source-2",
+    "citation": "Тестовый источник 2, не настоящий",
+    "authors": "Тест Т.",
+    "year": 2000,
+    "title": "Тестовый источник 2",
+    "doi": "10.0000/test-2",
+    "evidenceLevel": "C",
+    "verification": "unverified",
+    "verificationNote": "Вымышлен для тестов"
+  }
+]

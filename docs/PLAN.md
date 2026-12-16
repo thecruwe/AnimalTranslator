@@ -13,8 +13,9 @@
 |---|---|
 | 0. Каркас | Готов: «Set up monorepo skeleton». Плюс пересборка lock-файла бэкенда через npm 11 и ADR 0001–0005: «Rebuild backend lockfile and record architecture decisions», «Clarify required Node.js version». Схема и ADR 0006–0007: «Update plan with agreed schema and add ADRs 0006-0007» |
 | 0а. Деплой и CI | Готов: «Add deploy configs and CI», доводка — «Use master as the main branch», «Set API URL for Netlify and clarify Render settings», «Deny scarf install script explicitly», «Clarify keep-alive schedule registration». CI, Render, Netlify и keep-alive зелёные. Фронт: https://animalsignalstranslator.netlify.app, API: https://animal-translator-api.onrender.com ([DEPLOY.md](DEPLOY.md)) |
-| 1. Модель данных и границы контекстов | **В работе, делается в два шага.** Границы импортов — «Split code into bounded contexts and enforce import boundaries». Шаг 1 — «Add data model, params and context boundary test»: схема, первая миграция, минимальные сервисы, `params`, архитектурный тест. **Следующий — шаг 2:** Zod-схема seed, идемпотентный seed, ER-диаграмма в README |
-| 2–8 | Не начаты |
+| 1. Модель данных и границы контекстов | Готов: «Split code into bounded contexts and enforce import boundaries», «Add data model, params and context boundary test», «Add seed validation, idempotent seed and ER diagram» |
+| 2. Источники и правила | **Следующий.** Настоящие источники и правила кладём в `backend/prisma/seed-data` |
+| 3–8 | Не начаты |
 
 Что уже есть в коде:
 - бэкенд: модули `knowledge`, `interpretation`, `adaptation` (публичный API — `index.ts`) с минимальными сервисами
@@ -26,8 +27,9 @@
   (страница проверки связи);
 - `no-restricted-imports` в `.oxlintrc.json` бэка и фронта: из чужого контекста только `index`, направление зависимостей.
   На фронте импорт папки пишется без `/index` (`'../knowledge'`), поэтому в шаблонах есть варианты и с `/**`, и без.
-
-Seed пока заглушка, данных нет.
+- seed (`backend/src/seed`): проверка файлов и идемпотентная запись. Настоящие данные — `backend/prisma/seed-data`
+  (`sources.json`, `species/<вид>.json`), пока там только виды. Вымышленные данные для тестов —
+  `backend/test/fixtures/seed-data`.
 
 ## Принятые решения
 
@@ -47,7 +49,7 @@ Seed пока заглушка, данных нет.
 | Откат кураторских данных | Мягкое удаление: статус `revoked`, без удаления строк. Откат одной записи — по `batchId` (всё, что добавлено одним действием). Seed-строки откат не трогает. |
 | Сброс | Два уровня: всё и по виду. Откатывает оба канала: множители → 1, кураторские записи → `revoked`. Журнал не удаляется, сброс — тоже событие. **Всё в одной транзакции.** [ADR 0007](adr/0007-cross-context-transactions.md) |
 | Журнал | `AdaptationEvent` только дописывается. События, повлиявшие на множитель правила, — его события после последнего сброса, который его касался: `reset_species` его вида **или** `reset_all`. |
-| Seed | Запускается при каждом деплое, поэтому идемпотентен: upsert по натуральным ключам (`Species.id`, `Feature (speciesId, code)`, `Source.code`, `Rule (speciesId, code)`, `RuleSource (ruleId, sourceId)`, `RuleCondition (ruleId, featureId)`). Seed трогает только строки с `origin=seed`. Если код уже занят кураторской строкой — ошибка. Строки, убранные из seed-JSON, seed помечает `revoked` (как кураторские), а не удаляет. **Исключение — `RuleCondition`:** условия — часть правила, своего статуса у них нет, seed заменяет набор условий seed-правила целиком, лишние удаляет. Старые трактовки объяснимы по снимку в логе. Приложение во время работы seed-строки не меняет; обновлять их может только сам seed. |
+| Seed | Запускается при каждом деплое, поэтому идемпотентен: upsert по натуральным ключам (`Species.id`, `Feature (speciesId, code)`, `Source.code`, `Rule (speciesId, code)`, `RuleSource (ruleId, sourceId)`, `RuleCondition (ruleId, featureId)`). Seed трогает только строки с `origin=seed`. Если код уже занят кураторской строкой — ошибка. Строки, убранные из seed-JSON, seed помечает `revoked` (как кураторские), а не удаляет. **Исключение — `RuleCondition`:** условия — часть правила, своего статуса у них нет, seed заменяет набор условий seed-правила целиком, лишние удаляет. Старые трактовки объяснимы по снимку в логе. **Виды не отзываются:** если вид есть в базе, но его нет в файлах, seed останавливается с ошибкой. Приложение во время работы seed-строки не меняет; обновлять их может только сам seed. |
 | БД | PostgreSQL. Без Docker — `pglite-server` (`npm run db:local`), с Docker — `docker compose up -d`. Отличается только `DATABASE_URL`. [ADR 0002](adr/0002-pglite-local-postgres.md) |
 | UI-библиотека | PrimeVue 4.x (MIT), не 5. [ADR 0003](adr/0003-primevue-4.md) |
 | Архитектура | Облегчённый модульный монолит: `knowledge`, `interpretation`, `adaptation`. [ADR 0005](adr/0005-modular-monolith.md) |
@@ -100,7 +102,7 @@ Seed пока заглушка, данных нет.
 |---|---|---|
 | `Feedback` | `id`, `interpretationId → interpretation`, `ruleId → knowledge`, `speciesId`, `verdict` (`fits` \| `doesnt_fit`), `reason?`, `appliedDelta`, `createdAt` | `appliedDelta` — фактический сдвиг множителя с учётом убывания. |
 | `RuleAdjustment` | `ruleId → knowledge` (PK), `speciesId`, `multiplier` (по умолчанию 1), `feedbackCount`, `updatedAt` | Текущее состояние, чтобы не пересчитывать журнал. |
-| `AdaptationEvent` | `id`, `seq` (автоинкремент), `type` (`feedback_applied` \| `curator_added` \| `curator_revoked` \| `reset_species` \| `reset_all`), `speciesId?`, `ruleId?`, `feedbackId?`, `batchId?`, `before Json?`, `after Json?`, `reason`, `createdAt` | Только дописывается. |
+| `AdaptationEvent` | `id`, `seq` (автоинкремент), `type` (`feedback_applied` \| `curator_added` \| `curator_revoked` \| `reset_species` \| `reset_all`), `speciesId?`, `ruleId?`, `feedbackId?`, `batchId?`, `before Json?`, `after Json?`, `reason`, `createdAt` | Только дописывается. `feedbackId` — FK на `Feedback` (тот же контекст), удалить такой отзыв нельзя. |
 
 Сброс (вид или всё), в одной транзакции: событие `reset_*` → `multiplier = 1` (и `feedbackCount = 0`) → кураторские строки → `revoked`.
 Если любой шаг падает, не меняется ничего.
@@ -115,8 +117,6 @@ Git, `CLAUDE.md`, `backend/AGENTS.md`, бэкенд (NestJS 12, Prisma 7, Zod, V
 
 **Готово, когда:** CI зелёный на GitHub; API на Render отвечает на `/api/ping` и `/api/health`; фронт на Netlify показывает «API и база данных доступны»; keep-alive проходит; коммит.
 
-**Подключение seed на этапе 1:** заменить содержимое `backend/src/seed/seed.ts` (точка входа уже вызывается из `start:prod` и в CI дважды).
-
 ### 1. Модель данных и границы контекстов
 Шаг 1 (сделан):
 - Prisma-схема по разделу «Схема данных», первая миграция.
@@ -126,10 +126,10 @@ Git, `CLAUDE.md`, `backend/AGENTS.md`, бэкенд (NestJS 12, Prisma 7, Zod, V
 - Архитектурный тест на обращения к чужим таблицам (пишется вместе с моделями), по [ADR 0005](adr/0005-modular-monolith.md):
   карта «модель → контекст», вызов делегата чужой модели с любым получателем, запрет сырого SQL в контекстах.
 
-Шаг 2:
-- Zod-схема seed-файлов (у источника обязательна хотя бы одна ссылка: `doi`, `isbn` или `url`) и идемпотентный seed
+Шаг 2 (сделан):
+- Zod-схема seed-файлов (у источника обязательна хотя бы одна ссылка: `doi`, `isbn` или `url`; пустая строка — то же, что нет ссылки) и идемпотентный seed
   (upsert по натуральным ключам, условия правила заменяются целиком).
-- ER-диаграмма в README.
+- ER-диаграмма в README (Mermaid, обновляется вручную вместе со схемой).
 
 **Готово, когда:** ER-диаграмма в README; импорт внутреннего файла чужого контекста валит линтер (уже так); архитектурный тест падает на временных нарушениях в коде контекста: `this.prisma.<чужая>.findMany(`, `tx.<чужая>.create(`, `const { <чужая> } = tx` с последующим вызовом, `tx['<чужая>']`, `$queryRaw`; и не падает на обращениях к своим моделям; падает, если в `schema.prisma` есть модель без контекста-владельца; миграции применяются с нуля; seed, запущенный дважды, не создаёт дублей; строка, убранная из seed-JSON, после повторного seed — `revoked`; seed с намеренной ошибкой (правило без источника, источник без единой ссылки, признак чужого вида, код с `cur-`) падает с понятной ошибкой; `GET /api/params` отдаёт параметры; коммит.
 
@@ -140,7 +140,8 @@ Git, `CLAUDE.md`, `backend/AGENTS.md`, бэкенд (NestJS 12, Prisma 7, Zod, V
 **Готово, когда:** каждое правило ссылается хотя бы на один источник с цитатой; seed проходит валидацию; таблица источников в README; выборочно 3–4 ссылки проверены вручную; непроверенные помечены; коммит.
 
 ### 3. Движок трактовки
-Чистый TS-модуль без Nest и Prisma: сопоставление признаков, скоринг, потолки, «недостаточно данных», трассировка объяснения, разбор свободного текста по словарю. Параметры — из `shared/params.ts`.
+Чистый TS-модуль без Nest и Prisma: сопоставление признаков, скоринг, потолки, «недостаточно данных», трассировка объяснения, разбор свободного текста по словарю. Учитываются только действующие данные: `revoked` у признака или источника
+исключает его, даже если само правило (например, кураторское) ещё `active`. Параметры — из `shared/params.ts`.
 
 **Готово, когда:** unit-тесты: эталонные кейсы по каждому виду; «недостаточно данных»; изоляция видов (мурлыканье у собаки → нет данных); любой сигнал лошади → нет данных; текст без распознанных слов ничего не меняет; детерминизм; уверенность не выше потолка; **«мурлыканье + ветеринар» даёт стресс с уверенностью выше, чем удовольствие** (если на реальных правилах и источниках так не выходит — обсудить, не подгонять); коммит.
 
