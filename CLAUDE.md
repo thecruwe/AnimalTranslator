@@ -34,7 +34,12 @@ LLM в приложении нет и не будет: каждая тракто
 - `backend/src/shared/` — общее без логики контекстов. Параметры адаптации и пороги — только в
   `backend/src/shared/params.ts`, нигде не дублируются; API отдаёт их через `GET /api/params`.
 - Зависимости только в одну сторону: `interpretation → adaptation → knowledge`, `interpretation → knowledge`.
-- Фронтенд: `frontend/src/features/{knowledge,interpretation,adaptation}`, общее — `frontend/src/shared`.
+- Фронтенд ([ADR 0010](docs/adr/0010-frontend-structure.md)): `frontend/src/{app,pages,features,shared}`, импорты только вниз
+  (`app → pages → features → shared`), это проверяет oxlint.
+  - `pages/<экран>/` собирает экран из фич; фичи — `knowledge`, `interpretation`, `adaptation`, `curator`
+    (`curator → adaptation → knowledge`, `interpretation` и `curator` друг о друге не знают).
+  - Внутри фичи: `ui/` (только `.vue`), `api/` (запросы), `model/` (типы, стор), `lib/` (чистые функции, справочники).
+    Каждый вид файлов — в своей папке, даже если файл один; пустых папок не создавать. Наружу — только `index.ts`.
 
 ## Команды
 - Установка: `npm run setup` в корне (`npm ci` в бэкенде и фронте).

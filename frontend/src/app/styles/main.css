@@ -1,0 +1,271 @@
+/* Onest, лицензия OFL (shared/assets/fonts/OFL.txt) */
+@font-face {
+  font-family: Onest;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../../shared/assets/fonts/onest-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: Onest;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../../shared/assets/fonts/onest-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+
+:root {
+  --page: #fff;
+  --card: #f6f5f9;
+  /* Главные кнопки и выбранное. Тот же цвет, что primary в теме PrimeVue (providers/primevue.ts) */
+  --ink: #22272b;
+  --muted: #4d525b;
+  --line: #e0dde8;
+  /* Ссылки и шкалы */
+  --primary: #54408f;
+  /* Лиловый — ответ. Остальные три — части ввода, одинаковые в форме и в результате */
+  --lilac: #e0d3ef;
+  --mint: #d3e7e2;
+  --sky: #d6e2f5;
+  --rose: #f8dfdb;
+  /* Пустая часть шкал */
+  --track: #dcd6e6;
+  /* Тот же красный, что в теме PrimeVue (providers/primevue.ts) */
+  --danger: #c0322b;
+  /* Охра — только для того, что изменила адаптация: отзывы и источники куратора */
+  --adapted: #85500a;
+  --adapted-soft: #fbf0dc;
+
+  font-family: Onest, system-ui, sans-serif;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--page);
+  accent-color: var(--primary);
+  /* Поле в фокусе не должно прятаться под закреплённой кнопкой «Трактовать» */
+  scroll-padding-bottom: 5rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+blockquote,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.25;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+h4 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+fieldset {
+  border: 0;
+  min-width: 0;
+}
+
+a {
+  color: var(--primary);
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Сюда фокус переносит код, а не пользователь: рамка вокруг целого блока не нужна */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+::selection {
+  background: var(--lilac);
+}
+
+/* Общие кирпичики экранов */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.panel {
+  padding: 1.25rem;
+  background: var(--card);
+  border-radius: 1.25rem;
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.875rem;
+}
+
+.prose {
+  max-width: 70ch;
+}
+
+/* Текст только для скринридера */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 40rem) {
+  .panel {
+    padding: 1rem;
+  }
+}
+
+/* При крупном тексте длинная подпись кнопки переносится, а не выходит за экран */
+.p-button {
+  max-width: 100%;
+}
+
+.p-button-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* У кнопок и полей PrimeVue рамка фокуса тоньше нашей или её нет */
+button.p-button:focus-visible,
+input.p-inputtext:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Выбор таблетками: внутри label.chip лежит чекбокс или радиокнопка */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  background: #fff;
+  border: 1px solid #85828f;
+  border-radius: 1.375rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.chip:hover {
+  border-color: var(--ink);
+}
+
+.chip:has(:checked) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.chip:has(:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.chip:has(:disabled) {
+  background: transparent;
+  border-style: dashed;
+  border-color: #85828f;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+/* Поле остаётся для клавиатуры и скринридера. Выбор показывает заливка: значок менял бы ширину и сдвигал соседей */
+.chip input {
+  position: absolute;
+  opacity: 0;
+}
+
+/* В режиме высокой контрастности Windows заливку задаёт система: без этого выбранное не отличить */
+@media (forced-colors: active) {
+  .chip:has(:checked) {
+    forced-color-adjust: none;
+    background: SelectedItem;
+    color: SelectedItemText;
+  }
+}

@@ -19,12 +19,21 @@
             "patterns": [
               {
                 "group": [
-                  "**/interpretation/**",
-                  "**/adaptation/**",
-                  "**/interpretation",
-                  "**/adaptation"
+                  "**/pages/**",
+                  "**/app/**"
                 ],
-                "message": "knowledge ни от кого не зависит (ADR 0005)"
+                "message": "Фичи не знают о страницах и приложении (ADR 0010)"
+              },
+              {
+                "group": [
+                  "**/adaptation",
+                  "**/adaptation/**",
+                  "**/curator",
+                  "**/curator/**",
+                  "**/interpretation",
+                  "**/interpretation/**"
+                ],
+                "message": "knowledge ни от кого не зависит (ADR 0010)"
               }
             ]
           }
@@ -42,18 +51,63 @@
             "patterns": [
               {
                 "group": [
-                  "**/interpretation/**",
-                  "**/interpretation"
+                  "**/pages/**",
+                  "**/app/**"
                 ],
-                "message": "adaptation не зависит от interpretation (ADR 0005)"
+                "message": "Фичи не знают о страницах и приложении (ADR 0010)"
+              },
+              {
+                "group": [
+                  "**/curator",
+                  "**/curator/**",
+                  "**/interpretation",
+                  "**/interpretation/**"
+                ],
+                "message": "adaptation зависит только от knowledge (ADR 0010)"
               },
               {
                 "group": [
                   "**/knowledge/**",
-                  "!**/knowledge",
                   "!**/knowledge/index"
                 ],
-                "message": "Из чужой области — только её index (ADR 0005)"
+                "message": "Из чужой фичи — только её index (ADR 0010)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/features/curator/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/pages/**",
+                  "**/app/**"
+                ],
+                "message": "Фичи не знают о страницах и приложении (ADR 0010)"
+              },
+              {
+                "group": [
+                  "**/interpretation",
+                  "**/interpretation/**"
+                ],
+                "message": "curator не зависит от interpretation (ADR 0010)"
+              },
+              {
+                "group": [
+                  "**/knowledge/**",
+                  "!**/knowledge/index",
+                  "**/adaptation/**",
+                  "!**/adaptation/index"
+                ],
+                "message": "Из чужой фичи — только её index (ADR 0010)"
               }
             ]
           }
@@ -71,14 +125,73 @@
             "patterns": [
               {
                 "group": [
+                  "**/pages/**",
+                  "**/app/**"
+                ],
+                "message": "Фичи не знают о страницах и приложении (ADR 0010)"
+              },
+              {
+                "group": [
+                  "**/curator",
+                  "**/curator/**"
+                ],
+                "message": "interpretation не зависит от curator (ADR 0010)"
+              },
+              {
+                "group": [
                   "**/knowledge/**",
-                  "!**/knowledge",
                   "!**/knowledge/index",
                   "**/adaptation/**",
-                  "!**/adaptation",
                   "!**/adaptation/index"
                 ],
-                "message": "Из чужой области — только её index (ADR 0005)"
+                "message": "Из чужой фичи — только её index (ADR 0010)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/pages/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/app/**"
+                ],
+                "message": "Страницы не знают о приложении (ADR 0010)"
+              },
+              {
+                "group": [
+                  "**/features/*/**",
+                  "!**/features/*/index"
+                ],
+                "message": "Из фичи — только её index (ADR 0010)"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/app/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**/features/**"
+                ],
+                "message": "Приложение собирает страницы, а не фичи (ADR 0010)"
               }
             ]
           }
@@ -97,9 +210,10 @@
               {
                 "group": [
                   "**/features/**",
-                  "**/features"
+                  "**/pages/**",
+                  "**/app/**"
                 ],
-                "message": "shared не зависит от областей (ADR 0005)"
+                "message": "shared ни от кого не зависит (ADR 0010)"
               }
             ]
           }
