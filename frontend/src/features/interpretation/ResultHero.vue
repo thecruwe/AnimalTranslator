@@ -3,7 +3,7 @@ import { formatDate } from '../../shared/format';
 import { SpeciesIcon } from '../knowledge';
 import type { Interpretation } from './types';
 
-/** Верх экрана: чей сигнал и каков ответ. В слоте — что к ответу добавить. */
+/** Верх экрана: чей сигнал и каков ответ. В слотах — что к ответу добавить. */
 defineProps<{ result: Interpretation; title: string; status?: string }>();
 </script>
 
@@ -16,6 +16,7 @@ defineProps<{ result: Interpretation; title: string; status?: string }>();
         <span v-if="status">{{ status }}</span>
       </p>
       <h1 tabindex="-1">{{ title }}</h1>
+      <slot name="tie" />
       <slot />
       <div class="row actions"><slot name="actions" /></div>
       <p class="small muted">Ответ от {{ formatDate(result.createdAt) }}. Он сохранён и больше не меняется.</p>

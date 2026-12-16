@@ -5,13 +5,12 @@ import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useRequest } from '../../shared/api/useRequest';
 import { focusHeading } from '../../shared/focusHeading';
-import { formatConfidence, plural } from '../../shared/format';
+import { formatConfidence } from '../../shared/format';
 import { rememberFocus } from '../../shared/rememberFocus';
 import LoadError from '../../shared/ui/LoadError.vue';
 import { fetchInterpretation, interpretSignal } from './api';
-import CandidateDetails from './CandidateDetails.vue';
-import CandidateRow from './CandidateRow.vue';
 import ChangeNote from './ChangeNote.vue';
+import ComparisonTable from './ComparisonTable.vue';
 import ConfidenceScale from './ConfidenceScale.vue';
 import EnteredSignal from './EnteredSignal.vue';
 import IncompleteRules from './IncompleteRules.vue';
@@ -46,15 +45,23 @@ watch(result, (loaded) => {
   if (loaded) focusHeading();
 });
 
-/** При равной уверенности порядок задаёт движок: выше правило с большим числом обязательных признаков. */
-const tieNote = computed(() => {
-  const first = result.value?.interpretation;
-  const second = result.value?.alternatives[0];
-  if (!first || !second || first.confidence !== second.confidence) return '';
+/**
+ * Трактовки с той же уверенностью, что у основной. Сравниваем показанные числа: если на экране 0.48 и 0.48,
+ * разницу в тысячных тоже нужно объяснить.
+ */
+const tied = computed(() => {
+  const main = result.value?.interpretation;
+  if (!main) return [];
+  return result.value!.alternatives.filter((c) => formatConfidence(c.confidence) === formatConfidence(main.confidence));
+});
+/** Почему основная стоит первой. Порядок задаёт движок: уверенность, затем число обязательных признаков. */
+const tieOrder = computed(() => {
   const requiredCount = (c: Candidate) => c.matched.filter((f) => f.role === 'required').length;
-  return requiredCount(first) > requiredCount(second)
-    ? 'У первых трактовок уверенность одинаковая. Основной названа та, у которой больше обязательных признаков: она точнее описывает ситуацию.'
-    : 'У первых трактовок уверенность одинаковая и обязательных признаков поровну, поэтому порядок между ними условный.';
+  const main = result.value!.interpretation!;
+  if (main.confidence > tied.value[0]!.confidence) return 'Разница между ними меньше 0.01.';
+  return requiredCount(main) > requiredCount(tied.value[0]!)
+    ? 'Первой стоит та, у которой совпало больше обязательных признаков.'
+    : 'Обязательных признаков совпало поровну, поэтому порядок между ними условный.';
 });
 
 function editSignal() {
@@ -67,16 +74,17 @@ const repeatError = ref('');
 /** Где нажали «Трактовать заново»: правило, чей отзыв отправили, или null — шапка. Ошибку показываем там же. */
 const repeatedFrom = ref<string | null>(null);
 
-const detailsProps = (candidate: Candidate) => ({
-  candidate,
+/** Общее для таблиц экрана. */
+const tableProps = computed(() => ({
   contextCount: result.value!.parsed.context.length,
   interpretationId: result.value!.id,
   speciesId: result.value!.species.id,
   params: result.value!.params,
+  feedback: result.value!.feedback,
   repeating: repeating.value,
-  repeatError: repeatedFrom.value === candidate.ruleId ? repeatError.value : '',
-  feedback: result.value!.feedback.find((f) => f.ruleId === candidate.ruleId),
-});
+  repeatedFrom: repeatedFrom.value,
+  repeatError: repeatError.value,
+}));
 
 /** Тот же ввод ещё раз: видно, как изменилась уверенность после отзыва, нового источника или сброса. */
 async function repeat(from: string | null = null) {
@@ -120,7 +128,14 @@ async function repeat(from: string | null = null) {
           <Button label="Трактовать заново" variant="outlined" :loading="repeating" @click="repeat()" />
         </template>
       </NoInterpretation>
-      <ResultHero v-else :result="result" :title="result.interpretation.interpretation" status="основная трактовка">
+      <ResultHero v-else :result="result" :title="result.interpretation.interpretation" :status="tied.length > 0 ? `одна из ${tied.length + 1} равных трактовок` : 'основная трактовка'">
+        <template v-if="tied.length > 0" #tie>
+          <div class="tie">
+            <p>С такой же уверенностью, {{ formatConfidence(result.interpretation.confidence) }}:</p>
+            <p v-for="c in tied" :key="c.ruleId" class="equal">{{ c.interpretation }}</p>
+            <p class="small">Данные не дают выбрать между ними. {{ tieOrder }}</p>
+          </div>
+        </template>
         <ConfidenceScale :candidate="result.interpretation" :threshold="result.params.insufficientDataThreshold" />
         <p class="small prose">
           Число показывает, насколько ответ опирается на данные. Это не вероятность и не диагноз: если животному
@@ -130,9 +145,6 @@ async function repeat(from: string | null = null) {
         <template #actions>
           <Button label="Изменить сигнал" @click="editSignal" />
           <Button label="Трактовать заново" variant="outlined" :loading="repeating" @click="repeat()" />
-          <a v-if="result.alternatives.length > 0" href="#alternatives">
-            Ещё {{ plural(result.alternatives.length, ['трактовка', 'трактовки', 'трактовок']) }}
-          </a>
         </template>
       </ResultHero>
       <LoadError
@@ -142,35 +154,24 @@ async function repeat(from: string | null = null) {
         @retry="repeat()"
       />
 
+      <section v-if="result.interpretation" class="stack">
+        <h2>Сравнение трактовок</h2>
+        <p v-if="result.alternatives.length === 0" class="muted">
+          Альтернатив нет: другие правила к этому сигналу не подошли или совпали слишком слабо.
+        </p>
+        <p v-else class="small muted">
+          Полосы в одном масштабе, от 0 до 1. Первая отметка — порог, заштриховано то, что выше потолка.
+        </p>
+        <ComparisonTable
+          label="Сравнение трактовок"
+          :candidates="[result.interpretation, ...result.alternatives]"
+          :main-rule-id="result.interpretation.ruleId"
+          v-bind="tableProps"
+          @repeat="repeat"
+        />
+      </section>
+
       <EnteredSignal :result="result" />
-
-      <template v-if="result.interpretation">
-        <section class="stack">
-          <h2>Почему {{ formatConfidence(result.interpretation.confidence) }} у основной трактовки</h2>
-          <div class="panel why">
-            <CandidateDetails
-              v-bind="detailsProps(result.interpretation)"
-              @repeat="repeat(result.interpretation.ruleId)"
-            />
-          </div>
-        </section>
-
-        <section id="alternatives" class="stack">
-          <h2>Альтернативы</h2>
-          <p v-if="result.alternatives.length === 0" class="muted">
-            Альтернатив нет: другие правила к этому сигналу не подошли или совпали слишком слабо.
-          </p>
-          <p v-if="tieNote" class="small prose">{{ tieNote }}</p>
-          <div v-if="result.alternatives.length > 0" class="rows">
-            <CandidateRow
-              v-for="candidate in result.alternatives"
-              :key="candidate.ruleId"
-              v-bind="detailsProps(candidate)"
-              @repeat="repeat(candidate.ruleId)"
-            />
-          </div>
-        </section>
-      </template>
 
       <section v-if="result.belowThreshold.length > 0" class="stack">
         <h2>Совпало, но слишком слабо</h2>
@@ -178,14 +179,12 @@ async function repeat(from: string | null = null) {
           Уверенность этих правил ниже порога {{ result.params.insufficientDataThreshold }}, поэтому трактовкой
           приложение их не считает.
         </p>
-        <div class="rows">
-          <CandidateRow
-            v-for="candidate in result.belowThreshold"
-            :key="candidate.ruleId"
-            v-bind="detailsProps(candidate)"
-            @repeat="repeat(candidate.ruleId)"
-          />
-        </div>
+        <ComparisonTable
+          label="Слишком слабые совпадения"
+          :candidates="result.belowThreshold"
+          v-bind="tableProps"
+          @repeat="repeat"
+        />
       </section>
 
       <IncompleteRules v-if="result.incomplete.length > 0" :rules="result.incomplete" />
@@ -194,24 +193,15 @@ async function repeat(from: string | null = null) {
 </template>
 
 <style scoped>
-.rows {
+.tie {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  gap: 0.75rem;
+  gap: 0.25rem;
 }
 
-/* Раскрыта одна — все строки во всю ширину: иначе рядом остаются пустые места */
-.rows:has(> [open]) {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.why {
-  padding: 1.5rem;
-}
-
-@media (max-width: 60rem) {
-  .why {
-    padding: 1.25rem;
-  }
+/* Равная трактовка не должна выглядеть второстепенной */
+.equal {
+  font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.625rem);
+  font-weight: 600;
+  line-height: 1.3;
 }
 </style>

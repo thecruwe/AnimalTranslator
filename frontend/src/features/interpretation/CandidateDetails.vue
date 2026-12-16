@@ -7,7 +7,7 @@ import ConfidenceBreakdown from './ConfidenceBreakdown.vue';
 import FeedbackForm from './FeedbackForm.vue';
 import type { Candidate, FeedbackResult } from './types';
 
-const { heading = 'h3', ...props } = defineProps<{
+const props = defineProps<{
   candidate: Candidate;
   contextCount: number;
   interpretationId: string;
@@ -17,8 +17,6 @@ const { heading = 'h3', ...props } = defineProps<{
   repeatError: string;
   /** Отзыв, который уже оставили на эту трактовку */
   feedback?: FeedbackResult;
-  /** Уровень заголовков внутри: у альтернативы h3 занят её названием */
-  heading?: 'h3' | 'h4';
 }>();
 defineEmits<{ repeat: [] }>();
 
@@ -45,7 +43,7 @@ const firstSetsCeiling = computed(
     <div class="columns">
       <div class="column">
         <section>
-          <component :is="heading" class="heading">Признаки</component>
+          <h4>Признаки</h4>
           <ul class="features">
             <li v-for="f in candidate.matched" :key="f.code">
               <i class="pi pi-check" aria-hidden="true" /><span>{{ f.label }}</span>
@@ -64,12 +62,11 @@ const firstSetsCeiling = computed(
           :context-count="contextCount"
           :species-id="speciesId"
           :params="params"
-          :heading="heading"
         />
       </div>
       <div class="column">
         <section>
-          <component :is="heading" class="heading">Источники</component>
+          <h4>Источники</h4>
           <p v-if="firstSetsCeiling" class="small muted note">
             Потолок {{ formatNumber(candidate.breakdown.ceiling) }} определил первый источник: его уровень самый высокий.
           </p>
@@ -100,7 +97,6 @@ const firstSetsCeiling = computed(
           :rule-id="candidate.ruleId"
           :interpretation="candidate.interpretation"
           :given="feedback"
-          :heading="heading"
           :species-id="speciesId"
           :limits="params.multiplier"
           :repeating="repeating"
@@ -132,8 +128,7 @@ const firstSetsCeiling = computed(
   }
 }
 
-.heading {
-  font-size: 1rem;
+h4 {
   margin-bottom: 0.625rem;
 }
 

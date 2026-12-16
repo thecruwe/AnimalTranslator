@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { formatConfidence, formatNumber } from '../../shared/format';
 import { GRADES } from './grades';
+import ScaleBar from './ScaleBar.vue';
 import type { Candidate } from './types';
 
 const props = defineProps<{ candidate: Candidate; threshold: number }>();
@@ -17,15 +18,7 @@ const percent = (value: number) => `${value * 100}%`;
       <span>{{ GRADES[candidate.grade] }}</span>
     </p>
 
-    <!-- Шкала от 0 до 1 у всех карточек одна: длины полос можно сравнивать -->
-    <div class="scale" aria-hidden="true">
-      <div class="track">
-        <div class="beyond" :style="{ left: percent(breakdown.ceiling) }" />
-        <div class="fill" :style="{ width: percent(candidate.confidence) }" />
-      </div>
-      <div class="mark" :style="{ left: percent(threshold) }" />
-      <div class="mark ceiling" :style="{ left: percent(breakdown.ceiling) }" />
-    </div>
+    <ScaleBar class="bar" :value="candidate.confidence" :threshold="threshold" :ceiling="breakdown.ceiling" />
     <!-- Каждая подпись начинается или кончается под своей отметкой -->
     <div class="legend small muted num">
       <p :style="{ marginLeft: percent(threshold) }">порог {{ formatNumber(threshold) }}: ниже ответа не даём</p>
@@ -57,45 +50,8 @@ const percent = (value: number) => `${value * 100}%`;
   letter-spacing: -0.03em;
 }
 
-.scale {
-  position: relative;
+.bar {
   margin-block: 0.625rem 0.375rem;
-}
-
-.track {
-  position: relative;
-  height: 0.875rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--track);
-}
-
-.fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--primary);
-}
-
-/* Выше потолка уверенность подняться не может */
-.beyond {
-  position: absolute;
-  inset: 0 0 0 auto;
-  background: repeating-linear-gradient(135deg, #766c8d 0 2px, #f3f0f7 2px 6px);
-}
-
-.mark {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--muted);
-  /* Светлая кайма отделяет отметку от заполненной части */
-  box-shadow: 0 0 0 1px #fff;
-}
-
-.mark.ceiling {
-  background: var(--ink);
 }
 
 .legend {

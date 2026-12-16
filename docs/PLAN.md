@@ -18,7 +18,7 @@
 | 3. Движок трактовки | Готов: «Add interpretation engine». `backend/src/interpretation/engine` |
 | 4. Адаптация | Готов: «Add feedback, curator sources and reset» |
 | 5. API | Готов: «Add REST API with Swagger examples» |
-| 6. Фронтенд | Готов: «Add shared frontend layer and vue-router», «Add adaptation and curator screens», «Add signal input and interpretation screens», правки после разбора экрана результата — «Improve result screen after design critique», после технического аудита — «Fix accessibility issues found by audit», новый дизайн — «Redesign signal and result screens» и «Redesign adaptation and curator screens». Сценарий «Как проверить» пройден в браузере на 1440px и 375px, скриншоты состояний — в [screenshots](screenshots) |
+| 6. Фронтенд | Готов: «Add shared frontend layer and vue-router», «Add adaptation and curator screens», «Add signal input and interpretation screens», правки после разбора экрана результата — «Improve result screen after design critique», после технического аудита — «Fix accessibility issues found by audit», новый дизайн — «Redesign signal and result screens» и «Redesign adaptation and curator screens», таблица сравнения — «Compare all interpretations in one table». Сценарий «Как проверить» пройден в браузере на 1440px и 375px, скриншоты состояний — в [screenshots](screenshots) |
 | 7. Проверка целиком | **Следующий** |
 | 8 | Не начат |
 
@@ -60,6 +60,7 @@
 | БД | PostgreSQL. Без Docker — `pglite-server` (`npm run db:local`), с Docker — `docker compose up -d`. Отличается только `DATABASE_URL`. [ADR 0002](adr/0002-pglite-local-postgres.md) |
 | UI-библиотека | PrimeVue 4.x (MIT), не 5. [ADR 0003](adr/0003-primevue-4.md) |
 | Маршруты фронта | `vue-router` (согласовано 2026-12-16): у результата есть своя ссылка, из карточки трактовки можно перейти к событию в журнале. |
+| Сравнение трактовок | Под шапкой результата — одна таблица: все трактовки, включая основную, с одинаковыми колонками; расчёт и источники раскрываются в строке. На узком экране строки становятся одинаковыми карточками. Если показанная уверенность совпала, шапка называет равную трактовку и объясняет порядок. |
 | Архитектура | Облегчённый модульный монолит: `knowledge`, `interpretation`, `adaptation`. [ADR 0005](adr/0005-modular-monolith.md) |
 | Язык | Интерфейс, комментарии в коде, README — на русском. Идентификаторы — на английском. |
 | Коммиты | `[TAG] Imperative phrase in English`, теги `FEAT`, `FIX`, `CHORE`, `DOCS`. |

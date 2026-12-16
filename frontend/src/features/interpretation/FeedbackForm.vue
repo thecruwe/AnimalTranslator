@@ -15,7 +15,6 @@ const props = defineProps<{
   interpretation: string;
   /** Отзыв, оставленный раньше: второй раз сервер его не примет */
   given?: FeedbackResult;
-  heading: 'h3' | 'h4';
   speciesId: string;
   limits: Params['multiplier'];
   /** Идёт повторная трактовка: её запускает экран */
@@ -62,7 +61,7 @@ async function send() {
 
 <template>
   <section role="group" :aria-label="`Отзыв на трактовку: ${interpretation}`">
-    <component :is="heading" class="heading">Подошла ли трактовка?</component>
+    <h4>Подошла ли трактовка?</h4>
 
     <div v-if="result" ref="resultBlock" class="stack" tabindex="-1">
       <p class="small">
@@ -111,8 +110,7 @@ async function send() {
 </template>
 
 <style scoped>
-.heading {
-  font-size: 1rem;
+h4 {
   margin-bottom: 0.5rem;
 }
 
