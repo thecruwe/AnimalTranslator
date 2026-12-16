@@ -2,6 +2,322 @@
   "id": "dog",
   "name": "Собака",
   "latinName": "Canis familiaris",
-  "features": [],
-  "rules": []
+  "features": [
+    {
+      "code": "play-bow",
+      "kind": "signal",
+      "category": "поза и движение",
+      "label": "Игровой поклон: передние лапы прижаты к земле, зад поднят",
+      "synonyms": [
+        "игровой поклон",
+        "припала на передние лапы",
+        "припал на передние лапы",
+        "зад кверху",
+        "попа вверх"
+      ]
+    },
+    {
+      "code": "body-lowered",
+      "kind": "signal",
+      "category": "поза и движение",
+      "label": "Прижимается к земле, тело опущено",
+      "synonyms": [
+        "прижалась к земле",
+        "прижался к земле",
+        "пригнулась",
+        "пригнулся",
+        "съёжилась",
+        "съежилась"
+      ]
+    },
+    {
+      "code": "body-stiff",
+      "kind": "signal",
+      "category": "поза и движение",
+      "label": "Тело напряжено, замерла",
+      "synonyms": [
+        "замерла",
+        "замер",
+        "напряглась",
+        "напрягся",
+        "окаменела"
+      ]
+    },
+    {
+      "code": "trembling",
+      "kind": "signal",
+      "category": "поза и движение",
+      "label": "Дрожит",
+      "synonyms": [
+        "дрожит",
+        "трясётся",
+        "трясется"
+      ]
+    },
+    {
+      "code": "tail-wagging-loose",
+      "kind": "signal",
+      "category": "хвост",
+      "label": "Свободно виляет хвостом из стороны в сторону",
+      "synonyms": [
+        "виляет хвостом",
+        "виляет",
+        "машет хвостом"
+      ]
+    },
+    {
+      "code": "tail-low",
+      "kind": "signal",
+      "category": "хвост",
+      "label": "Хвост опущен или поджат",
+      "synonyms": [
+        "хвост поджат",
+        "поджала хвост",
+        "поджал хвост",
+        "хвост опущен",
+        "хвост между лап"
+      ]
+    },
+    {
+      "code": "ears-back",
+      "kind": "signal",
+      "category": "уши",
+      "label": "Уши отведены назад или прижаты",
+      "synonyms": [
+        "уши прижаты",
+        "прижала уши",
+        "прижал уши",
+        "уши назад"
+      ]
+    },
+    {
+      "code": "growling",
+      "kind": "signal",
+      "category": "звук",
+      "label": "Рычит",
+      "synonyms": [
+        "рычит",
+        "рычание",
+        "зарычала",
+        "зарычал"
+      ]
+    },
+    {
+      "code": "panting",
+      "kind": "signal",
+      "category": "морда",
+      "label": "Часто дышит с открытой пастью",
+      "synonyms": [
+        "тяжело дышит",
+        "часто дышит",
+        "пыхтит"
+      ]
+    },
+    {
+      "code": "lip-licking",
+      "kind": "signal",
+      "category": "морда",
+      "label": "Облизывает нос или губы",
+      "synonyms": [
+        "облизывается",
+        "облизывает нос",
+        "облизывает губы",
+        "лижет нос"
+      ]
+    },
+    {
+      "code": "playing",
+      "kind": "context",
+      "category": "ситуация",
+      "label": "Играет с собакой или человеком",
+      "synonyms": [
+        "играет",
+        "во время игры",
+        "играем",
+        "перетягивание"
+      ]
+    },
+    {
+      "code": "stranger-approaching",
+      "kind": "context",
+      "category": "ситуация",
+      "label": "К собаке подходит незнакомый человек",
+      "synonyms": [
+        "подходит незнакомец",
+        "незнакомый человек",
+        "чужой человек",
+        "незнакомец"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "code": "play-bow-invite",
+      "interpretation": "Приглашает поиграть или продолжить игру после паузы.",
+      "baseWeight": 0.7,
+      "conditions": [
+        {
+          "feature": "play-bow",
+          "role": "required"
+        },
+        {
+          "feature": "playing",
+          "role": "supporting"
+        }
+      ],
+      "sources": [
+        {
+          "source": "byosiere-2016",
+          "quote": "Play bows in dog puppies most often functioned to stimulate action after a pause in play.",
+          "locator": "Раздел «Discussion»",
+          "paraphraseRu": "У щенков собак игровой поклон чаще всего побуждал к действию после паузы в игре."
+        }
+      ]
+    },
+    {
+      "code": "fear-posture",
+      "interpretation": "Собака боится или тревожится. Лучше дать ей отойти и не давить.",
+      "baseWeight": 0.7,
+      "conditions": [
+        {
+          "feature": "tail-low",
+          "role": "required"
+        },
+        {
+          "feature": "ears-back",
+          "role": "supporting"
+        },
+        {
+          "feature": "body-lowered",
+          "role": "supporting"
+        },
+        {
+          "feature": "trembling",
+          "role": "supporting"
+        },
+        {
+          "feature": "panting",
+          "role": "supporting"
+        }
+      ],
+      "sources": [
+        {
+          "source": "siniscalchi-2018",
+          "quote": "a tail held low or tucked between the limbs signals fear, anxiety, or appeasement […] a low wagging is generally associated with anxiousness, nervousness, or internal conflict",
+          "locator": "Раздел 2 «Visual Communication», абзац о хвосте",
+          "paraphraseRu": "Опущенный или поджатый хвост — сигнал страха, тревоги или умиротворения. Низкое виляние обычно связано с тревогой и внутренним конфликтом."
+        },
+        {
+          "source": "riemer-2021",
+          "quote": "Fearful dogs usually have their ears directed backwards or flattened. Further signs of fear in dogs include a lowered posture, a lowered or even tucked tail, panting, increased salivation, trembling",
+          "locator": "Раздел 1.3 «Identifying Stress and Fear in Dogs and Cats»",
+          "paraphraseRu": "У испуганных собак уши обычно отведены назад или прижаты. Другие признаки страха: опущенная поза, опущенный или поджатый хвост, частое дыхание, слюнотечение, дрожь."
+        }
+      ]
+    },
+    {
+      "code": "growl-warning",
+      "interpretation": "Предупреждает или угрожает: не подходи. За рычанием может стоять страх.",
+      "baseWeight": 0.6,
+      "conditions": [
+        {
+          "feature": "growling",
+          "role": "required"
+        },
+        {
+          "feature": "body-stiff",
+          "role": "supporting"
+        }
+      ],
+      "sources": [
+        {
+          "source": "siniscalchi-2018",
+          "quote": "These low-frequency broadband vocalizations are mainly produced during agonistic interactions as a warning or threatening signal or during play interactions",
+          "locator": "Раздел 3 «Acoustic Communication», абзац о рычании",
+          "paraphraseRu": "Рычание звучит в основном в конфликте, как предупреждение или угроза, либо во время игры."
+        },
+        {
+          "source": "riemer-2021",
+          "quote": "Defensive aggression, such as stiffening, staring, growling, and snapping or biting, may ensue",
+          "locator": "Раздел 1.3 «Identifying Stress and Fear in Dogs and Cats»",
+          "paraphraseRu": "За страхом может последовать оборонительная агрессия: собака замирает, пристально смотрит, рычит, щёлкает зубами или кусает."
+        }
+      ]
+    },
+    {
+      "code": "growl-play",
+      "interpretation": "Рычание может быть частью игры, а не угрозой.",
+      "baseWeight": 0.6,
+      "conditions": [
+        {
+          "feature": "growling",
+          "role": "required"
+        },
+        {
+          "feature": "playing",
+          "role": "required"
+        },
+        {
+          "feature": "play-bow",
+          "role": "supporting"
+        }
+      ],
+      "sources": [
+        {
+          "source": "siniscalchi-2018",
+          "quote": "These low-frequency broadband vocalizations are mainly produced during agonistic interactions as a warning or threatening signal or during play interactions",
+          "locator": "Раздел 3 «Acoustic Communication», абзац о рычании",
+          "paraphraseRu": "Рычание звучит в основном в конфликте, как предупреждение или угроза, либо во время игры."
+        }
+      ]
+    },
+    {
+      "code": "wag-friendly",
+      "interpretation": "Собака настроена дружелюбно или возбуждена.",
+      "baseWeight": 0.6,
+      "conditions": [
+        {
+          "feature": "tail-wagging-loose",
+          "role": "required"
+        }
+      ],
+      "sources": [
+        {
+          "source": "siniscalchi-2018",
+          "quote": "Dogs wag their tails loosely from side to side to communicate friendliness or their excitability",
+          "locator": "Раздел 2 «Visual Communication», абзац о хвосте",
+          "paraphraseRu": "Свободным вилянием из стороны в сторону собаки выражают дружелюбие или возбуждение."
+        }
+      ]
+    },
+    {
+      "code": "lick-appeasement",
+      "interpretation": "Вероятно, собака не настроена агрессивно и хочет избежать конфликта. Точная роль этого сигнала не установлена.",
+      "baseWeight": 0.5,
+      "conditions": [
+        {
+          "feature": "lip-licking",
+          "role": "required"
+        },
+        {
+          "feature": "stranger-approaching",
+          "role": "supporting"
+        }
+      ],
+      "sources": [
+        {
+          "source": "pedretti-2023",
+          "quote": "Displacement behaviours of “blinking”, “nose licking” and “lip wiping” were associated with a “non-reactive” attitude, independently from the test condition, confirming an association with a non-aggressive intention.",
+          "locator": "Abstract",
+          "paraphraseRu": "Моргание, облизывание носа и губ чаще бывало у собак, которые не реагировали агрессивно на незнакомца, — и при угрозе, и в нейтральной ситуации."
+        },
+        {
+          "source": "siniscalchi-2018",
+          "quote": "they lick their lips to communicate their appeasement intentions",
+          "locator": "Раздел 2 «Visual Communication», абзац о других сигналах",
+          "paraphraseRu": "Собаки облизывают губы, чтобы показать миролюбивые намерения."
+        }
+      ]
+    }
+  ]
 }

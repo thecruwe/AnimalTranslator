@@ -46,5 +46,101 @@
     "evidenceLevel": "A",
     "verification": "verified",
     "verificationNote": "Полный текст открыт через Europe PMC 2026-12-16, цитаты сверены с ним дословно. Уровень A: исследование с контрольной группой, шкала проверена на валидность и согласие оценщиков."
+  },
+  {
+    "code": "siniscalchi-2018",
+    "citation": "Siniscalchi M., d’Ingeo S., Minunno M., Quaranta A. (2018). Communication in Dogs. Animals, 8(8), 131",
+    "authors": "Siniscalchi M., d’Ingeo S., Minunno M., Quaranta A.",
+    "year": 2018,
+    "title": "Communication in Dogs",
+    "doi": "10.3390/ani8080131",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6116041/",
+    "evidenceLevel": "B",
+    "verification": "verified",
+    "verificationNote": "Полный текст открыт через Europe PMC 2026-12-16, цитаты сверены с ним дословно. Уровень B: рецензируемый обзор, собственных измерений нет."
+  },
+  {
+    "code": "riemer-2021",
+    "citation": "Riemer S., Heritier C., Windschnurer I., Pratsch L., Arhant C., Affenzeller N. (2021). A Review on Mitigating Fear and Aggression in Dogs and Cats in a Veterinary Setting. Animals, 11(1), 158",
+    "authors": "Riemer S., Heritier C., Windschnurer I., Pratsch L., Arhant C., Affenzeller N.",
+    "year": 2021,
+    "title": "A Review on Mitigating Fear and Aggression in Dogs and Cats in a Veterinary Setting",
+    "doi": "10.3390/ani11010158",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7826566/",
+    "evidenceLevel": "B",
+    "verification": "verified",
+    "verificationNote": "Полный текст открыт через Europe PMC 2026-12-16, цитаты сверены с ним дословно. Уровень B: рецензируемый обзор, собственных измерений нет."
+  },
+  {
+    "code": "byosiere-2016",
+    "citation": "Byosiere S.-E., Espinosa J., Marshall-Pescini S., Smuts B., Range F. (2016). Investigating the Function of Play Bows in Dog and Wolf Puppies (Canis lupus familiaris, Canis lupus occidentalis). PLOS ONE, 11(12), e0168570",
+    "authors": "Byosiere S.-E., Espinosa J., Marshall-Pescini S., Smuts B., Range F.",
+    "year": 2016,
+    "title": "Investigating the Function of Play Bows in Dog and Wolf Puppies (Canis lupus familiaris, Canis lupus occidentalis)",
+    "doi": "10.1371/journal.pone.0168570",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5199004/",
+    "evidenceLevel": "B",
+    "verification": "verified",
+    "verificationNote": "Полный текст открыт через Europe PMC 2026-12-16, цитаты сверены с ним дословно. Уровень B: наблюдение без эксперимента. Изучали щенков в игре с собаками, вывод о взрослых собаках взят из предыдущей работы авторов."
+  },
+  {
+    "code": "pedretti-2023",
+    "citation": "Pedretti G., Canori C., Biffi E., Marshall-Pescini S., Valsecchi P. (2023). Appeasement function of displacement behaviours? Dogs’ behavioural displays exhibited towards threatening and neutral humans. Animal Cognition, 26(3), 943–952",
+    "authors": "Pedretti G., Canori C., Biffi E., Marshall-Pescini S., Valsecchi P.",
+    "year": 2023,
+    "title": "Appeasement function of displacement behaviours? Dogs’ behavioural displays exhibited towards threatening and neutral humans",
+    "doi": "10.1007/s10071-023-01742-9",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10066101/",
+    "evidenceLevel": "A",
+    "verification": "verified",
+    "verificationNote": "Полный текст открыт через Europe PMC 2026-12-16, цитаты сверены с ним дословно. Уровень A: эксперимент с двумя условиями, 53 собаки. Функцию сигнала авторы считают неустановленной, поэтому вес правила низкий."
+  },
+  {
+    "code": "marino-2017",
+    "citation": "Marino L. (2017). Thinking chickens: a review of cognition, emotion, and behavior in the domestic chicken. Animal Cognition, 20(2), 127–147",
+    "authors": "Marino L.",
+    "year": 2017,
+    "title": "Thinking chickens: a review of cognition, emotion, and behavior in the domestic chicken",
+    "doi": "10.1007/s10071-016-1064-4",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5306232/",
+    "evidenceLevel": "B",
+    "verification": "verified",
+    "verificationNote": "Полный текст открыт через Europe PMC 2026-12-16, цитаты сверены с ним дословно. Уровень B: рецензируемый обзор, собственных измерений нет. Автор работает в организации по защите животных, работу частично оплатила ASPCA; о конфликте интересов автор не заявляет."
+  },
+  {
+    "code": "hillemacher-2023",
+    "citation": "Hillemacher S., Ocklenburg S., Güntürkün O., Tiemann I. (2023). Roosters do not warn the bird in the mirror: The cognitive ecology of mirror self-recognition. PLOS ONE, 18(10), e0291416",
+    "authors": "Hillemacher S., Ocklenburg S., Güntürkün O., Tiemann I.",
+    "year": 2023,
+    "title": "Roosters do not warn the bird in the mirror: The cognitive ecology of mirror self-recognition",
+    "doi": "10.1371/journal.pone.0291416",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10599514/",
+    "evidenceLevel": "A",
+    "verification": "verified",
+    "verificationNote": "Полный текст открыт через Europe PMC 2026-12-16, цитаты сверены с ним дословно. Уровень A: эксперимент с контрольными условиями. Рядом с петухом был другой петух, а не курица."
+  },
+  {
+    "code": "edgar-2016",
+    "citation": "Edgar J., Held S., Jones C., Troisi C. (2016). Influences of Maternal Care on Chicken Welfare. Animals, 6(1), 2",
+    "authors": "Edgar J., Held S., Jones C., Troisi C.",
+    "year": 2016,
+    "title": "Influences of Maternal Care on Chicken Welfare",
+    "doi": "10.3390/ani6010002",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4730119/",
+    "evidenceLevel": "B",
+    "verification": "verified",
+    "verificationNote": "Полный текст открыт через Europe PMC 2026-12-16, цитаты сверены с ним дословно. Уровень B: рецензируемый обзор, собственных измерений нет."
+  },
+  {
+    "code": "herborn-2020",
+    "citation": "Herborn K. A., McElligott A. G., Mitchell M. A., Sandilands V., Bradshaw B., Asher L. (2020). Spectral entropy of early-life distress calls as an iceberg indicator of chicken welfare. Journal of the Royal Society Interface, 17(167), 20200086",
+    "authors": "Herborn K. A., McElligott A. G., Mitchell M. A., Sandilands V., Bradshaw B., Asher L.",
+    "year": 2020,
+    "title": "Spectral entropy of early-life distress calls as an iceberg indicator of chicken welfare",
+    "doi": "10.1098/rsif.2020.0086",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7328393/",
+    "evidenceLevel": "B",
+    "verification": "verified",
+    "verificationNote": "Полный текст открыт через Europe PMC 2026-12-16, цитаты сверены с ним дословно. Уровень B: наблюдение на фермах без эксперимента. Связь крика со стрессом авторы берут из более ранних работ."
   }
 ]

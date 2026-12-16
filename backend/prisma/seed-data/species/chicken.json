@@ -2,6 +2,286 @@
   "id": "chicken",
   "name": "Курица",
   "latinName": "Gallus gallus domesticus",
-  "features": [],
-  "rules": []
+  "features": [
+    {
+      "code": "alarm-call",
+      "kind": "signal",
+      "category": "звук",
+      "label": "Тревожный крик",
+      "synonyms": [
+        "тревожный крик",
+        "кричит тревожно",
+        "крик тревоги",
+        "поднял тревогу",
+        "подняла тревогу"
+      ]
+    },
+    {
+      "code": "food-call",
+      "kind": "signal",
+      "category": "звук",
+      "label": "Пищевой крик: частые повторяющиеся звуки у корма",
+      "synonyms": [
+        "зовёт к еде",
+        "зовет к еде",
+        "подзывает к корму",
+        "пищевой крик",
+        "квохчет над едой"
+      ]
+    },
+    {
+      "code": "chick-distress-call",
+      "kind": "signal",
+      "category": "звук",
+      "label": "Цыплёнок громко и непрерывно пищит",
+      "synonyms": [
+        "цыплёнок пищит",
+        "цыпленок пищит",
+        "цыплята пищат",
+        "громко пищит"
+      ]
+    },
+    {
+      "code": "pecking-food",
+      "kind": "signal",
+      "category": "поза и движение",
+      "label": "Клюёт корм, подбирает и роняет его",
+      "synonyms": [
+        "клюёт корм",
+        "клюет корм",
+        "подбирает и роняет",
+        "роняет корм"
+      ]
+    },
+    {
+      "code": "is-rooster",
+      "kind": "context",
+      "category": "кто подаёт сигнал",
+      "label": "Петух",
+      "synonyms": [
+        "петух"
+      ]
+    },
+    {
+      "code": "is-broody-hen",
+      "kind": "context",
+      "category": "кто подаёт сигнал",
+      "label": "Наседка",
+      "synonyms": [
+        "наседка",
+        "курица с цыплятами"
+      ]
+    },
+    {
+      "code": "hens-near",
+      "kind": "context",
+      "category": "кто рядом",
+      "label": "Рядом куры",
+      "synonyms": [
+        "рядом куры",
+        "рядом с курами",
+        "возле кур"
+      ]
+    },
+    {
+      "code": "chicks-near",
+      "kind": "context",
+      "category": "кто рядом",
+      "label": "Рядом цыплята",
+      "synonyms": [
+        "рядом цыплята",
+        "с цыплятами",
+        "возле цыплят"
+      ]
+    },
+    {
+      "code": "alone",
+      "kind": "context",
+      "category": "кто рядом",
+      "label": "Рядом никого нет",
+      "synonyms": [
+        "в одиночестве",
+        "рядом никого",
+        "отбился от",
+        "отстал от"
+      ]
+    },
+    {
+      "code": "predator-above",
+      "kind": "context",
+      "category": "опасность",
+      "label": "Хищник в воздухе",
+      "synonyms": [
+        "ястреб",
+        "коршун",
+        "хищная птица",
+        "хищник сверху"
+      ]
+    },
+    {
+      "code": "predator-ground",
+      "kind": "context",
+      "category": "опасность",
+      "label": "Хищник на земле",
+      "synonyms": [
+        "лиса",
+        "собака рядом",
+        "кошка рядом",
+        "хорёк",
+        "хорек",
+        "енот"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "code": "alarm-aerial",
+      "interpretation": "Петух предупреждает других об опасности с воздуха.",
+      "baseWeight": 0.7,
+      "conditions": [
+        {
+          "feature": "alarm-call",
+          "role": "required"
+        },
+        {
+          "feature": "is-rooster",
+          "role": "required"
+        },
+        {
+          "feature": "predator-above",
+          "role": "required"
+        },
+        {
+          "feature": "hens-near",
+          "role": "supporting"
+        }
+      ],
+      "sources": [
+        {
+          "source": "marino-2017",
+          "quote": "when shown aerial predators (e.g., a raptor flying overhead), they give one alarm call, and when shown a terrestrial predator (e.g., raccoon), they give another distinct alarm call […] a male is more likely to make an aerial alarm call when a female is present",
+          "locator": "Раздел «Referential communication», абзацы 2 и 3",
+          "paraphraseRu": "На хищника в воздухе петухи издают один тревожный крик, на наземного — другой. Крик на воздушного хищника вероятнее, если рядом курица."
+        },
+        {
+          "source": "hillemacher-2023",
+          "quote": "Roosters warn conspecifics when seeing an aerial predator, but not when alone. […] Roosters mainly emitted alarm calls in the presence of another individual but not when alone or seeing themselves in the mirror.",
+          "locator": "Abstract",
+          "paraphraseRu": "Петухи предупреждают сородичей о хищнике в воздухе, но не кричат в одиночестве. В опыте они кричали в основном в присутствии другой птицы."
+        }
+      ]
+    },
+    {
+      "code": "alarm-ground",
+      "interpretation": "Петух предупреждает других о хищнике на земле.",
+      "baseWeight": 0.7,
+      "conditions": [
+        {
+          "feature": "alarm-call",
+          "role": "required"
+        },
+        {
+          "feature": "is-rooster",
+          "role": "required"
+        },
+        {
+          "feature": "predator-ground",
+          "role": "required"
+        }
+      ],
+      "sources": [
+        {
+          "source": "marino-2017",
+          "quote": "when shown aerial predators (e.g., a raptor flying overhead), they give one alarm call, and when shown a terrestrial predator (e.g., raccoon), they give another distinct alarm call",
+          "locator": "Раздел «Referential communication», абзац 2",
+          "paraphraseRu": "На хищника в воздухе петухи издают один тревожный крик, на наземного — другой."
+        }
+      ]
+    },
+    {
+      "code": "food-call-courtship",
+      "interpretation": "Петух подзывает кур к корму и так привлекает их внимание. Иногда он зовёт и без корма.",
+      "baseWeight": 0.7,
+      "conditions": [
+        {
+          "feature": "food-call",
+          "role": "required"
+        },
+        {
+          "feature": "is-rooster",
+          "role": "required"
+        },
+        {
+          "feature": "hens-near",
+          "role": "required"
+        },
+        {
+          "feature": "pecking-food",
+          "role": "supporting"
+        }
+      ],
+      "sources": [
+        {
+          "source": "marino-2017",
+          "quote": "In addition to alarm calls, males also make food calls when they find a delectable tidbit. They combine these calls with rhythmic movements involving picking up and dropping the food morsel repeatedly […] Males will sometimes make a food call in the absence of any food. This serves to attract females",
+          "locator": "Раздел «Referential communication», абзац 4; раздел «Perspective-taking and social manipulation»",
+          "paraphraseRu": "Найдя лакомство, петух издаёт пищевой крик и ритмично подбирает и роняет кусочек. Иногда он кричит и без корма: это привлекает кур."
+        }
+      ]
+    },
+    {
+      "code": "food-call-maternal",
+      "interpretation": "Наседка нашла корм и зовёт цыплят есть.",
+      "baseWeight": 0.7,
+      "conditions": [
+        {
+          "feature": "food-call",
+          "role": "required"
+        },
+        {
+          "feature": "is-broody-hen",
+          "role": "required"
+        },
+        {
+          "feature": "chicks-near",
+          "role": "required"
+        },
+        {
+          "feature": "pecking-food",
+          "role": "supporting"
+        }
+      ],
+      "sources": [
+        {
+          "source": "edgar-2016",
+          "quote": "When a broody hen discovers food, she will emit a characteristic high-pitched rapid vocalisation, which, along with pecking behaviour, attracts the chicks and encourages them to feed",
+          "locator": "Раздел 2.2.3 «Maternal Feeding Display»",
+          "paraphraseRu": "Найдя корм, наседка издаёт характерные высокие частые звуки и клюёт. Это привлекает цыплят и побуждает их есть."
+        }
+      ]
+    },
+    {
+      "code": "chick-distress",
+      "interpretation": "Цыплёнку плохо: он один, замёрз, перегрелся или ему не хватает корма или воды.",
+      "baseWeight": 0.7,
+      "conditions": [
+        {
+          "feature": "chick-distress-call",
+          "role": "required"
+        },
+        {
+          "feature": "alone",
+          "role": "supporting"
+        }
+      ],
+      "sources": [
+        {
+          "source": "herborn-2020",
+          "quote": "Distress calls are a catch-all response to a range of environmental stressors […] Distress calling is so reliably triggered by social isolation […] heat stress […] cold stress […] high density or food/water restriction",
+          "locator": "Abstract; раздел 1 «Introduction», абзац 1",
+          "paraphraseRu": "Крик бедствия — общий ответ цыплят на разные стрессоры. Его надёжно вызывает изоляция, а также жара, холод, теснота и нехватка корма или воды."
+        }
+      ]
+    }
+  ]
 }
