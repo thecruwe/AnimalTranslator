@@ -44,6 +44,8 @@ cp backend/.env.example backend/.env
   docker compose up -d --wait
   ```
 
+  Официальные образы берутся с зеркала `public.ecr.aws`: Docker Hub ограничивает анонимное скачивание, и CI на нём падал.
+
 **3. Таблицы и начальные данные**
 
 ```bash

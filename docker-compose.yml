@@ -2,7 +2,7 @@
 # DATABASE_URL=postgresql://animals:animals@localhost:5432/animals
 services:
   postgres:
-    image: postgres:17
+    image: public.ecr.aws/docker/library/postgres:17
     environment:
       POSTGRES_USER: animals
       POSTGRES_PASSWORD: animals
