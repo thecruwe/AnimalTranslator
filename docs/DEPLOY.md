@@ -69,7 +69,8 @@
    Branch to deploy: `master`.
    Base directory, команду сборки и папку публикации Netlify возьмёт из `netlify.toml`, в интерфейсе их не трогать.
 3. Deploy. Если `VITE_API_URL` не задан, сборка на Netlify падает с понятной ошибкой (проверка в `vite.config.ts`).
-4. Проверка: на `https://<сайт>.netlify.app` сообщение «API и база данных доступны».
+4. Проверка: на `https://<сайт>.netlify.app` видны карточки животных, а прямая ссылка на `/adaptation` открывает
+   экран адаптации (редирект на `index.html` задан в `netlify.toml`).
 
 Deploy Previews живут на других адресах и в `CORS_ORIGIN` не входят, поэтому до API не достучатся. Для прототипа
 это нормально.

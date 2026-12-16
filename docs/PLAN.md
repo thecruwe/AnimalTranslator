@@ -18,8 +18,9 @@
 | 3. Движок трактовки | Готов: «Add interpretation engine». `backend/src/interpretation/engine` |
 | 4. Адаптация | Готов: «Add feedback, curator sources and reset» |
 | 5. API | Готов: «Add REST API with Swagger examples» |
-| 6. Фронтенд | **Следующий** |
-| 7–8 | Не начаты |
+| 6. Фронтенд | Готов: «Add shared frontend layer and vue-router», «Add adaptation and curator screens», «Add signal input and interpretation screens». Сценарий «Как проверить» пройден в браузере на 1440px и 375px, скриншоты состояний — в [screenshots](screenshots) |
+| 7. Проверка целиком | **Следующий** |
+| 8 | Не начат |
 
 Что уже есть в коде:
 - бэкенд: модули `knowledge`, `interpretation`, `adaptation` (публичный API — `index.ts`) с сервисами
@@ -28,8 +29,9 @@
   (схемы из Zod строятся автоматически), единый формат ошибок `src/shared/errors`,
   архитектурный тест `test/architecture.spec.ts`, e2e-тесты на PGlite в памяти: `test/adaptation.e2e-spec.ts`
   (отзывы, куратор, сброс со сбоем), `test/api.e2e-spec.ts` (сценарий «Как проверить» через HTTP);
-- фронт: пустые `src/features/{knowledge,interpretation,adaptation}/index.ts`, `src/shared/api`, `src/shared/health`
-  (страница проверки связи);
+- фронт: маршруты в `src/router.ts` — `/` (ввод), `/interpretations/:id` (результат), `/adaptation` (фильтр и событие
+  из ссылки — в `?species=&event=`), `/curator`. Черновик сигнала — в Pinia (`signal.store.ts`), остальные данные
+  экраны загружают сами через `src/shared/api/useRequest.ts`. Автотестов у фронта нет;
 - `no-restricted-imports` в `.oxlintrc.json` бэка и фронта: из чужого контекста только `index`, направление зависимостей.
   На фронте импорт папки пишется без `/index` (`'../knowledge'`), поэтому в шаблонах есть варианты и с `/**`, и без.
 - seed (`backend/src/seed`): проверка файлов и идемпотентная запись. Настоящие данные — `backend/prisma/seed-data`
@@ -57,6 +59,7 @@
 | Seed | Запускается при каждом деплое, поэтому идемпотентен: upsert по натуральным ключам (`Species.id`, `Feature (speciesId, code)`, `Source.code`, `Rule (speciesId, code)`, `RuleSource (ruleId, sourceId)`, `RuleCondition (ruleId, featureId)`). Seed трогает только строки с `origin=seed`. Если код уже занят кураторской строкой — ошибка. Строки, убранные из seed-JSON, seed помечает `revoked` (как кураторские), а не удаляет. **Исключение — `RuleCondition`:** условия — часть правила, своего статуса у них нет, seed заменяет набор условий seed-правила целиком, лишние удаляет. Старые трактовки объяснимы по снимку в логе. **Виды не отзываются:** если вид есть в базе, но его нет в файлах, seed останавливается с ошибкой. Приложение во время работы seed-строки не меняет; обновлять их может только сам seed. |
 | БД | PostgreSQL. Без Docker — `pglite-server` (`npm run db:local`), с Docker — `docker compose up -d`. Отличается только `DATABASE_URL`. [ADR 0002](adr/0002-pglite-local-postgres.md) |
 | UI-библиотека | PrimeVue 4.x (MIT), не 5. [ADR 0003](adr/0003-primevue-4.md) |
+| Маршруты фронта | `vue-router` (согласовано 2026-12-16): у результата есть своя ссылка, из карточки трактовки можно перейти к событию в журнале. |
 | Архитектура | Облегчённый модульный монолит: `knowledge`, `interpretation`, `adaptation`. [ADR 0005](adr/0005-modular-monolith.md) |
 | Язык | Интерфейс, комментарии в коде, README — на русском. Идентификаторы — на английском. |
 | Коммиты | `[TAG] Imperative phrase in English`, теги `FEAT`, `FIX`, `CHORE`, `DOCS`. |
