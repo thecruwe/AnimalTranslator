@@ -89,30 +89,4 @@ h2 {
     grid-column: 1 / -1;
   }
 }
-
-/* На телефоне плашки сжаты, чтобы таблица сравнения была ближе к ответу: название слева, значения справа */
-@media (max-width: 36rem) {
-  .entered {
-    gap: 0.375rem;
-  }
-
-  .tile {
-    display: grid;
-    grid-template-columns: 5rem minmax(0, 1fr);
-    column-gap: 0.5rem;
-    padding: 0.5rem 1rem;
-    border-radius: 1rem;
-    font-size: 0.875rem;
-  }
-
-  h2 {
-    margin: 0;
-    font-size: inherit;
-    line-height: inherit;
-  }
-
-  .tile > :not(h2) {
-    grid-column: 2;
-  }
-}
 </style>
