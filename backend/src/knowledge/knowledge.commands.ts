@@ -74,12 +74,15 @@ interface Links {
   url?: string | null;
 }
 
+/** DOI источника, в том числе записанный ссылкой на doi.org. */
+const doiOf = ({ doi, url }: Links) => doi ?? url?.match(/^https?:\/\/(?:dx\.)?doi\.org\/(.+)$/i)?.[1];
+
 /** Тот же источник — совпал DOI, ISBN или URL без учёта регистра, дефисов в ISBN и косой черты в конце адреса. */
 function sameSource(a: Links, b: Links): boolean {
   const same = (x: string | null | undefined, y: string | null | undefined, normalize: (v: string) => string) =>
     Boolean(x && y && normalize(x) === normalize(y));
   return (
-    same(a.doi, b.doi, (v) => v.toLowerCase()) ||
+    same(doiOf(a), doiOf(b), (v) => v.toLowerCase()) ||
     same(a.isbn, b.isbn, (v) => v.replaceAll('-', '')) ||
     same(a.url, b.url, (v) => v.toLowerCase().replace(/\/+$/, ''))
   );

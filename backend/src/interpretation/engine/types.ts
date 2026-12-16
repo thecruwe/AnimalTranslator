@@ -96,7 +96,13 @@ export interface ParsedInput {
 }
 
 export interface Breakdown {
-  /** Rule.baseWeight */
+  /** Исходная сила правила из seed */
+  baseWeight: number;
+  /** Прибавка за проверенные источники куратора */
+  sourceBonus: number;
+  /** Коды источников, за которые дана прибавка */
+  bonusSources: string[];
+  /** baseWeight + sourceBonus */
   sourceStrength: number;
   featureMatch: number;
   contextFit: number;

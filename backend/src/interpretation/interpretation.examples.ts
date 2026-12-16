@@ -48,6 +48,9 @@ export const INTERPRETATION_EXAMPLE = {
     grade: 'high',
     evidenceLevel: 'B',
     breakdown: {
+      baseWeight: 0.6,
+      sourceBonus: 0,
+      bonusSources: [],
       sourceStrength: 0.6,
       featureMatch: 1,
       contextFit: 1,
@@ -104,6 +107,9 @@ export const INTERPRETATION_EXAMPLE = {
       grade: 'low',
       evidenceLevel: 'B',
       breakdown: {
+        baseWeight: 0.6,
+        sourceBonus: 0,
+        bonusSources: [],
         sourceStrength: 0.6,
         featureMatch: 0.667,
         contextFit: 0.7,

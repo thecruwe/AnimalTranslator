@@ -124,7 +124,10 @@ function score(
     parsed.context.length === 0
       ? 1
       : 1 - PARAMS.contextPenalty * (unaccountedContext.length / parsed.context.length);
-  const raw = rule.baseWeight * featureMatch * contextFit * multiplier;
+  const bonusSources = rule.sources.filter((s) => s.origin === 'curator' && s.verification === 'verified');
+  const sourceBonus = Math.min(bonusSources.length * PARAMS.sourceBonus.perSource, PARAMS.sourceBonus.max);
+  const sourceStrength = rule.baseWeight + sourceBonus;
+  const raw = sourceStrength * featureMatch * contextFit * multiplier;
   const evidenceLevel = bestLevel(rule.sources);
   const ceiling = PARAMS.confidenceCeiling[evidenceLevel];
   const confidence = round(Math.min(raw, ceiling));
@@ -137,7 +140,10 @@ function score(
     grade: toGrade(confidence),
     evidenceLevel,
     breakdown: {
-      sourceStrength: rule.baseWeight,
+      baseWeight: rule.baseWeight,
+      sourceBonus: round(sourceBonus),
+      bonusSources: bonusSources.map((s) => s.code),
+      sourceStrength: round(sourceStrength),
       featureMatch: round(featureMatch),
       contextFit: round(contextFit),
       multiplier: round(multiplier),

@@ -133,20 +133,36 @@ describe('Adaptation (e2e)', () => {
   });
 
   describe('curator', () => {
-    it('adds a source to a rule: the level and the ceiling grow, the rule itself does not change', async () => {
+    it('a verified source raises the confidence, and revoking it brings the old value back', async () => {
+      const before = await best('cat', PURR);
+      expect(before.confidence).toBe(0.6);
       const rulesBefore = (await snapshot()).rules;
-      const { batchId } = await addSource('cat', 'purr-contentment');
+      const { batchId, sourceCode } = await addSource('cat', 'purr-contentment');
       const after = await best('cat', PURR);
-      expect(after).toMatchObject({ evidenceLevel: 'A', confidence: 0.6, breakdown: { ceiling: 0.9 } });
+      expect(after).toMatchObject({
+        evidenceLevel: 'A',
+        confidence: 0.65,
+        breakdown: { baseWeight: 0.6, sourceBonus: 0.05, bonusSources: [sourceCode], ceiling: 0.9 },
+      });
       expect(after.sources.at(-1)).toMatchObject({ citation: SOURCE.citation, origin: 'curator', quote: 'test quote' });
       expect(after.adaptationEvents).toMatchObject([{ type: 'curator_added' }]);
       expect((await snapshot()).rules).toEqual(rulesBefore);
 
       await commands.revokeCuratorSource(batchId);
-      expect(await best('cat', PURR)).toMatchObject({ evidenceLevel: 'B', breakdown: { ceiling: 0.7 } });
+      const reverted = await best('cat', PURR);
+      expect(reverted).toMatchObject({ confidence: before.confidence, evidenceLevel: 'B' });
+      expect(reverted.breakdown).toEqual(before.breakdown);
       const source = await prisma.source.findFirstOrThrow({ where: { batchId } });
       expect(source).toMatchObject({ status: 'revoked', origin: 'curator', code: `cur-${batchId}` });
       expect(await eventTypes()).toEqual(['curator_added', 'curator_revoked']);
+    });
+
+    it('an unverified source is shown but changes nothing in the confidence', async () => {
+      const before = await best('cat', PURR);
+      await addSource('cat', 'purr-contentment', { verification: 'unverified' });
+      const after = await best('cat', PURR);
+      expect(after.breakdown).toEqual(before.breakdown);
+      expect(after.sources).toHaveLength(before.sources.length + 1);
     });
 
     it('raises the confidence of a rule that had reached its ceiling', async () => {
@@ -165,9 +181,11 @@ describe('Adaptation (e2e)', () => {
       expect(await eventTypes()).toEqual([]);
     });
 
-    it('cannot raise the level by adding the same article again', async () => {
-      const doi = '10.4142/JVS.2020.21.e18'; // tavernier-2020, уже привязан к правилу
-      await expect(addSource('cat', 'purr-contentment', { doi })).rejects.toThrow(
+    it.each([
+      { doi: '10.4142/JVS.2020.21.e18' }, // tavernier-2020, уже привязан к правилу
+      { doi: undefined, url: 'https://doi.org/10.4142/jvs.2020.21.e18' },
+    ])('cannot gain from adding the same article again: %j', async (links) => {
+      await expect(addSource('cat', 'purr-contentment', links)).rejects.toThrow(
         'Правило уже ссылается на этот источник',
       );
     });

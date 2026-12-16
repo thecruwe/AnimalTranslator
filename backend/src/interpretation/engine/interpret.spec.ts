@@ -80,6 +80,9 @@ describe('reference cases on the real rules', () => {
       grade: 'low',
       evidenceLevel: 'B',
       breakdown: {
+        baseWeight: 0.6,
+        sourceBonus: 0,
+        bonusSources: [],
         sourceStrength: 0.6,
         featureMatch: 0.667,
         contextFit: 0.7,
@@ -229,6 +232,45 @@ describe('only active data is used', () => {
       ).interpretation!.evidenceLevel;
     expect(withSource('unverified')).toBe('B');
     expect(withSource('verified')).toBe('A');
+  });
+});
+
+describe('bonus for curator sources', () => {
+  /** Кошка, у правила которой count новых источников. */
+  const withSources = (count: number, source: Partial<SpeciesKnowledge['rules'][0]['sources'][0]> = {}) => {
+    const cat = species('cat');
+    const { sources } = cat.rules.find((r) => r.code === 'purr-contentment')!;
+    const [original] = sources;
+    for (let i = 1; i <= count; i++) sources.push({ ...original, code: `cur-${i}`, origin: 'curator', ...source });
+    return interpret(cat, { features: ['purring', 'human-contact'] }).interpretation!;
+  };
+
+  it.each([
+    [0, 0, 0.6],
+    [1, 0.05, 0.65],
+    [2, 0.1, 0.7],
+    [3, 0.15, 0.75],
+    [10, 0.15, 0.75],
+  ])('%i verified sources add %f', (count, sourceBonus, sourceStrength) => {
+    const { breakdown } = withSources(count, { evidenceLevel: 'A' });
+    expect(breakdown).toMatchObject({ baseWeight: 0.6, sourceBonus, sourceStrength, raw: sourceStrength });
+    expect(breakdown.bonusSources).toHaveLength(count);
+  });
+
+  it.each([
+    ['unverified', { verification: 'unverified' }],
+    ['revoked', { status: 'revoked' }],
+    ['seed', { origin: 'seed' }],
+  ] as const)('%s sources add nothing', (_name, source) => {
+    expect(withSources(3, source)).toMatchObject({ confidence: 0.6, breakdown: { sourceBonus: 0, bonusSources: [] } });
+  });
+
+  it('does not lift the confidence above the ceiling', () => {
+    expect(withSources(3)).toMatchObject({
+      evidenceLevel: 'B',
+      confidence: 0.7,
+      breakdown: { raw: 0.75, ceiling: 0.7, capped: true },
+    });
   });
 });
 

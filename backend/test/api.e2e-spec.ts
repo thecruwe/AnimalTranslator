@@ -97,9 +97,9 @@ describe('API (e2e)', () => {
     });
     const adapted = await post('/interpretations', purr);
     expect(adapted.interpretation).toMatchObject({
-      confidence: 0.564,
+      confidence: 0.611, // (0.6 + 0.05) × 0.94
       evidenceLevel: 'A',
-      breakdown: { multiplier: 0.94, ceiling: 0.9 },
+      breakdown: { baseWeight: 0.6, sourceBonus: 0.05, multiplier: 0.94, ceiling: 0.9 },
       adaptationEvents: [{ type: 'feedback_applied' }, { type: 'curator_added' }],
     });
     expect(await get('/adaptation/multipliers?speciesId=cat')).toMatchObject([
