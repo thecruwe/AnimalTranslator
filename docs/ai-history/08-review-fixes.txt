@@ -1,0 +1,1241 @@
+ ▐▛███▛█   Claude Code v2.1.350
+▝▜██████▀  Opus 5.5 · Claude Team
+ ▝▝   ▝▝   ~\Desktop\AnimalTranslator
+
+
+> Провел код ревью. Вот замечания.                                              
+  Бэ                                                                            
+
+∷ Interrupted · What should Claude do instead?
+
+> Просмотрел код. Давай отдельно устраним некоторые моменты. Перепроверяй мои   
+  замечания и анализируй, я тоже могу ошибаться. Начнем с фронта:               
+  1. Если пользователь уже ушел с экрана не нужно переходить после await в      
+  SignalForm.submit и usseRepeat.                                               
+  2. 409 ошибка на отзыв - показывай текст в стиле "вы уже ответили на эту      
+  трактовку" и прячь форму, как после успешной отправки                         
+  3. В AdaptationView и CuratorView ошибка повторной загрузки не должна         
+  заменять уже загруженные данные - просто показывай ее рядом                   
+  4. Мелочи: неверный species в адресе журнала - понятное сообщение и сброс     
+  фильтра; в CuratorSourceForm вид для ссылки на событие запоминай до запроса;  
+  журнал прокручивай к событию только при смене highlightedId; tabindex="-1" у  
+  заголовка 404.                                                                
+  5. В ADR 0010 одной-двумя фразами: где грузим данные (страница или компонент) 
+  и почему контексты знают имена маршрутов.                                     
+                                                                                
+  Тесты на измененное поведение, линтер, сборка, сценарий в браузере.           
+
+● Начну с чтения кода, к которому относятся замечания.
+
+  Ran 8 shell commands (ctrl+o to expand)
+
+● Все пять замечаний по делу, учту их в правках. Но тестов для фронта сейчас
+  нет, а новые зависимости нужно согласовать по CLAUDE.md, поэтому сначала
+  спрошу вас. · summary
+
+● Answered Claude's questions:
+  ⎿  · У фронта сейчас нет тестового раннера, а вы просите тесты на изменённое 
+     поведение. Какие dev-зависимости можно добавить в frontend/? → первый 
+     вариант, но не покрывай весь фронт, а лишь на пункты, которые я выше 
+     написал
+
+● Принято: три dev-зависимости, тесты только на ваши пункты. Ставлю их и вношу
+  правки.
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend; grep -n
+      '"node_modules/vitest"' -A1 ../backend/package-lock.json; npx -y npm@11
+      install -D vitest@^4.1.2…)
+  ⎿  6439:    "node_modules/vitest": {
+     6440-      "version": "4.1.12",
+     npm warn EBADENGINE   current: { node: 'v22.14.0', npm: '11.21.3' }
+     … +35 lines (ctrl+o to expand)
+  ⎿  Updated frontend\package.json +3
+      20    "devDependencies": {
+      21      "@types/node": "^26.6.12",
+      22      "@vitejs/plugin-vue": "^6.1.1",
+      23 +    "@vue/test-utils": "^2.6.0",                               
+      24      "@vue/tsconfig": "^0.9.1",
+      25 +    "jsdom": "^29.1.1",                                        
+      26      "oxlint": "^1.98.0",
+      27      "typescript": "~6.0.3",
+      28      "vite": "^8.4.3",
+      29 +    "vitest": "^4.1.12",                                       
+      30      "vue-tsc": "^3.4.1"
+      31    }
+      32  }
+  ⎿  … +1 file changed
+     frontend\package-lock.json
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend/src; cat >
+      "$TEMP/p.mjs" <<'EOF'
+      import fs from 'node:fs';…)
+  ⎿   frontend/package-lock.json                         | 1171 +++++++++++
+     ++++++++-
+      frontend/package.json                              |    3 +
+     … +36 lines (ctrl+o to expand)
+  ⎿  Updated frontend\src\contexts\adaptationContext\components\EventJourna
+     l\index.vue +3 -2
+      17    () => props.highlightedId !== null && !props.events.some((e)
+          => e.id === props.highlightedId),
+      18  );
+      19 
+      20 +// Только при смене события: после сброса список обновляется, и
+         + прокрутка увела бы от кнопки                                  
+      21  watch(
+      21 -  [() => props.highlightedId, () => props.events],             
+      22 -  async ([id]) => {                                            
+      22 +  () => props.highlightedId,                                   
+      23 +  async (id) => {                                              
+      24      await nextTick();
+      25      if (id) document.getElementById(`event-${id}`)?.scrollIntoV
+          iew({ block: 'center' });
+      26    },
+  ⎿  Updated frontend\src\contexts\curatorContext\components\CuratorSourceF
+     orm\index.vue +6 -4
+      68    }
+      69 
+      70    submitting.value = true;
+      71 +  // Пока идёт запрос, вид в форме можно сменить, а ссылка долж
+         +на вести к событию этого вида                                  
+      72 +  const sentSpeciesId = speciesId.value!;                      
+      73    try {
+      74      const { eventId } = await addCuratorSource({ ruleId: ruleId
+          .value!, source: source.value, quote: quote.value });
+      73 -    added.value = { eventId, speciesId: speciesId.value! };    
+      75 +    added.value = { eventId, speciesId: sentSpeciesId };       
+      76      source.value = emptySource();
+      77      quote.value = emptyQuote();
+      78      emit('added');
+     ...
+      102        <SpeciesChips v-model="speciesId" :species="species" lab
+           el="Вид" needs-rules />
+      103 
+      104        <LoadError v-if="catalogError" :message="catalogError" :
+           loading="catalogLoading" @retry="loadCatalog" />
+      103 -      <Skeleton v-else-if="speciesId && !catalog" height="4rem
+          -" />                                                          
+      104 -      <fieldset v-else-if="catalog" class="rules">            
+      105 +      <fieldset v-if="catalog" class="rules">                 
+      106          <legend>Правило, которое подтверждает источник</legend
+           >
+      107          <label v-for="r in catalog.rules" :key="r.id" class="c
+           hip">
+      108            <input v-model="ruleId" type="radio" name="rule" :va
+           lue="r.id" />
+      109            <span>{{ r.interpretation }}</span>
+      110          </label>
+      111        </fieldset>
+      111 -      <p v-else class="muted">Выберите вид, затем правило: нов
+          -ый источник всегда подтверждает конкретное правило.</p>       
+      112 +      <Skeleton v-else-if="speciesId && !catalogError" height=
+          +"4rem" />                                                     
+      113 +      <p v-else-if="!speciesId" class="muted">Выберите вид, за
+          +тем правило: новый источник всегда подтверждает конкретное пра
+          +вило.</p>                                                     
+      114 
+      115        <template v-if="rule">
+      116          <div class="current small">
+  ⎿  Updated frontend\src\contexts\interpretationContext\application\compos
+     ables\useRepeat.ts +8 -2
+      18      if (repeatedFrom.value !== from) repeatError.value = '';
+      19      repeatedFrom.value = from;
+      20      repeating.value = true;
+      21 +    const { id: previous, species, input } = result.value!;    
+      22 +    // Экран один на все трактовки, поэтому сравниваем адрес: «
+         +Назад» во время запроса меняет id, но не компонент             
+      23 +    const startedAt = router.currentRoute.value;               
+      24 +    const hasLeft = () => router.currentRoute.value !== started
+         +At;                                                            
+      25      try {
+      22 -      const { id } = await interpretSignal(result.value!.specie
+         -s.id, result.value!.input);                                    
+      23 -      await router.push({ name: 'interpretation', params: { id 
+         -}, query: { previous: result.value!.id } });                   
+      26 +      const { id } = await interpretSignal(species.id, input); 
+      27 +      if (hasLeft()) return;                                   
+      28 +      await router.push({ name: 'interpretation', params: { id 
+         +}, query: { previous } });                                     
+      29        repeatError.value = '';
+      30      } catch (e) {
+      31 +      if (hasLeft()) return;                                   
+      32        repeatError.value = `Не удалось трактовать заново, прежни
+          й ответ на месте. ${(e as Error).message}`;
+      33      } finally {
+      34        repeating.value = false;
+  ⎿  Updated frontend\src\contexts\interpretationContext\components\Feedbac
+     kForm\index.vue +14 -9
+      3  import InputText from 'primevue/inputtext';
+      4  import Message from 'primevue/message';
+      5  import { computed, nextTick, ref, useId, useTemplateRef } from '
+         vue';
+      6 +import { ApiError } from '@/infra/api/http';                    
+      7  import { rememberFocus } from '@/utils/focus';
+      8  import { formatNumber } from '@/utils/format';
+      9  import type { Params } from '@/contexts/adaptationContext/public
+         ';
+     ...
+      35  const sending = ref(false);
+      36  const error = ref('');
+      37  const sent = ref<FeedbackResult | null>(null);
+      38 +/** Отзыв уже есть на сервере, а экран о нём не знал: ответили 
+         +в другой вкладке или первый ответ сервера потерялся */         
+      39 +const alreadyGiven = ref(false);                               
+      40  const result = computed(() => sent.value ?? props.given);
+      41  const resultBlock = useTemplateRef('resultBlock');
+      42 
+     ...
+      50        verdict: verdict.value!,
+      51        reason: reason.value.trim() || undefined,
+      52      });
+      50 -    // Форма исчезает вместе с фокусом: переносим его на ответ,
+         - чтобы клавиатура и скринридер не потеряли место               
+      51 -    await nextTick();                                          
+      52 -    resultBlock.value?.focus();                                
+      53    } catch (e) {
+      54 -    error.value = (e as Error).message;                        
+      54 +    if (e instanceof ApiError && e.status === 409) alreadyGiven
+         +.value = true;                                                 
+      55 +    else error.value = (e as Error).message;                   
+      56    } finally {
+      57      sending.value = false;
+      58    }
+      58 -  if (error.value) restoreFocus();                             
+      59 +  if (error.value) return restoreFocus();                      
+      60 +  // Форма исчезает вместе с фокусом: переносим его на ответ, ч
+         +тобы клавиатура и скринридер не потеряли место                 
+      61 +  await nextTick();                                            
+      62 +  resultBlock.value?.focus();                                  
+      63  }
+      64  </script>
+      65 
+     ...
+      67    <section role="group" :aria-label="`Отзыв на трактовку: ${int
+          erpretation}`">
+      68      <h4>Подошла ли трактовка?</h4>
+      69 
+      66 -    <div v-if="result" ref="resultBlock" class="stack" tabindex
+         -="-1">                                                         
+     … +19 lines (ctrl+o to expand)
+  ⎿  Updated frontend\src\contexts\interpretationContext\components\SignalF
+     orm\index.vue +3
+      50  async function submit() {
+      51    submitting.value = true;
+      52    submitError.value = '';
+      53 +  const startedAt = router.currentRoute.value;                 
+      54    try {
+      55      const { id } = await interpretSignal(signal.speciesId!, {
+      56        features: signal.features,
+      57        text: signal.text.trim() || undefined,
+      58      });
+      59 +    // Пока ждали ответ, пользователь мог уйти: не уводим его с
+         + другого экрана                                                
+      60 +    if (router.currentRoute.value !== startedAt) return;       
+      61      await router.push({ name: 'interpretation', params: { id }
+          });
+      62    } catch (e) {
+      63      submitError.value = (e as Error).message;
+  ⎿  … +3 files changed
+     frontend\src\router\views\AdaptationView.vue
+     frontend\src\router\views\CuratorView.vue
+     frontend\src\router\views\InterpretationView.vue
+
+● Пометку «показаны прежние данные» оставлю внутри LoadError, а журнал чужого
+  вида уберу при сбое; затем займусь тестами. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend/src; cat >
+      "$TEMP/p2.mjs" <<'EOF'
+      import fs from 'node:fs';…)
+  ⎿  diff --git a/frontend/src/router/views/AdaptationView.vue b/frontend/s
+     rc/router/views/AdaptationView.vue
+     index 8b76a49..d9e36f6 100644
+     … +463 lines (ctrl+o to expand)
+  ⎿  Updated frontend\src\ui\LoadError\index.vue +7 -2
+       2  import Button from 'primevue/button';
+       3  import Message from 'primevue/message';
+       4 
+       5 -defineProps<{ message: string; loading?: boolean }>();         
+       5 +defineProps<{                                                  
+       6 +  message: string;                                             
+       7 +  loading?: boolean;                                           
+       8 +  /** Не удалась повторная загрузка: прежние данные остались на
+         + экране */                                                     
+       9 +  stale?: boolean;                                             
+      10 +}>();                                                          
+      11  defineEmits<{ retry: [] }>();
+      12  </script>
+      13 
+      14  <template>
+      15    <Message severity="error" icon="pi pi-exclamation-circle">
+      16      <div class="content">
+      12 -      <span>{{ message }}</span>                               
+      17 +      <span><template v-if="stale">Обновить данные не удалось, 
+         +показаны прежние. </template>{{ message }}</span>              
+      18        <Button
+      19          label="Повторить"
+      20          icon="pi pi-refresh"
+  ⎿  Updated frontend\src\router\views\CuratorView.vue +1 -1
+      24        </p>
+      25      </header>
+      26 
+      27 -    <LoadError v-if="error" :message="data ? `Обновить данные н
+         -е удалось, показаны прежние. ${error}` : error" :loading="loadi
+         -ng" @retry="run" />                                            
+      27 +    <LoadError v-if="error" :message="error" :loading="loading"
+         + :stale="data !== null" @retry="run" />                        
+      28      <template v-if="!data && !error">
+      29        <Skeleton height="12rem" />
+      30        <Skeleton height="10rem" />
+  ⎿  Updated frontend\src\router\views\AdaptationView.vue +9 -10
+      51  onMounted(loadState);
+      52  watch(speciesId, loadEvents, { immediate: true });
+      53 
+      54 -/** При сбое прежний журнал остаётся, только если он того же ви
+         -да: под новым фильтром чужие события обманут */                
+      55 -const isJournalShown = computed(                               
+      56 -  () => journal.value !== null && (!eventsError.value || journa
+         -l.value.speciesId === speciesId.value),                        
+      57 -);                                                             
+      54 +// При сбое прежний журнал остаётся, только если он того же вид
+         +а: под новым фильтром чужие события обманут                    
+      55 +watch(eventsError, (message) => {                              
+      56 +  if (message && journal.value?.speciesId !== speciesId.value) 
+         +journal.value = null;                                          
+      57 +});                                                            
+      58 
+      59  const unknownSpecies = ref('');
+      60  watch([state, speciesId], () => {
+     ...
+      64    router.replace({ query: { event: route.query.event } });
+      65  });
+      66 
+      67 -const staleNote = (error: string, hasData: boolean) =>         
+      68 -  hasData ? `Обновить данные не удалось, показаны прежние. ${er
+         -ror}` : error;                                                 
+      69 -                                                               
+      67  const speciesNames = computed(() => Object.fromEntries(state.va
+          lue?.species.map((s) => [s.id, s.name]) ?? []));
+      68  const changedRules = computed(
+      69    () => state.value?.changedRules.filter((r) => !speciesId.valu
+          e || r.speciesId === speciesId.value) ?? [],
+     ...
+       92 
+       93      <LoadError
+       94        v-if="stateError"
+       98 -      :message="staleNote(stateError, state !== null)"        
+       95 +      :message="stateError"                                   
+       96        :loading="stateLoading"
+       97 +      :stale="state !== null"                                 
+       98        @retry="reload"
+       99      />
+      100      <template v-if="!state && !stateError">
+     ...
+      131            <h2>Журнал событий</h2>
+      132            <LoadError
+      133              v-if="eventsError"
+      136 -            :message="staleNote(eventsError, isJournalShown)" 
+      134 +            :message="eventsError"                            
+      135              :loading="eventsLoading"
+      136 +            :stale="journal !== null"                         
+     … +8 lines (ctrl+o to expand)
+  ⎿  Updated frontend\vite.config.ts +2 -1
+      1  import { fileURLToPath } from 'node:url';
+      2  import vue from '@vitejs/plugin-vue';
+      3 -import { defineConfig } from 'vite';                            
+      3 +import { defineConfig } from 'vitest/config';                   
+      4 
+      5  export default defineConfig(({ command }) => {
+      6    // На Netlify без адреса API фронт соберётся, но будет стучать
+         ся в /api своего же домена и получать 404.
+     ...
+      13      plugins: [vue()],
+      14      // Тот же псевдоним — в tsconfig.app.json
+      15      resolve: { alias: { '@': fileURLToPath(new URL('./src', imp
+          ort.meta.url)) } },
+      16 +    test: { environment: 'jsdom' },                            
+      17      server: {
+      18        // В разработке /api проксируется на бэкенд: фронт и API 
+          на одном origin, CORS не мешает
+      19        proxy: {
+  ⎿  Updated frontend\package.json +1
+       7      "dev": "vite",
+       8      "build": "vue-tsc -b && vite build",
+       9      "preview": "vite preview",
+      10 +    "test": "vitest run",                                      
+      11      "lint": "oxlint src/"
+      12    },
+      13    "dependencies": {
+  ⎿  … +2 files changed
+     package.json
+     .github\workflows\ci.yml
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend/src; sed -i 's/Вида
+      «{{ unknownSpecies }}» из ссылки в базе нет\./Вида «{{ unknownSpecies }}»
+      нет в базе./…)
+  ⎿   ❯ src/router/views/views.spec.ts (6 tests | 1 failed) 781ms
+        × CuratorView keeps the form and the list when a reload fails 277ms
+     … +128 lines (ctrl+o to expand)
+  ⎿  Updated frontend\src\router\views\AdaptationView.vue +1 -1
+      104 
+      105      <template v-if="state">
+      106        <Message v-if="unknownSpecies" severity="warn">
+      107 -        Вида «{{ unknownSpecies }}» из ссылки в базе нет. Пока
+          -заны все виды.                                                
+      107 +        Вида «{{ unknownSpecies }}» нет в базе. Показаны все в
+          +иды.                                                          
+      108        </Message>
+      109        <SpeciesChips
+      110          :species="state.species"
+  ⎿  Created frontend\src\testing\index.ts +69
+       1 +import { mount } from '@vue/test-utils';                       
+       2 +import { createPinia } from 'pinia';                           
+       3 +import { vi } from 'vitest';                                   
+       4 +import type { Component } from 'vue';                          
+       5 +import { createMemoryHistory, createRouter } from 'vue-router';
+       6 +import { primeVue } from '@/infra/primevue';                   
+       7 +                                                               
+       8 +type Answer = { status?: number; body: unknown };              
+       9 +                                                               
+      10 +/** Подменяет fetch. Ключ — «GET /species», ответ можно задержа
+         +ть промисом или поменять по ходу теста. */                     
+      11 +export function fakeApi(answers: Record<string, unknown>) {    
+      12 +  const calls: string[] = [];                                  
+      13 +  vi.stubGlobal('fetch', async (url: string, init?: RequestInit
+         +) => {                                                         
+      14 +    const key = `${init?.method ?? 'GET'} ${url.replace(/^\/api
+         +/, '').replace(/\?limit=\d+/, '')}`;                           
+      15 +    calls.push(key);                                           
+      16 +    if (!(key in answers)) throw new Error(`Нет ответа для ${ke
+         +y}`);                                                          
+      17 +    const answer = await answers[key];                         
+      18 +    const { status = 200, body } = isAnswer(answer) ? answer : 
+         +{ body: answer };                                              
+      19 +    return new Response(JSON.stringify(body), { status });     
+      20 +  });                                                          
+      21 +  return { answers, calls };                                   
+      22 +}                                                              
+      23 +                                                               
+      24 +const isAnswer = (value: unknown): value is Answer => typeof va
+         +lue === 'object' && value !== null && 'body' in value;         
+      25 +                                                               
+      26 +export const failure = (status: number, message: string): Answe
+         +r => ({                                                        
+      27 +  status,                                                      
+      28 +  body: { statusCode: status, message, details: [] },          
+      29 +});                                                            
+      30 +                                                               
+      31 +/** Роутер с теми же именами маршрутов, но без страниц: проверя
+         +ем адрес, а не соседний экран. */                              
+      32 +export async function mountAt(url: string, component: Component
+         +, props: Record<string, unknown> = {}) {                       
+      33 +  const page = { render: () => null };                         
+      34 +  const router = createRouter({                                
+      35 +    history: createMemoryHistory(),                            
+      36 +    routes: [                                                  
+      37 +      { path: '/', name: 'signal', component: page },          
+      38 +      { path: '/interpretations/:id', name: 'interpretation', c
+         +omponent: page },                                              
+      39 +      { path: '/adaptation', name: 'adaptation', component: pag
+         +e },                                                           
+      40 +      { path: '/curator', name: 'curator', component: page },  
+     … +29 lines (ctrl+o to expand)
+  ⎿  Created frontend\src\contexts\interpretationContext\components\SignalF
+     orm\SignalForm.spec.ts +41
+       1 +import { flushPromises } from '@vue/test-utils';               
+       2 +import { expect, it } from 'vitest';                           
+       3 +import { fakeApi, mountAt, SPECIES } from '@/testing';         
+       4 +import SignalForm from './index.vue';                          
+       5 +                                                               
+       6 +async function submitSignal() {                                
+       7 +  const answer = Promise.withResolvers<unknown>();             
+       8 +  fakeApi({                                                    
+       9 +    'GET /species': SPECIES,                                   
+      10 +    'GET /species/cat': {                                      
+      11 +      id: 'cat',                                               
+      12 +      name: 'Кошка',                                           
+      13 +      features: [{ code: 'purring', kind: 'signal', category: '
+         +sound', label: 'Мурлычет' }],                                  
+      14 +      rules: [{ id: 'r1' }],                                   
+      15 +    },                                                         
+      16 +    'POST /interpretations': answer.promise,                   
+      17 +  });                                                          
+      18 +  const { wrapper, router } = await mountAt('/', SignalForm);  
+      19 +  await flushPromises();                                       
+      20 +  await wrapper.get('input[type=radio]').setValue(true);       
+      21 +  await flushPromises();                                       
+      22 +  await wrapper.get('textarea').setValue('мурлычет');          
+      23 +  await wrapper.get('form').trigger('submit');                 
+      24 +  return { wrapper, router, answer };                          
+      25 +}                                                              
+      26 +                                                               
+      27 +it('opens the result when the user is still on the form', async
+         + () => {                                                       
+      28 +  const { router, answer } = await submitSignal();             
+      29 +  answer.resolve({ id: 'i1' });                                
+      30 +  await flushPromises();                                       
+      31 +  expect(router.currentRoute.value.fullPath).toBe('/interpretat
+         +ions/i1');                                                     
+      32 +});                                                            
+      33 +                                                               
+      34 +it('does not pull the user back from another screen', async () 
+         +=> {                                                           
+      35 +  const { wrapper, router, answer } = await submitSignal();    
+      36 +  await router.push('/curator');                               
+      37 +  wrapper.unmount();                                           
+      38 +  answer.resolve({ id: 'i1' });                                
+      39 +  await flushPromises();                                       
+      40 +  expect(router.currentRoute.value.fullPath).toBe('/curator'); 
+     … +1 line (ctrl+o to expand)
+  ⎿  Created frontend\src\contexts\interpretationContext\application\compos
+     ables\useRepeat.spec.ts +47
+       1 +import { flushPromises } from '@vue/test-utils';               
+       2 +import { expect, it } from 'vitest';                           
+       3 +import { ref } from 'vue';                                     
+       4 +import { failure, fakeApi, mountAt } from '@/testing';         
+       5 +import type { Interpretation } from '../../domain/types';      
+       6 +import { useRepeat } from './useRepeat';                       
+       7 +                                                               
+       8 +async function startRepeat() {                                 
+       9 +  const answer = Promise.withResolvers<unknown>();             
+      10 +  fakeApi({ 'POST /interpretations': answer.promise });        
+      11 +  const result = ref<Interpretation | undefined>({             
+      12 +    id: 'old',                                                 
+      13 +    species: { id: 'cat', name: 'Кошка' },                     
+      14 +    input: { features: ['purring'] },                          
+      15 +  } as Interpretation);                                        
+      16 +  let repeat!: ReturnType<typeof useRepeat>;                   
+      17 +  const { router } = await mountAt('/interpretations/old', {   
+      18 +    setup() {                                                  
+      19 +      repeat = useRepeat(result);                              
+      20 +      return () => null;                                       
+      21 +    },                                                         
+      22 +  });                                                          
+      23 +  void repeat.repeat();                                        
+      24 +  return { router, answer, result, repeat };                   
+      25 +}                                                              
+      26 +                                                               
+      27 +it('opens the new answer with a link to the previous one', asyn
+         +c () => {                                                      
+      28 +  const { router, answer } = await startRepeat();              
+      29 +  answer.resolve({ id: 'new' });                               
+      30 +  await flushPromises();                                       
+      31 +  expect(router.currentRoute.value.fullPath).toBe('/interpretat
+         +ions/new?previous=old');                                       
+      32 +});                                                            
+      33 +                                                               
+      34 +// Компонент тот же, меняется только id в адресе: проверки «раз
+         +монтирован» здесь не хватило бы                                
+      35 +it.each([                                                      
+      36 +  ['answer', { id: 'new' }],                                   
+      37 +  ['error', failure(500, 'Сбой')],                             
+      38 +])('ignores a late %s after moving to another interpretation', 
+         +async (_, late) => {                                           
+      39 +  const { router, answer, result, repeat } = await startRepeat(
+         +);                                                             
+      40 +  await router.push('/interpretations/other');                 
+     … +7 lines (ctrl+o to expand)
+  ⎿  Created frontend\src\contexts\interpretationContext\components\Feedbac
+     kForm\FeedbackForm.spec.ts +35
+       1 +import { flushPromises } from '@vue/test-utils';               
+       2 +import { expect, it } from 'vitest';                           
+       3 +import { failure, fakeApi, mountAt, PARAMS } from '@/testing'; 
+       4 +import FeedbackForm from './index.vue';                        
+       5 +                                                               
+       6 +async function sendFeedback(answer: unknown) {                 
+       7 +  fakeApi({ 'POST /interpretations/i1/feedback': answer });    
+       8 +  const { wrapper } = await mountAt('/interpretations/i1', Feed
+         +backForm, {                                                    
+       9 +    interpretationId: 'i1',                                    
+      10 +    ruleId: 'r1',                                              
+      11 +    interpretation: 'Ей хорошо',                               
+      12 +    speciesId: 'cat',                                          
+      13 +    limits: PARAMS.multiplier,                                 
+      14 +    repeating: false,                                          
+      15 +    repeatError: '',                                           
+      16 +  });                                                          
+      17 +  await wrapper.get('button').trigger('click');                
+      18 +  await wrapper.get('form').trigger('submit');                 
+      19 +  await flushPromises();                                       
+      20 +  return wrapper;                                              
+      21 +}                                                              
+      22 +                                                               
+      23 +it('replaces the form with a note when the feedback already exi
+         +sts', async () => {                                            
+      24 +  const wrapper = await sendFeedback(failure(409, 'Отзыв на эту
+         + трактовку уже есть'));                                        
+      25 +  expect(wrapper.find('form').exists()).toBe(false);           
+      26 +  expect(wrapper.text()).toContain('Вы уже ответили на эту трак
+         +товку');                                                       
+      27 +  expect(wrapper.text()).not.toContain('Отзыв не отправлен');  
+      28 +  expect(document.activeElement?.textContent).toContain('Вы уже
+         + ответили');                                                   
+      29 +});                                                            
+      30 +                                                               
+      31 +it('keeps the form after other errors', async () => {          
+      32 +  const wrapper = await sendFeedback(failure(500, 'Сбой'));    
+      33 +  expect(wrapper.find('form').exists()).toBe(true);            
+      34 +  expect(wrapper.text()).toContain('Отзыв не отправлен. Сбой');
+      35 +});                                                            
+  ⎿  … +3 files changed
+     frontend\src\contexts\adaptationContext\components\EventJournal\EventJ
+     ournal.spec.ts
+     frontend\src\contexts\curatorContext\components\CuratorSourceForm\Cura
+     torSourceForm.spec.ts
+     frontend\src\router\views\views.spec.ts
+
+● Ошибки в самой тестовой обвязке, а не в приложении: в jsdom нет
+  ResizeObserver, в данных события не хватает поля, а withResolvers отсутствует
+  в lib. Сейчас всё это исправлю. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/frontend; cat >
+      "$TEMP/p3.mjs" <<'EOF'
+      import fs from 'node:fs';…)
+  ⎿  > animal-translator-frontend@0.0.0 test
+     > vitest run
+     … +125 lines (ctrl+o to expand)
+  ⎿  Updated frontend\src\contexts\adaptationContext\components\EventJourna
+     l\EventJournal.spec.ts +1 -1
+  ⎿  Updated frontend\src\contexts\curatorContext\components\CuratorSourceF
+     orm\CuratorSourceForm.spec.ts +2 -2
+  ⎿  Updated frontend\src\contexts\interpretationContext\application\compos
+     ables\useRepeat.spec.ts +2 -2
+  ⎿  Updated frontend\src\contexts\interpretationContext\components\SignalF
+     orm\SignalForm.spec.ts +2 -2
+  ⎿  Updated frontend\src\router\views\views.spec.ts +2 -1
+  ⎿  … +1 file changed
+     frontend\src\testing\index.ts
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Два теста падают, и оба из-за самих тестов: vue-router сбрасывает адрес при
+  размонтировании, а форма куратора, похоже, не проходит проверку полей. Сейчас
+  смотрю поля и окружение для браузерного прогона. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Сейчас правлю тесты и документацию, а отдельное окружение для браузера
+  поднимаю с временной базой и своими портами, не трогая ваши данные. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator; cat > "$TEMP/p4.mjs"
+      <<'EOF'
+      import fs from 'node:fs';…)
+  ⎿  > animal-translator-frontend@0.0.0 test
+     > vitest run
+     … +50 lines (ctrl+o to expand)
+  ⎿  Updated frontend\src\contexts\interpretationContext\components\SignalF
+     orm\SignalForm.spec.ts +2 -3
+  ⎿  Updated frontend\src\contexts\curatorContext\components\CuratorSourceF
+     orm\CuratorSourceForm.spec.ts +3 -1
+  ⎿  Updated docs\adr\0010-frontend-structure.md +7
+  ⎿  Updated README.md +2 -1
+  ⎿  Updated docs\PLAN.md +2 -1
+  ⎿  … +1 file changed
+     CLAUDE.md
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Тесты проходят 16 из 16; далее проверю браузер на реальном API, имитируя сбои
+  и задержки перехватом запросов, а 409 получу от сервера настоящим запросом из
+  второй вкладки. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Сценарий прошёл целиком. Смотрю на скриншоты и гашу только свои процессы
+  (порты 3055, 5199, 5544).
+
+  Read 3 files, ran 1 shell command (ctrl+o to expand)
+
+● Все пять пунктов сделаны, коммита пока нет. 16 новых тестов, линтер и сборка
+  проходят. Сценарий прошёл в Chromium с настоящим API на временной базе. 11 из
+  16 тестов на старом коде падают, остальные 5 проверяют, что прежнее поведение
+  не сломалось.
+
+  Ваши замечания подтвердились, с уточнениями:
+
+  1. Переход после await. Экран результата один на все трактовки, и «Назад»
+     меняет только id в адресе. Поэтому я сравниваю адрес до и после запроса, а
+     не проверяю, размонтирован ли компонент. Опоздавшая ошибка на чужом экране
+     тоже не показывается.
+  2. 409 на отзыв. Форма скрывается, появляется «Вы уже ответили на эту
+     трактовку, второй отзыв не принимается». Номера события в ответе 409 нет,
+     поэтому ссылка ведёт в журнал вида, а не к записи.
+  3. Ошибка повторной загрузки. Она показана рядом с данными, с пометкой
+     «показаны прежние».
+     - Исключение: если сменили фильтр и загрузка упала, журнал прежнего вида
+       убирается, иначе под «Собакой» остались бы события кошки.
+     - Сверх списка: то же исправил в CuratorSourceForm, там ошибка прятала
+       список правил.
+  4. Мелочи.
+     - Неверный вид: показывается «Вида «fox» нет в базе. Показаны все виды»,
+       фильтр сбрасывается. Событие из ссылки остаётся в адресе: оно может
+       найтись в общем журнале.
+     - 404: отдельной страницы нет, неизвестный адрес ведёт на главную. Я понял
+       это как экран «Такой трактовки нет». Одного tabindex там мало, фокус
+       никто не ставил, поэтому добавил и это.
+     - Вид в ссылке и прокрутка журнала: сделано, как вы написали.
+  5. ADR 0010. Добавил оба пояснения.
+
+  Тесты фронта: поставил Vitest, Vue Test Utils и jsdom. npm test во фронте
+  теперь входит в корневой npm test и в CI. README, план и CLAUDE.md обновил.
+  Тесты бэкенда не запускал, его код не менялся.
+
+  npm audit во фронте показывает 5 уязвимостей средней тяжести. Те, что я увидел
+  в отчёте, пришли с Vue Test Utils; это dev-зависимость, в сборку она не
+  попадает.
+
+  Закоммитить это как [FIX] Handle late responses and failed reloads on 
+  frontend? Файл 2026-12-17-…txt в корне в коммит не возьму.
+
+✻ Cogitated for 6m 52s · done 17:21
+
+※ recap: Мы устраняем замечания вашего код-ревью, начали с фронта: все пять пунктов сделаны, тесты, линтер, сборка и сценарий в браузере проходят. Следующий шаг за вами: подтвердите коммит, изменения пока не закоммичены. (turn off recaps in /config)
+
+> Коммить. В Claude.MD и АДР 0010 одной строчкой допиши папку src/testing       
+
+● Bash(cd ~/Desktop/AnimalTranslator; sed -i 's|^  - Общее —
+      `src/ui/<Имя>/index.vue`.*|&\n  - `src/testing` — обвязка автотестов
+      (подмена API, роутер в…)  ⎿  diff --git a/CLAUDE.md b/CLAUDE.md
+     index 3cadaaa..6be72c0 100644
+     --- a/CLAUDE.md
+     … +74 lines (ctrl+o to expand)
+  ⎿  Updated CLAUDE.md +1
+      43    - Зависимости: `curator → adaptation → knowledge`, `interpret
+          ation → adaptation` и `knowledge`; `interpretation` и `curator`
+      44      друг о друге не знают. Контексты не импортируют `router`. Э
+          то проверяет oxlint.
+      45    - Общее — `src/ui/<Имя>/index.vue`, `src/infra` (`api`, `prim
+          evue`), `src/utils`; контексты оно не импортирует.
+      46 +  - `src/testing` — обвязка автотестов (подмена API, роутер в п
+         +амяти), импортируют её только `*.spec.ts`.                     
+      47    - Импорт за пределы своего контекста — через `@/`, внутри кон
+          текста — относительный.
+      48 
+      49  ## Команды
+
+● Закоммитил локально: «[FIX] Handle late responses and failed reloads on
+  frontend». Пуш не делал.
+
+  - CLAUDE.md: добавил строку про src/testing: обвязка автотестов, импортируют
+    её только *.spec.ts. Линтер этот запрет не проверяет, это просто
+    договорённость.
+  - ADR 0010: строка про testing/ уже была в схеме папок с прошлой правки, она
+    вошла в этот же коммит.
+
+  Перед коммитом тесты фронта (16 из 16) и линтер прошли. Файл 2026-12-17-…txt в
+  корне остался вне git.
+
+  Можно переходить к замечаниям по бэкенду: в первом сообщении они оборвались на
+  «Бэ», пришлите их целиком.
+
+✻ Cooked for 14s · done 17:25
+
+> Бэк:                                                                          
+  1. Сброс может пропустить одновременный первый отзыв или кураторскую запись:  
+  updateMany не видит еще не закоммиченную вставку RuleAdjustment. Сделай       
+  блокировку на вид (pg_advisory_xact_lock по speciesId) в начале каждой        
+  команды адаптации: отзыв, добавление и откат источника куратором, сброс       
+  (полный - все виды). Комментарий в reset поправь. Тест на гонку, если         
+  получится на PGlite, иначе опиши в ограничениях.                              
+  2. В Feedback добавь @@unique([interpretationId, ruleId]), ошибку             
+  уникальности переводи в тот же 409. Миграция.                                 
+  3. Двойное добавление одного источника куратором закрывается блокировкой из   
+  п.1, проверь.                                                                 
+  4. В схеме источника куратора: .max() у текстовых полей, год в                
+  диапазоне 1800..текущий.                                                      
+                                                                                
+  Тесты, линтер, e2e.                                                           
+
+  Ran 6 shell commands · 1 failed (ctrl+o to expand)
+
+● Под READ COMMITTED сброс не видит незакоммиченную вставку, поэтому множитель
+  остаётся, хотя событие отзыва уже получило номер. Учтите, что уникальный
+  индекс в PLAN.md отклонили из-за повторных отзывов, и миграция упадёт на
+  деплое, если они есть в базе; сейчас проверяю прод и локальную копию. 
+  · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● В seed всё помещается с запасом. На проде 11 отзывов, но журнал не отдаёт id
+  трактовки, поэтому через API повторы не исключить; перед деплоем дам
+  проверочный запрос, а сейчас пишу код. · summary
+
+● Bash(cd ~/Desktop/AnimalTranslator/backend
+      cat > src/shared/prisma/lock-species.ts <<'EOF'…)
+  ⎿  -- CreateIndex
+     CREATE UNIQUE INDEX "Feedback_interpretationId_ruleId_key" ON "Feedbac
+     k"("interpretationId", "ruleId");
+     … +48 lines (ctrl+o to expand)
+  ⎿  Shell cwd was reset to ~\Desktop\AnimalTranslator
+  ⎿  Created backend\src\shared\prisma\lock-species.ts +13
+       1 +import type { Prisma } from '../../generated/prisma/client.js';
+       2 +                                                               
+       3 +/**                                                            
+       4 + * Блокирует адаптацию видов до конца транзакции: вторая команд
+         +а по тому же виду ждёт, пока закончится первая.                
+       5 + * Блокировка строк этого не даёт: сброс не увидел бы строку, к
+         +оторую одновременный отзыв вставил, но ещё не закоммитил.      
+       6 + * Вызывать первым запросом транзакции. Сырой SQL живёт здесь, 
+         +потому что в контекстах он запрещён (ADR 0005).                
+       7 + */                                                            
+       8 +export async function lockSpecies(tx: Prisma.TransactionClient,
+         + speciesIds: string[]) {                                       
+       9 +  // Порядок всегда один: иначе две команды с несколькими видам
+         +и могли бы ждать друг друга                                    
+      10 +  for (const id of [...speciesIds].sort()) {                   
+      11 +    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(
+         +${id}))`;                                                      
+      12 +  }                                                            
+      13 +}                                                              
+  ⎿  Updated backend\src\adaptation\adaptation.commands.ts +31 -14
+      1  import { randomUUID } from 'node:crypto';
+      2  import { ConflictException, Injectable } from '@nestjs/common';
+      3 -import type { Prisma } from '../generated/prisma/client.js';    
+      3 +import { Prisma } from '../generated/prisma/client.js';         
+      4  import { KnowledgeCommands, KnowledgeQueries, type NewQuote, typ
+         e NewSource } from '../knowledge/index.js';
+      5 +import { lockSpecies } from '../shared/prisma/lock-species.js'; 
+      6  import { PrismaService } from '../shared/prisma/prisma.service.j
+         s';
+      7  import { nextMultiplier, type Verdict } from './multiplier.js';
+      8 
+     ...
+      18 
+      19  const VERDICT_TEXT = { fits: 'Отзыв «подошла»', doesnt_fit: 'От
+          зыв «не подошла»' } as const;
+      20 
+      20 -/** Изменение данных adaptation. Каждый сценарий — одна транзак
+         -ция вместе с событием журнала (ADR 0007). */                   
+      21 +/**                                                            
+      22 + * Изменение данных adaptation. Каждый сценарий — одна транзакц
+         +ия вместе с событием журнала (ADR 0007).                       
+      23 + * Она начинается с блокировки вида: команды одного вида выполн
+         +яются по очереди, в том же порядке, что и в журнале.           
+      24 + */                                                            
+      25  @Injectable()
+      26  export class AdaptationCommands {
+      27    constructor(
+     ...
+      38    /** Отзыв меняет только множитель правила и только в границах
+           из PARAMS. На правило в одной трактовке — один отзыв. */
+      39    applyFeedback({ interpretationId, ruleId, speciesId, verdict,
+           reason }: NewFeedback) {
+      40      return this.prisma.$transaction(async (tx) => {
+      37 -      // Запись первой блокирует строку: одновременный отзыв по
+         -дождёт и посчитает множитель от нового значения                
+      41 +      await lockSpecies(tx, [speciesId]);                      
+      42        const { multiplier: before } = await tx.ruleAdjustment.up
+          sert({
+      43          where: { ruleId },
+      44          create: { ruleId, speciesId, feedbackCount: 1 },
+      45          update: { feedbackCount: { increment: 1 } },
+      46        });
+      43 -      // Под той же блокировкой: из двух одновременных отзывов 
+         -на одну трактовку пройдёт только первый                        
+      44 -      if (await tx.feedback.findFirst({ where: { interpretation
+         -Id, ruleId } })) {                                             
+      45 -        throw new ConflictException('Отзыв на эту трактовку уже
+         - есть, второй раз он не учитывается');                         
+      46 -      }                                                        
+      47        const after = nextMultiplier(before, verdict);
+      48        await tx.ruleAdjustment.update({ where: { ruleId }, data:
+           { multiplier: after } });
+      49 -      const feedback = await tx.feedback.create({              
+      50 -        data: { interpretationId, ruleId, speciesId, verdict, r
+         -eason, appliedDelta: after - before },                         
+      51 -      });                                                      
+      49 +      const feedback = await tx.feedback                       
+     … +57 lines (ctrl+o to expand)
+  ⎿  Updated backend\src\knowledge\knowledge.queries.ts +14
+      21      return species;
+      22    }
+      23 
+      24 +  /** Вид правила, в том числе отозванного. Вид у правила не ме
+         +няется. */                                                     
+      25 +  async findRuleSpeciesId(ruleId: string) {                    
+      26 +    return (await this.prisma.rule.findUnique({ where: { id: ru
+         +leId } }))?.speciesId;                                         
+      27 +  }                                                            
+      28 +                                                               
+      29 +  /** Вид, к правилу которого относится действие куратора. */  
+      30 +  async findBatchSpeciesId(batchId: string) {                  
+      31 +    const link = await this.prisma.ruleSource.findFirst({      
+      32 +      where: { batchId, origin: 'curator' },                   
+      33 +      include: { rule: true },                                 
+      34 +    });                                                        
+      35 +    return link?.rule.speciesId;                               
+      36 +  }                                                            
+      37 +                                                               
+      38    /**
+      39     * Всё, что известно о виде: словарь и правила с источниками.
+           Отозванные строки тоже отдаются, со статусом:
+      40     * решает, что из-за них не применяется, движок трактовки.
+  ⎿  Updated backend\src\knowledge\source.schema.ts +19 -8
+       2 
+       3  // Требования к источнику и цитате. Одни и те же для seed и для
+           куратора.
+       4 
+       5 +const tooLong = (max: number) => `не длиннее ${max} символов`; 
+       6 +                                                               
+       7  export const text = z.string().trim().min(1, 'пустая строка');
+       8 
+       9 +/** Текст с ограничением длины: куратор без входа не должен зал
+         +ивать в базу мегабайты. */                                     
+      10 +const textUpTo = (max: number) => text.max(max, tooLong(max)); 
+      11 +                                                               
+      12  /** Необязательная ссылка. Пустая строка — то же, что отсутстви
+          е ссылки. */
+      13  const link = (schema: z.ZodType<string>) =>
+      14    z.preprocess((v) => (typeof v === 'string' && v.trim() === ''
+           ? undefined : v), schema.optional()).optional();
+      15 
+      16 +// Текущий год берём при каждой проверке, а не при старте: серв
+         +ер может работать и после Нового года                          
+      17 +const year = z                                                 
+      18 +  .int()                                                       
+      19 +  .refine((y) => y >= 1800 && y <= new Date().getFullYear(), 'г
+         +од — от 1800 до текущего')                                     
+      20 +  .describe('От 1800 до текущего года');                       
+      21 +                                                               
+      22  export const sourceFields = {
+      12 -  citation: text,                                              
+      13 -  authors: text,                                               
+      14 -  year: z.int(),                                               
+      15 -  title: text,                                                 
+      16 -  doi: link(z.string().regex(/^10\.\d{4,9}(\.\d+)*\/\S+$/, 'DOI
+         - пишется без адреса сайта: 10.xxxx/...')),                     
+      23 +  citation: textUpTo(1000),                                    
+      24 +  authors: textUpTo(500),                                      
+      25 +  year,                                                        
+      26 +  title: textUpTo(500),                                        
+      27 +  doi: link(z.string().max(200, tooLong(200)).regex(/^10\.\d{4,
+         +9}(\.\d+)*\/\S+$/, 'DOI пишется без адреса сайта: 10.xxxx/...')
+         +),                                                             
+      28    isbn: link(z.string().regex(/^((\d-?){9}[\dX]|(\d-?){12}\d)$/
+          , 'ISBN — 10 или 13 цифр, можно с дефисами')),
+      18 -  url: link(z.url({ protocol: /^https?$/, error: 'нужен адрес h
+         -ttp(s)://...' })),                                             
+      29 +  url: link(z.url({ protocol: /^https?$/, error: 'нужен адрес h
+         +ttp(s)://...' }).max(2000, tooLong(2000))),                    
+      30    evidenceLevel: z.enum(['A', 'B', 'C']),
+      31    verification: z.enum(['verified', 'unverified']),
+      21 -  verificationNote: text.optional(),                           
+      32 +  verificationNote: textUpTo(1000).optional(),                 
+      33  };
+      34 
+     … +5 lines (ctrl+o to expand)
+  ⎿  Updated backend\prisma\schema.prisma +3
+      206    createdAt        DateTime        @default(now())
+      207 
+      208    events AdaptationEvent[]
+      209 +                                                              
+      210 +  /// На правило в одной трактовке — один отзыв               
+      211 +  @@unique([interpretationId, ruleId])                        
+      212  }
+      213 
+      214  /// Текущий множитель правила, чтобы не пересчитывать журнал.
+           Нет строки — множитель равен 1
+  ⎿  … +3 files changed
+     backend\test\adaptation.e2e-spec.ts
+     backend\src\knowledge\source.schema.spec.ts
+     backend\prisma\migrations\20261217123000_feedback_unique\migration.sql
+  ⎿  (timeout 6m 40s)
+
+● Все тесты зелёные, но на PGlite гонка не воспроизводится, потому что там одно
+  соединение и тест проверяет лишь наличие блокировок. Дальше прогоню гонку на
+  настоящем PostgreSQL, собрав временные бинарники в scratchpad: с блокировкой и
+  без неё для сравнения. · summary
+
+● Bash(S=~/AppData/Local/Temp/claude/s/890615587596/scratchpad;
+      cd ~/Desktop/AnimalTranslator/backend
+      sed -i "s|WHERE locktype = 'advisor…)
+  ⎿  ✔ Generated Prisma Client (7.10.1) to .\src\generated\prisma in 95ms
+
+     SYNCHRONOUS TERMINATION NOTICE: When explicitly exiting the process vi
+     … +378 lines (ctrl+o to expand)
+  ⎿  Updated backend\test\adaptation.e2e-spec.ts +4 -4
+      251      const original = commands.recordEvent.bind(commands);
+      252      vi.spyOn(commands, 'recordEvent').mockImplementation((asyn
+           c (...[event, tx]: Parameters<typeof commands.recordEvent>) =>
+            {
+      253        const locks = await tx!.$queryRaw<{ key: number }[]>`
+      254 -        SELECT objid::int8::bit(32)::int AS key FROM pg_locks 
+          -WHERE locktype = 'advisory'`;                                 
+      255 -      held.push(locks.map((l) => l.key).sort());              
+      254 +        SELECT objid::int8::bit(32)::int AS key FROM pg_locks 
+          +WHERE locktype = 'advisory' ORDER BY key`;                    
+      255 +      held.push(locks.map((l) => l.key));                     
+      256        return original(event, tx);
+      257      }) as unknown as typeof commands.recordEvent);
+      258 
+     ...
+      262      await commands.reset('cat');
+      263      await commands.reset();
+      264 
+      265 -    const keys = await prisma.$queryRaw<{ id: string; key: num
+          -ber }[]>`SELECT id, hashtext(id) AS key FROM "Species"`;      
+      265 +    const keys = await prisma.$queryRaw<{ id: string; key: num
+          +ber }[]>`SELECT id, hashtext(id) AS key FROM "Species" ORDER B
+          +Y key`;                                                       
+      266      const cat = keys.filter((k) => k.id === 'cat').map((k) =>
+           k.key);
+      267 -    expect(held).toEqual([cat, cat, cat, cat, keys.map((k) => 
+          -k.key).sort()]);                                              
+      267 +    expect(held).toEqual([cat, cat, cat, cat, keys.map((k) => 
+          +k.key)]);                                                     
+      268    });
+      269 
+      270    describe('reset', () => {
+  ⎿  (timeout 5m)
+
+● PostgreSQL не стартовал. Разбираюсь с причиной напрямую через его бинарники.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Терминал с правами администратора не запускает postgres.exe, но pg_ctl снимает
+  эти права, так что сервер, вероятно, поднялся. Перезапускаю прогон. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Гонка воспроизведена и устранена блокировкой: без неё сброс терял отзыв и
+  источник, а двойное добавление давало две записи. Теперь 480 параллельных
+  команд проходят без взаимоблокировок, и я останавливаю сервер, обновляю
+  документацию и прогоняю всё заново. · summary
+
+● Bash(S=~/AppData/Local/Temp/claude/s/890615587596/scratchpad;
+      (cd $S/pg && timeout 20
+      node_modules/@embedded-postgres/windows-x64/native/bin/pg_ctl.ex…)
+  ⎿  0
+     1:# Деплой
+     13:| `.github/workflows/ci.yml` | На PR и push в `master`: бэкенд (лин
+     … +33 lines (ctrl+o to expand)
+  ⎿  Updated CLAUDE.md +1
+      31  - Команды и запросы — разные сервисы. Без шины CQRS и доменных
+          событий.
+      32  - Сценарий, меняющий несколько контекстов (сброс, действия кура
+          тора), — одна транзакция Prisma: `tx` передаётся
+      33    в команды других контекстов ([ADR 0007](docs/adr/0007-cross-c
+          ontext-transactions.md)).
+      34 +- Каждая команда адаптации первым запросом транзакции вызывает 
+         +`lockSpecies` (`backend/src/shared/prisma/lock-species.ts`).   
+      35  - `backend/src/shared/` — общее без логики контекстов. Параметр
+          ы адаптации и пороги — только в
+      36    `backend/src/shared/params.ts`, нигде не дублируются; API отд
+          аёт их через `GET /api/params`.
+      37  - Зависимости только в одну сторону: `interpretation → adaptati
+          on → knowledge`, `interpretation → knowledge`.
+  ⎿  Updated README.md +3 -2
+      315    сам куратор. Адаптация общая для всех посетителей.
+      316  - Один отзыв принимается на трактовку, а не на человека: повто
+           рная трактовка позволяет ответить ещё раз. Ограничения частоты
+      317    запросов нет.
+      318 -- Одновременные отзывы проверены только на PGlite, который вып
+          -олняет запросы по очереди. На обычном PostgreSQL под          
+      319 -  параллельной нагрузкой не проверялись.                      
+      318 +- Команды адаптации одного вида выполняются по очереди под бло
+          +кировкой. Автотест проверяет только то, что её берёт каждая   
+      319 +  команда: PGlite выполняет транзакции по одной, и гонку на нё
+          +м не воспроизвести. Саму гонку (сброс и отзыв, сброс и        
+      320 +  источник, двойное добавление) один раз прогнали скриптом на 
+          +PostgreSQL 19, в CI такого теста нет.                         
+      321 
+      322  **Проверка и запуск**
+      323  - Автотесты фронта точечные: уход с экрана во время запроса, п
+           овторный отзыв, сбой повторной загрузки, адрес журнала.
+  ⎿  Updated docs\PLAN.md +5 -3
+      82  - **Прибавка за источник** +0.05 за каждый проверенный источник
+           куратора, всего не больше +0.15: новые данные видны
+      83    в числе, но не перевешивают исходную оценку. Seed-источники у
+          же учтены в `baseWeight`. [ADR 0009](adr/0009-verified-source-b
+          onus.md)
+      84  - **Один отзыв на правило в одной трактовке** (решение изменено
+           2026-12-16, раньше повторы принимались): иначе один человек
+      85 -  сдвигал бы множитель раз за разом. Второй отзыв получает 409.
+         - Проверка идёт в транзакции под блокировкой строки множителя,  
+      86 -  а не уникальным индексом: он не создался бы, если в базе уже 
+         -есть повторы, а удалять их нельзя из-за журнала.               
+      85 +  сдвигал бы множитель раз за разом. Второй отзыв получает 409.
+         + Проверяет это уникальный индекс                               
+      86 +  `Feedback (interpretationId, ruleId)` (решение изменено 2026-
+         +12-17, раньше — проверка в транзакции). Если в базе остались   
+      87 +  старые повторы, миграция упадёт: перед деплоем проверить запр
+         +осом из [DEPLOY.md](DEPLOY.md).                                
+      88  - **Порог «недостаточно данных»:** правило с `baseWeight` 0.5 п
+          роходит, если совпала половина признаков (по весу).
+      89  - **Вес признака** — обязательный 2, дополнительный 1: на обяза
+          тельном держится трактовка, дополнительный её уточняет.
+      90    Доля совпавших = вес совпавших условий / вес всех условий пра
+          вила.
+     ...
+      133  | `AdaptationEvent` | `id`, `seq` (автоинкремент), `type` (`fe
+           edback_applied` \| `curator_added` \| `curator_revoked` \| `re
+           set_species` \| `reset_all`), `speciesId?`, `ruleId?`, `feedba
+           ckId?`, `batchId?`, `before Json?`, `after Json?`, `reason`, `
+           createdAt` | Только дописывается. `feedbackId` — FK на `Feedba
+           ck` (тот же контекст), удалить такой отзыв нельзя. |
+      134 
+      135  Сброс (вид или всё), в одной транзакции: `multiplier = 1` (и `
+           feedbackCount = 0`) → кураторские строки → `revoked` → событие
+            `reset_*`.
+      135 -Событие пишется последним, чтобы одновременный отзыв оказался 
+          -в журнале либо до сброса, либо после него.                    
+      136 +Одновременный отзыв или источник куратора окажется либо целико
+          +м до сброса, либо целиком после: команды одного вида          
+      137 +идут по очереди под блокировкой ([ADR 0007](adr/0007-cross-con
+          +text-transactions.md)).                                       
+      138  Если любой шаг падает, не меняется ничего.
+      139 
+      140  ## Этапы
+  ⎿  Updated docs\adr\0007-cross-context-transactions.md +7
+      17 
+      18  Это касается сброса и сценариев куратора (запись в `knowledge`
+          + событие в журнале `adaptation`).
+      19 
+      20 +### Блокировка вида (добавлено 2026-12-17)                     
+      21 +Одной транзакции мало, когда команды идут одновременно. Сброс н
+         +е видел строку множителя или источник, которые другая          
+      22 +транзакция уже вставила, но ещё не закоммитила: в журнале сброс
+         + стоял последним, а отзыв продолжал действовать.               
+      23 +Поэтому каждая команда адаптации (отзыв, добавление и откат ист
+         +очника, сброс) первым запросом берёт                           
+      24 +`pg_advisory_xact_lock` по виду, полный сброс — по всем видам в
+         + одном порядке. Команды одного вида идут по очереди,           
+      25 +разных — параллельно. Функция `lockSpecies` лежит в `backend/sr
+         +c/shared/prisma`: сырой SQL в контекстах запрещён.             
+      26 +                                                               
+      27  ## Последствия
+      28  - Сброс и действия куратора атомарны: либо всё, либо ничего. Эт
+          о проверяется тестом со сбоем посередине.
+      29  - Публичные команды знают о транзакции Prisma — это компромисс
+          ради простоты. Альтернативы (AsyncLocalStorage,
+  ⎿  (timeout 3m 20s)
+
+● Background command
+  "S=~/AppData/Local/Temp/claude/s/890615587596/scratchpad; cd
+  $S/pg; B=$(ls -d node_modules/@embedded-postgres/windows-x64/native/bin); ls
+  $B | head -20; ls data 2>/dev/null | head -5; whoami; net session >/dev/null
+  2>&1 && echo admin; rm -rf data; $B/initdb.exe -D data -U postgres -A trust
+  --encoding=UTF8 --locale=C 2>&1 | tail -5; $B/pg_ctl.exe -D data -o "-p 5566"
+  -l pg.log -w start 2>&1 | tail -3; tail -5 pg.log; $B/postgres.exe --version"
+  completed (exit code 0)
+
+● Осталось добавить в DEPLOY.md запрос, на который ссылается план.
+
+● Bash(cd ~/Desktop/AnimalTranslator; cat > "$TEMP/e.mjs" <<'EOF'
+      import fs from 'node:fs';…)
+  ⎿  diff --git a/backend/src/adaptation/adaptation.commands.ts b/backend/s
+     rc/adaptation/adaptation.commands.ts
+     index 61cacd1..9403d3c 100644
+     … +192 lines (ctrl+o to expand)
+  ⎿  Updated docs\DEPLOY.md +3
+      90    ожидания показывает «Сервер просыпается…», а через 90 секунд
+          без ответа — ошибку с кнопкой повтора.
+      91  - **Сон Neon.** База засыпает после нескольких минут без запрос
+          ов и просыпается за доли секунды.
+      92    Её будят только настоящие запросы к API, пинги — нет.
+      93 +- **Миграция `feedback_unique`** упадёт, если в базе есть два о
+         +тзыва на одно правило одной трактовки (до 2026-12-16 их        
+      94 +  принимали). Перед первым деплоем с ней выполнить в Neon, отве
+         +т должен быть пустым:                                          
+      95 +  `SELECT "interpretationId", "ruleId", count(*) FROM "Feedback
+         +" GROUP BY 1, 2 HAVING count(*) > 1;`                          
+      96  - **Seed** запускается при каждом старте контейнера после мигра
+          ций, поэтому должен быть идемпотентным
+      97    (см. PLAN, раздел «Принятые решения»). Данные — в `backend/pr
+          isma/seed-data`, точка входа — `backend/src/seed/seed.ts`.
+
+● Все четыре пункта по бэкенду сделаны, коммита пока нет. Проходят 101
+  unit-тест, 50 e2e, линтер и проверка типов. Перед деплоем нужно проверить базу
+  прода, об этом ниже.
+
+  Ваши замечания подтвердились:
+
+  1. Блокировка на вид. Её первым запросом берёт каждая команда адаптации, а
+     полный сброс блокирует все виды в одном порядке. Функция lockSpecies лежит
+     в src/shared/prisma, потому что сырой SQL в контекстах запрещён.
+     Комментарий в reset поправил.
+  2. @@unique([interpretationId, ruleId]). Миграция есть, ошибка уникальности
+     превращается в тот же 409. Прежнюю проверку в коде убрал: теперь за это
+     отвечает база.
+  3. Двойное добавление источника. Блокировка его закрывает.
+  4. Схема источника. Год — от 1800 до текущего, он вычисляется при каждой
+     проверке. Схема общая с seed, но данные seed в лимиты укладываются. Лимиты
+     в символах:
+
+  ┌─────────────────────────────────────────────────┬──────────┐
+  │                      Поле                       │ Максимум │
+  ├─────────────────────────────────────────────────┼──────────┤
+  │ Библиографическая запись, примечание о проверке │ 1000     │
+  ├─────────────────────────────────────────────────┼──────────┤
+  │ Авторы, название                                │ 500      │
+  ├─────────────────────────────────────────────────┼──────────┤
+  │ DOI                                             │ 200      │
+  ├─────────────────────────────────────────────────┼──────────┤
+  │ URL                                             │ 2000     │
+  ├─────────────────────────────────────────────────┼──────────┤
+  │ Цитата, пересказ                                │ 3000     │
+  ├─────────────────────────────────────────────────┼──────────┤
+  │ Место в тексте                                  │ 300      │
+  └─────────────────────────────────────────────────┴──────────┘
+
+  ISBN уже ограничен форматом.
+
+  Гонка. На PGlite её не воспроизвести: транзакции там идут по одной. Автотест
+  проверяет только, что каждая команда берёт нужную блокировку. Саму гонку я
+  один раз прогнал на временном PostgreSQL 19:
+
+  ┌──────────────────────────────┬───────────────────────┬──────────────────┐
+  │           Сценарий           │    Без блокировки     │  С блокировкой   │
+  ├──────────────────────────────┼───────────────────────┼──────────────────┤
+  │ Отзыв во время сброса        │ множитель остался     │ 1                │
+  │                              │ 1.06                  │                  │
+  ├──────────────────────────────┼───────────────────────┼──────────────────┤
+  │ Источник во время полного    │ остался активным      │ отозван          │
+  │ сброса                       │                       │                  │
+  ├──────────────────────────────┼───────────────────────┼──────────────────┤
+  │ Двойное добавление           │ две записи            │ одна запись и    │
+  │                              │                       │ 409              │
+  ├──────────────────────────────┼───────────────────────┼──────────────────┤
+  │ 480 случайных команд в 8     │ 5 взаимоблокировок    │ ни одной         │
+  │ потоков                      │                       │                  │
+  └──────────────────────────────┴───────────────────────┴──────────────────┘
+
+  В CI такого теста нет, это записано в ограничениях README. PostgreSQL в CI уже
+  есть, так что могу добавить отдельно.
+
+  Перед деплоем проверьте прод. Если в базе есть два отзыва на одно правило
+  одной трактовки (раньше их принимали), миграция упадёт и новая версия не
+  запустится. На проде 11 отзывов, но через API повторы не видны. Выполните в
+  Neon, ответ должен быть пустым:
+  SELECT "interpretationId", "ruleId", count(*) FROM "Feedback" GROUP BY 1, 2
+  HAVING count(*) > 1;
+  Запрос есть и в DEPLOY.md. Локальную базу backend/data/pglite я тоже хотел
+  проверить, но её копия не открылась. Сам оригинал не трогал, поэтому не знаю,
+  исправен ли он.
+
+  ADR 0007, план и CLAUDE.md обновил.
+
+  Закоммитить это как [FIX] Serialize adaptation commands per species and limit 
+  curator input?
+
+✻ Brewed for 10m 7s · done 17:38
+
+> Да, коммить. Тест говнки в CI не добавляй.                                    
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Закоммитил локально: «[FIX] Serialize adaptation commands per species and
+  limit curator input». Тест гонки в CI не добавлял, ограничение описано в
+  README.
+
+  master опережает origin/master на 3 коммита, пуш не делал. Прежде чем пушить,
+  выполните в Neon запрос на повторные отзывы из DEPLOY.md: если повторы есть,
+  миграция упадёт и новая версия API не запустится. Если запрос что-то вернёт,
+  пришлите результат, решим, что делать с этими строками: удалить их просто так
+  нельзя, на них ссылается журнал.
+
+✻ Baked for 7s · done 17:41
+
+※ recap: Мы исправляем замечания вашего код-ревью «Переводчика животных»: правки по фронту и бэкенду готовы и закоммичены локально, пуша не было. Следующий шаг за вами: выполнить в Neon запрос на повторные отзывы из DEPLOY.md перед пушем. (turn off recaps in /config)
