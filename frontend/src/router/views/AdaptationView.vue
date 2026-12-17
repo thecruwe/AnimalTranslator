@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import Message from 'primevue/message';
 import Skeleton from 'primevue/skeleton';
-import { computed, onMounted, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   ChangedRules,
@@ -20,7 +21,7 @@ const route = useRoute();
 const router = useRouter();
 
 // Фильтр живёт в адресе: ссылка на событие из карточки трактовки открывает журнал нужного вида
-const speciesId = computed(() => (route.query.species as string | undefined) ?? null);
+const speciesId = computed(() => (route.query.species as string | undefined) || null);
 const eventId = computed(() => (route.query.event as string | undefined) ?? null);
 
 const {
@@ -38,14 +39,30 @@ const {
   return { species, changedRules, curatorSources, params };
 });
 const {
-  data: events,
+  data: journal,
   error: eventsError,
   loading: eventsLoading,
   run: loadEvents,
-} = useRequest(() => fetchEvents(speciesId.value));
+} = useRequest(async () => {
+  const id = speciesId.value;
+  return { speciesId: id, events: await fetchEvents(id) };
+});
 
 onMounted(loadState);
 watch(speciesId, loadEvents, { immediate: true });
+
+// При сбое прежний журнал остаётся, только если он того же вида: под новым фильтром чужие события обманут
+watch(eventsError, (message) => {
+  if (message && journal.value?.speciesId !== speciesId.value) journal.value = null;
+});
+
+const unknownSpecies = ref('');
+watch([state, speciesId], () => {
+  if (!state.value || !speciesId.value || state.value.species.some((s) => s.id === speciesId.value)) return;
+  unknownSpecies.value = speciesId.value;
+  // Событие из ссылки оставляем: оно может найтись в общем журнале
+  router.replace({ query: { event: route.query.event } });
+});
 
 const speciesNames = computed(() => Object.fromEntries(state.value?.species.map((s) => [s.id, s.name]) ?? []));
 const changedRules = computed(
@@ -53,6 +70,7 @@ const changedRules = computed(
 );
 
 function filterBy(id: string | null) {
+  unknownSpecies.value = '';
   router.replace({ query: id ? { species: id } : {} });
 }
 
@@ -72,13 +90,22 @@ function reload() {
       </p>
     </header>
 
-    <LoadError v-if="stateError" :message="stateError" :loading="stateLoading" @retry="reload" />
-    <template v-else-if="!state">
+    <LoadError
+      v-if="stateError"
+      :message="stateError"
+      :loading="stateLoading"
+      :stale="state !== null"
+      @retry="reload"
+    />
+    <template v-if="!state && !stateError">
       <Skeleton height="12rem" />
       <Skeleton height="16rem" />
     </template>
 
-    <template v-else>
+    <template v-if="state">
+      <Message v-if="unknownSpecies" severity="warn">
+        Вида «{{ unknownSpecies }}» нет в базе. Показаны все виды.
+      </Message>
       <SpeciesChips
         :species="state.species"
         :model-value="speciesId"
@@ -102,9 +129,20 @@ function reload() {
 
         <section class="stack journal">
           <h2>Журнал событий</h2>
-          <LoadError v-if="eventsError" :message="eventsError" :loading="eventsLoading" @retry="loadEvents" />
-          <Skeleton v-else-if="!events" height="12rem" />
-          <EventJournal v-else :events="events" :species-names="speciesNames" :highlighted-id="eventId" />
+          <LoadError
+            v-if="eventsError"
+            :message="eventsError"
+            :loading="eventsLoading"
+            :stale="journal !== null"
+            @retry="loadEvents"
+          />
+          <EventJournal
+            v-if="journal"
+            :events="journal.events"
+            :species-names="speciesNames"
+            :highlighted-id="eventId"
+          />
+          <Skeleton v-else-if="!eventsError" height="12rem" />
         </section>
       </div>
     </template>

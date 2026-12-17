@@ -7,7 +7,7 @@
     "db:local": "npm --prefix backend run db:local",
     "dev:backend": "npm --prefix backend run start:dev",
     "dev:frontend": "npm --prefix frontend run dev",
-    "test": "npm --prefix backend test && npm --prefix backend run test:e2e",
+    "test": "npm --prefix backend test && npm --prefix backend run test:e2e && npm --prefix frontend test",
     "lint": "npm --prefix backend run lint && npm --prefix frontend run lint"
   }
 }

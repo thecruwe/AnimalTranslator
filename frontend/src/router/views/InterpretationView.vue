@@ -27,8 +27,8 @@ const signal = useSignalStore();
 const { result, previous, error, notFound, loading, run } = useInterpretation(props);
 const { repeating, repeatError, repeatedFrom, repeat } = useRepeat(result);
 
-watch(result, (loaded) => {
-  if (loaded) focusHeading();
+watch([result, notFound], ([loaded, missing]) => {
+  if (loaded || missing) focusHeading();
 });
 
 const tied = computed(() => (result.value ? findTied(result.value) : []));
@@ -54,7 +54,7 @@ const tableProps = computed(() => ({
 <template>
   <div class="page">
     <section v-if="notFound" class="panel stack">
-      <h1>Такой трактовки нет</h1>
+      <h1 tabindex="-1">Такой трактовки нет</h1>
       <p class="prose">Проверьте ссылку: возможно, она скопирована не целиком. Или опишите сигнал заново.</p>
       <div><Button label="Ввести сигнал" @click="router.push({ name: 'signal' })" /></div>
     </section>

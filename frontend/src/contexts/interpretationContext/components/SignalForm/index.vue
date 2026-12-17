@@ -50,11 +50,14 @@ const submitError = ref('');
 async function submit() {
   submitting.value = true;
   submitError.value = '';
+  const startedAt = router.currentRoute.value;
   try {
     const { id } = await interpretSignal(signal.speciesId!, {
       features: signal.features,
       text: signal.text.trim() || undefined,
     });
+    // Пока ждали ответ, пользователь мог уйти: не уводим его с другого экрана
+    if (router.currentRoute.value !== startedAt) return;
     await router.push({ name: 'interpretation', params: { id } });
   } catch (e) {
     submitError.value = (e as Error).message;

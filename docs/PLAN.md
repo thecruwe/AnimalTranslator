@@ -31,7 +31,8 @@
   (отзывы, куратор, сброс со сбоем), `test/api.e2e-spec.ts` (сценарий «Как проверить» через HTTP);
 - фронт: структура по контекстам ([ADR 0010](adr/0010-frontend-structure.md)); маршруты в `src/router`, страницы в `src/router/views` — `/` (ввод), `/interpretations/:id` (результат), `/adaptation` (фильтр и событие
   из ссылки — в `?species=&event=`), `/curator`. Черновик сигнала — в Pinia (`interpretationContext/application/stores/signal.ts`), остальные данные
-  экраны загружают сами через `src/infra/api/useRequest.ts`. Автотестов у фронта нет;
+  экраны загружают сами через `src/infra/api/useRequest.ts`. Автотесты фронта точечные (Vitest, Vue Test Utils, jsdom):
+  `*.spec.ts` рядом с кодом, обвязка — `src/testing`;
 - `no-restricted-imports` в `.oxlintrc.json` бэка и фронта: из чужого контекста только `index` (на фронте — `public/index.ts`), направление зависимостей.
   На фронте импорт пишется без `/index` (`'@/contexts/knowledgeContext/public'`), поэтому в шаблонах разрешены оба варианта.
 - seed (`backend/src/seed`): проверка файлов и идемпотентная запись. Настоящие данные — `backend/prisma/seed-data`

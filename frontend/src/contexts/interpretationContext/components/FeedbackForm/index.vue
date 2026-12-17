@@ -3,6 +3,7 @@ import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Message from 'primevue/message';
 import { computed, nextTick, ref, useId, useTemplateRef } from 'vue';
+import { ApiError } from '@/infra/api/http';
 import { rememberFocus } from '@/utils/focus';
 import { formatNumber } from '@/utils/format';
 import type { Params } from '@/contexts/adaptationContext/public';
@@ -34,6 +35,8 @@ const reason = ref('');
 const sending = ref(false);
 const error = ref('');
 const sent = ref<FeedbackResult | null>(null);
+/** Отзыв уже есть на сервере, а экран о нём не знал: ответили в другой вкладке или первый ответ сервера потерялся */
+const alreadyGiven = ref(false);
 const result = computed(() => sent.value ?? props.given);
 const resultBlock = useTemplateRef('resultBlock');
 
@@ -47,15 +50,16 @@ async function send() {
       verdict: verdict.value!,
       reason: reason.value.trim() || undefined,
     });
-    // Форма исчезает вместе с фокусом: переносим его на ответ, чтобы клавиатура и скринридер не потеряли место
-    await nextTick();
-    resultBlock.value?.focus();
   } catch (e) {
-    error.value = (e as Error).message;
+    if (e instanceof ApiError && e.status === 409) alreadyGiven.value = true;
+    else error.value = (e as Error).message;
   } finally {
     sending.value = false;
   }
-  if (error.value) restoreFocus();
+  if (error.value) return restoreFocus();
+  // Форма исчезает вместе с фокусом: переносим его на ответ, чтобы клавиатура и скринридер не потеряли место
+  await nextTick();
+  resultBlock.value?.focus();
 }
 </script>
 
@@ -63,18 +67,19 @@ async function send() {
   <section role="group" :aria-label="`Отзыв на трактовку: ${interpretation}`">
     <h4>Подошла ли трактовка?</h4>
 
-    <div v-if="result" ref="resultBlock" class="stack" tabindex="-1">
-      <p class="small">
+    <div v-if="result || alreadyGiven" ref="resultBlock" class="stack" tabindex="-1">
+      <p v-if="result" class="small">
         {{ sent ? 'Отзыв учтён' : 'Вы уже ответили' }}: «{{ VERDICTS.find((v) => v.value === result!.verdict)!.label }}».
         Множитель правила изменился:
         <strong class="num">{{ formatNumber(result.before) }} → {{ formatNumber(result.after) }}</strong>. Этот ответ
         останется прежним, новое число появится в следующей трактовке.
       </p>
+      <p v-else class="small">Вы уже ответили на эту трактовку, второй отзыв не принимается.</p>
       <p class="small muted">Отменить один отзыв нельзя. Исходные множители вида возвращает сброс в разделе «Адаптация».</p>
       <div class="row small">
         <Button label="Трактовать заново" size="small" :loading="repeating" @click="$emit('repeat')" />
-        <RouterLink :to="{ name: 'adaptation', query: { species: speciesId, event: result.eventId } }">
-          Событие в журнале
+        <RouterLink :to="{ name: 'adaptation', query: { species: speciesId, event: result?.eventId } }">
+          {{ result ? 'Событие в журнале' : 'Журнал вида' }}
         </RouterLink>
       </div>
       <Message v-if="repeatError" severity="error" size="small">{{ repeatError }}</Message>

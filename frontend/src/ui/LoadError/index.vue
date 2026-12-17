@@ -2,14 +2,19 @@
 import Button from 'primevue/button';
 import Message from 'primevue/message';
 
-defineProps<{ message: string; loading?: boolean }>();
+defineProps<{
+  message: string;
+  loading?: boolean;
+  /** Не удалась повторная загрузка: прежние данные остались на экране */
+  stale?: boolean;
+}>();
 defineEmits<{ retry: [] }>();
 </script>
 
 <template>
   <Message severity="error" icon="pi pi-exclamation-circle">
     <div class="content">
-      <span>{{ message }}</span>
+      <span><template v-if="stale">Обновить данные не удалось, показаны прежние. </template>{{ message }}</span>
       <Button
         label="Повторить"
         icon="pi pi-refresh"

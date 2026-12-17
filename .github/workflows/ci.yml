@@ -95,6 +95,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Unit tests
+        run: npm test
+
       - name: Types and build
         run: npm run build
 

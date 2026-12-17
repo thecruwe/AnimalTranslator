@@ -43,6 +43,7 @@ LLM в приложении нет и не будет: каждая тракто
   - Зависимости: `curator → adaptation → knowledge`, `interpretation → adaptation` и `knowledge`; `interpretation` и `curator`
     друг о друге не знают. Контексты не импортируют `router`. Это проверяет oxlint.
   - Общее — `src/ui/<Имя>/index.vue`, `src/infra` (`api`, `primevue`), `src/utils`; контексты оно не импортирует.
+  - `src/testing` — обвязка автотестов (подмена API, роутер в памяти), импортируют её только `*.spec.ts`.
   - Импорт за пределы своего контекста — через `@/`, внутри контекста — относительный.
 
 ## Команды
@@ -53,7 +54,7 @@ LLM в приложении нет и не будет: каждая тракто
 - БД без Docker: `npm run db:local` (pglite-server, порт 5433). С Docker: `docker compose up -d` (порт 5432).
   Отличается только `DATABASE_URL` в `backend/.env`.
 - Бэкенд (`backend/`): `npm run start:dev`, `npm test`, `npm run test:e2e`, `npm run lint`, `npm run db:migrate`.
-- Фронтенд (`frontend/`): `npm run dev`, `npm run build`, `npm run lint`.
+- Фронтенд (`frontend/`): `npm run dev`, `npm test`, `npm run build`, `npm run lint`.
 
 ## Источники: главное правило
 - Источники не придумывать. У каждого источника должна быть проверяемая ссылка (DOI, ISBN или URL)

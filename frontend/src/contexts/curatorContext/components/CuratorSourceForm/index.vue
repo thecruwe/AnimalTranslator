@@ -68,9 +68,11 @@ async function submit() {
   }
 
   submitting.value = true;
+  // Пока идёт запрос, вид в форме можно сменить, а ссылка должна вести к событию этого вида
+  const sentSpeciesId = speciesId.value!;
   try {
     const { eventId } = await addCuratorSource({ ruleId: ruleId.value!, source: source.value, quote: quote.value });
-    added.value = { eventId, speciesId: speciesId.value! };
+    added.value = { eventId, speciesId: sentSpeciesId };
     source.value = emptySource();
     quote.value = emptyQuote();
     emit('added');
@@ -100,15 +102,15 @@ function showErrors({ message, details }: ApiError) {
       <SpeciesChips v-model="speciesId" :species="species" label="Вид" needs-rules />
 
       <LoadError v-if="catalogError" :message="catalogError" :loading="catalogLoading" @retry="loadCatalog" />
-      <Skeleton v-else-if="speciesId && !catalog" height="4rem" />
-      <fieldset v-else-if="catalog" class="rules">
+      <fieldset v-if="catalog" class="rules">
         <legend>Правило, которое подтверждает источник</legend>
         <label v-for="r in catalog.rules" :key="r.id" class="chip">
           <input v-model="ruleId" type="radio" name="rule" :value="r.id" />
           <span>{{ r.interpretation }}</span>
         </label>
       </fieldset>
-      <p v-else class="muted">Выберите вид, затем правило: новый источник всегда подтверждает конкретное правило.</p>
+      <Skeleton v-else-if="speciesId && !catalogError" height="4rem" />
+      <p v-else-if="!speciesId" class="muted">Выберите вид, затем правило: новый источник всегда подтверждает конкретное правило.</p>
 
       <template v-if="rule">
         <div class="current small">

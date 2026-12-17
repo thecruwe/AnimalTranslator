@@ -24,12 +24,12 @@ onMounted(run);
       </p>
     </header>
 
-    <LoadError v-if="error" :message="error" :loading="loading" @retry="run" />
-    <template v-else-if="!data">
+    <LoadError v-if="error" :message="error" :loading="loading" :stale="data !== null" @retry="run" />
+    <template v-if="!data && !error">
       <Skeleton height="12rem" />
       <Skeleton height="10rem" />
     </template>
-    <div v-else class="columns">
+    <div v-if="data" class="columns">
       <CuratorSourceForm :species="data.species" :params="data.params" :sources="data.sources" @added="run" />
       <CuratorSourceList :species="data.species" :sources="data.sources" @revoked="run" />
     </div>

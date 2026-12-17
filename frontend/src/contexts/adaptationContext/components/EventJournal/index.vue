@@ -17,9 +17,10 @@ const isMissing = computed(
   () => props.highlightedId !== null && !props.events.some((e) => e.id === props.highlightedId),
 );
 
+// Только при смене события: после сброса список обновляется, и прокрутка увела бы от кнопки
 watch(
-  [() => props.highlightedId, () => props.events],
-  async ([id]) => {
+  () => props.highlightedId,
+  async (id) => {
     await nextTick();
     if (id) document.getElementById(`event-${id}`)?.scrollIntoView({ block: 'center' });
   },
