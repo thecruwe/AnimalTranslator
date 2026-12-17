@@ -31,6 +31,7 @@ LLM в приложении нет и не будет: каждая тракто
 - Команды и запросы — разные сервисы. Без шины CQRS и доменных событий.
 - Сценарий, меняющий несколько контекстов (сброс, действия куратора), — одна транзакция Prisma: `tx` передаётся
   в команды других контекстов ([ADR 0007](docs/adr/0007-cross-context-transactions.md)).
+- Каждая команда адаптации первым запросом транзакции вызывает `lockSpecies` (`backend/src/shared/prisma/lock-species.ts`).
 - `backend/src/shared/` — общее без логики контекстов. Параметры адаптации и пороги — только в
   `backend/src/shared/params.ts`, нигде не дублируются; API отдаёт их через `GET /api/params`.
 - Зависимости только в одну сторону: `interpretation → adaptation → knowledge`, `interpretation → knowledge`.

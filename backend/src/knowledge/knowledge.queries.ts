@@ -21,6 +21,20 @@ export class KnowledgeQueries {
     return species;
   }
 
+  /** Вид правила, в том числе отозванного. Вид у правила не меняется. */
+  async findRuleSpeciesId(ruleId: string) {
+    return (await this.prisma.rule.findUnique({ where: { id: ruleId } }))?.speciesId;
+  }
+
+  /** Вид, к правилу которого относится действие куратора. */
+  async findBatchSpeciesId(batchId: string) {
+    const link = await this.prisma.ruleSource.findFirst({
+      where: { batchId, origin: 'curator' },
+      include: { rule: true },
+    });
+    return link?.rule.speciesId;
+  }
+
   /**
    * Всё, что известно о виде: словарь и правила с источниками. Отозванные строки тоже отдаются, со статусом:
    * решает, что из-за них не применяется, движок трактовки.

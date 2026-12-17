@@ -206,6 +206,9 @@ model Feedback {
   createdAt        DateTime        @default(now())
 
   events AdaptationEvent[]
+
+  /// На правило в одной трактовке — один отзыв
+  @@unique([interpretationId, ruleId])
 }
 
 /// Текущий множитель правила, чтобы не пересчитывать журнал. Нет строки — множитель равен 1

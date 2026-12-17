@@ -142,6 +142,16 @@ describe('Adaptation (e2e)', () => {
       ]);
     });
 
+    it('a repeat is rejected by the database and changes nothing', async () => {
+      const { id, ruleId } = await best('cat', PURR);
+      await interpretations.giveFeedback(id, { ruleId, verdict: 'fits' });
+      const before = await snapshot();
+      await expect(interpretations.giveFeedback(id, { ruleId, verdict: 'fits' })).rejects.toMatchObject({ status: 409 });
+      expect(await snapshot()).toEqual(before);
+      const { id: _id, ...row } = before.feedback[0];
+      await expect(prisma.feedback.create({ data: row })).rejects.toMatchObject({ code: 'P2002' });
+    });
+
     it('is rejected for a rule that was not in the interpretation', async () => {
       const { id } = await best('cat', PURR);
       const dogRule = await ruleId('dog', 'growl-play');
@@ -210,6 +220,13 @@ describe('Adaptation (e2e)', () => {
       );
     });
 
+    it('cannot add the same source twice, even in parallel', async () => {
+      const answers = await Promise.allSettled([1, 2, 3].map(() => addSource('cat', 'purr-contentment')));
+      expect(answers.filter((a) => a.status === 'fulfilled')).toHaveLength(1);
+      expect(answers.find((a) => a.status === 'rejected')?.reason).toMatchObject({ status: 409 });
+      expect(await eventTypes()).toEqual(['curator_added']);
+    });
+
     it('cannot revoke a batch twice or a batch that does not exist', async () => {
       const { batchId } = await addSource('cat', 'purr-contentment');
       await commands.revokeCuratorSource(batchId);
@@ -224,6 +241,30 @@ describe('Adaptation (e2e)', () => {
       await expect(addSource('cat', 'purr-contentment')).rejects.toThrow('сбой');
       expect(await snapshot()).toEqual(before);
     });
+  });
+
+  // PGlite держит одно соединение и выполняет транзакции по очереди, поэтому саму гонку здесь не воспроизвести.
+  // Проверяем, что каждая команда дошла до записи в журнал с блокировкой нужных видов
+  it('every command holds the lock of its species', async () => {
+    const answer = await best('cat', PURR);
+    const held: number[][] = [];
+    const original = commands.recordEvent.bind(commands);
+    vi.spyOn(commands, 'recordEvent').mockImplementation((async (...[event, tx]: Parameters<typeof commands.recordEvent>) => {
+      const locks = await tx!.$queryRaw<{ key: number }[]>`
+        SELECT objid::int8::bit(32)::int AS key FROM pg_locks WHERE locktype = 'advisory' ORDER BY key`;
+      held.push(locks.map((l) => l.key));
+      return original(event, tx);
+    }) as unknown as typeof commands.recordEvent);
+
+    await interpretations.giveFeedback(answer.id, { ruleId: answer.ruleId, verdict: 'fits' });
+    const { batchId } = await addSource('cat', 'purr-contentment');
+    await commands.revokeCuratorSource(batchId);
+    await commands.reset('cat');
+    await commands.reset();
+
+    const keys = await prisma.$queryRaw<{ id: string; key: number }[]>`SELECT id, hashtext(id) AS key FROM "Species" ORDER BY key`;
+    const cat = keys.filter((k) => k.id === 'cat').map((k) => k.key);
+    expect(held).toEqual([cat, cat, cat, cat, keys.map((k) => k.key)]);
   });
 
   describe('reset', () => {
